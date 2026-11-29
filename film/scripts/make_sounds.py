@@ -898,3 +898,149 @@ def apollo1202_score():
 
 if os.path.exists(apath):
     apollo1202_score()
+
+
+# ================================================================ CARBANAK
+# New effects for the Carbanak bank-heist film. All synthesised here.
+
+# cash dispense: an ATM motor whirr, then a soft riffle of notes, 1.1 s
+t = secs(1.1)
+mot = np.sin(2 * np.pi * np.cumsum(180 + 60 * np.minimum(1, t / 0.15)) / SR) * (t < 0.6) * fades(len(t), 0.03, 0.0)
+mot = smooth(np.sign(mot) * 0.5 + mot * 0.5, 8) * 0.5
+rif = clicks(1.1, 0.012, 91) * ((t > 0.45) & (t < 0.95)) * 0.6
+save('cash_dispense.wav', reverb(lowpass(mot, 3) + rif, 0.5, 0.12, 0.2) * fades(len(t), 0.01, 0.12), 0.5)
+
+# mail ping: two soft sine notes
+t = secs(0.7)
+mp = np.sin(2 * np.pi * 880 * t) * np.exp(-t / 0.12) + 0.8 * np.sin(2 * np.pi * 1318.5 * np.maximum(0, t - 0.11)) * np.exp(-np.maximum(0, t - 0.11) / 0.18) * (t > 0.11)
+save('mail_ping.wav', reverb(mp * fades(len(t), 0.003, 0.1), 0.8, 0.2, 0.25), 0.4)
+
+# mouse click: a tiny plastic double tick
+t = secs(0.1)
+mc = highpass(rng.standard_normal(len(t)), 2) * (np.exp(-t / 0.002) + 0.6 * np.exp(-np.maximum(0, t - 0.035) / 0.002) * (t > 0.035))
+save('mouse_click.wav', mc + 0.3 * np.sin(2 * np.pi * 3200 * t) * np.exp(-t / 0.004), 0.6)
+
+# far-off siren: a slow two-tone wail, low-passed and drenched in reverb, 6 s
+t = secs(6)
+fq = np.where((t / 0.9) % 2 < 1, 660.0, 880.0)
+sr_ = np.sin(2 * np.pi * np.cumsum(smooth(fq, 2000)) / SR)
+save('siren_far.wav', reverb(lowpass(sr_, 10) * 0.6, 2.5, 0.8, 0.6) * fades(len(t), 1.0, 1.5), 0.3)
+
+# Score for the Carbanak film, timed to the narration (public/voice/carbanak.json).
+cpath = os.path.join(os.path.dirname(__file__), '..', 'public', 'voice', 'carbanak.json')
+
+
+def carbanak_score():
+    V = json.load(open(cpath))
+    VA = 20 / 30
+    Ls = lambda n: V['lines'][n - 1]['start'] + VA  # noqa: E731
+    Le = lambda n: V['lines'][n - 1]['end'] + VA  # noqa: E731
+    title_at = round(V['duration'] * 30) / 30 + VA + 20 / 30
+    total = title_at + 12
+    sc = np.zeros(int((total + 3) * SR))
+
+    def put(sig, t0, vol):
+        add(sc, sig, t0, vol)
+
+    G1_, D2_, Eb2, G2_, Bb2_, C3_, D3_, Eb3, F3_ = 49.0, 73.42, 77.78, 98.0, 116.54, 130.81, 146.83, 155.56, 174.61
+    G3_, A3_, Bb3, B3_, C4_, D4_, Eb4, F4_, G4_, A4_, Bb4, B4_, D5_, G5_ = (
+        196.0, 220.0, 233.08, 246.94, 261.63, 293.66, 311.13, 349.23, 392.0, 440.0, 466.16, 493.88, 587.33, 783.99)
+
+    # cold open: a cold G minor drone under a night street; sparse, irregular plucks like the cash
+    t1 = Le(8) + 0.2
+    put(pad([G2_, D3_, Bb3], t1, attack=3, release=0.4, bright=0.2), 0, 0.45)
+    for tk, n in zip([1.8, 3.1, 3.5, 5.9, 8.2, 9.0, 12.4], [D4_, Bb3, G3_, D4_, Eb4, D4_, G3_]):
+        put(pluck(n * 2, 2.2), tk, 0.07)
+    put(kick(2.0, 80, 28, 0.7), Ls(6) + 2.8, 0.45)
+    t0 = Ls(7)
+    k = 0
+    while t0 + k * 0.9 < t1 - 0.3:
+        put(kick(0.5, 80, 34, 0.15), t0 + k * 0.9, 0.22)
+        k += 1
+    put(pad([Eb2 * 2, Bb2_, G3_], t1 - t0, attack=2, release=0.3, bright=0.3), t0, 0.25)
+    put(kick(1.8, 70, 28, 0.6), Le(8) + 0.1, 0.55)
+
+    # part I, the email: a curious clockwork arpeggio; a shimmer creeps in after the click
+    t0, t1 = Le(8) + 1.4, Le(15) + 0.2
+    arp = [G3_, Bb3, D4_, G4_, D4_, Bb3, F4_, D4_]
+    k = 0
+    while t0 + k * 0.28 < t1:
+        put(pluck(arp[k % 8], 0.8), t0 + k * 0.28, 0.06)
+        if k % 2:
+            put(hat(0.03, 0.006), t0 + k * 0.28, 0.03)
+        k += 1
+    put(pad([G2_, D3_, Bb3], t1 - t0, attack=2, release=0.4, bright=0.2), t0, 0.28)
+    click = Ls(12) + 0.3
+    put(pad([A4_, Bb4], t1 - click, attack=2, release=0.4, bright=0), click, 0.06)
+    t2 = Ls(14)
+    n = int((t1 - t2) / 0.6)
+    for i in range(n):
+        put(kick(0.5, 90, 38, 0.16), t2 + i * 0.6, 0.18 + 0.2 * i / max(1, n))
+    put(riser(t1 - Ls(15), 100, 600), Ls(15), 0.12)
+    put(kick(1.8, 70, 28, 0.6), Le(15) + 0.1, 0.55)
+
+    # part II, the watchers: quiet and uneasy; a slow heartbeat, a high cold shimmer
+    t0, t1 = Le(15) + 1.4, Le(22) + 0.2
+    put(pad([G1_ * 2, D2_ * 2, Eb3], t1 - t0, attack=2.5, release=0.4, bright=0.15), t0, 0.32)
+    put(pad([D5_, Eb4 * 2], t1 - Ls(18), attack=3, release=0.4, bright=0), Ls(18), 0.05)
+    k = 0
+    while t0 + k * 1.2 < t1:
+        put(kick(0.45, 70, 34, 0.12), t0 + k * 1.2, 0.2)
+        put(kick(0.4, 70, 34, 0.1), t0 + k * 1.2 + 0.25, 0.1)
+        k += 1
+    for i, nn in enumerate([D4_, Eb4, D4_, Bb3, G3_, A3_]):
+        put(pluck(nn * 2, 2.6), Ls(19) + i * 2.4, 0.05)
+    put(kick(1.8, 70, 28, 0.6), Le(22) + 0.1, 0.55)
+
+    # part III, the cash-out: a driving pulse (G Eb D), a breath at "And the ATMs?", builds to the totals
+    t0, t1 = Le(22) + 1.4, Le(33) + 0.2
+    gap0, gap1 = Ls(29) - 0.2, Ls(30) - 0.1
+    beat = 0.42
+    roots = [G2_ / 2 * 2, Eb2 * 2, D2_ * 2, G2_]
+    n = int((t1 - t0) / beat)
+    for i in range(n):
+        tk = t0 + i * beat
+        if gap0 < tk < gap1:
+            continue
+        g = 0.55 + 0.45 * (tk - t0) / (t1 - t0)
+        put(bass(roots[(i // 8) % 4], beat), tk, 0.24 * g)
+        put(hat(), tk + beat / 2, 0.05 * g)
+        if i % 4 == 0:
+            put(kick(0.45, 90, 38, 0.14), tk, 0.3 * g)
+    put(pad([G2_, D3_, Bb3], gap0 - t0, attack=2, release=0.3, bright=0.3), t0, 0.28)
+    put(pad([D3_, Eb3, G3_], 1.6, attack=0.3, release=0.8, bright=0.1), gap0, 0.2)
+    put(pad([G2_, D3_, Bb3, D4_], t1 - gap1, attack=1.0, release=0.3, bright=0.35), gap1, 0.3)
+    put(riser(t1 - Ls(32), 120, 800), Ls(32), 0.16)
+    put(kick(2.0, 70, 26, 0.7), Le(33) + 0.1, 0.65)
+
+    # part IV, the hunt: steady; a turn to G major at the arrest
+    t0 = Le(33) + 1.4
+    t1 = Ls(36) - 0.2
+    put(pad([G2_, D3_, Bb3], t1 - t0, attack=1.5, release=0.6, bright=0.2), t0, 0.3)
+    k = 0
+    while t0 + k * 0.7 < t1:
+        put(kick(0.45, 80, 36, 0.14), t0 + k * 0.7, 0.2)
+        k += 1
+    t2 = Le(37) + 0.6
+    put(pad([G2_, D3_, B3_, D4_], t2 - t1, attack=1.2, release=1.0, bright=0.3), t1, 0.38)
+    for i, nn in enumerate([B4_, D5_, G5_ / 2 * 2, D5_]):
+        put(bell(nn, 3), t1 + 0.8 + i * 1.3, 0.06)
+
+    # the human door: reflective Eb major to G minor, sparse plucks, then title bells
+    t0 = Ls(38) - 0.3
+    put(pad([Eb2 * 2, Bb2_, G3_, Bb3], Ls(40) - t0, attack=2, release=1.5, bright=0.2), t0, 0.3)
+    put(pad([G2_, D3_, Bb3, D4_], total - Ls(40), attack=2, release=6, bright=0.2), Ls(40), 0.3)
+    for i in range(int((title_at - t0) / 2.0)):
+        put(pluck([Bb3, G3_, Eb4, D4_, Bb3, G3_][i % 6] * 2, 2.2), t0 + i * 2.0, 0.06)
+    for i, nn in enumerate([D5_, Bb4, G4_ * 2]):
+        put(bell(nn, 3.5), title_at + 2.2 + i * 2.4, 0.09)
+
+    sc = reverb(sc, 2.6, 0.7, 0.3)
+    end = int((total - 0.2) * SR)
+    sc[end:] = 0
+    sc[end - 3 * SR:end] *= np.linspace(1, 0, 3 * SR)
+    save('carbanak_score.wav', sc[: int(total * SR)], 0.85)
+
+
+if os.path.exists(cpath):
+    carbanak_score()

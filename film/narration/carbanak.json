@@ -1,0 +1,169 @@
+{
+  "voice": {
+    "ref": "tools/voice/refs/narrator.wav",
+    "temperature": 0.6,
+    "tempo": 0.95
+  },
+  "lines": [
+    {
+      "text": "Kiev, twenty thirteen. An ATM starts handing out cash.",
+      "pause": 0.5
+    },
+    {
+      "text": "Nobody is touching it.",
+      "pause": 0.5
+    },
+    {
+      "text": "No card. No PIN. Just money, falling out at random times.",
+      "pause": 0.7
+    },
+    {
+      "text": "A man waiting nearby simply collects it.",
+      "pause": 0.6
+    },
+    {
+      "text": "The bank calls in investigators from Kaspersky Lab.",
+      "pause": 0.5
+    },
+    {
+      "text": "What they find is a gang later named Carbanak.",
+      "pause": 0.5
+    },
+    {
+      "text": "Over two years, it would take as much as one billion dollars from banks around the world.",
+      "pause": 0.6
+    },
+    {
+      "text": "And for months, not one bank noticed the money was gone.",
+      "pause": 1.6
+    },
+    {
+      "text": "It started with an email.",
+      "pause": 0.5
+    },
+    {
+      "text": "Sent to ordinary bank staff, dressed up as a message from a colleague.",
+      "pause": 0.5
+    },
+    {
+      "text": "Attached, a document.",
+      "pause": 0.4
+    },
+    {
+      "text": "One click, and a hidden program slipped onto the computer.",
+      "pause": 0.6
+    },
+    {
+      "text": "A backdoor.",
+      "pause": 0.5
+    },
+    {
+      "text": "From there, the gang crept through the network, machine by machine.",
+      "pause": 0.5
+    },
+    {
+      "text": "Until they found the people who moved the money.",
+      "pause": 1.6
+    },
+    {
+      "text": "But the gang did not rush.",
+      "pause": 0.5
+    },
+    {
+      "text": "They did something stranger.",
+      "pause": 0.8
+    },
+    {
+      "text": "They watched.",
+      "pause": 1
+    },
+    {
+      "text": "The malware recorded the screens of bank clerks and administrators.",
+      "pause": 0.5
+    },
+    {
+      "text": "Every click. Every form. Every daily routine.",
+      "pause": 0.7
+    },
+    {
+      "text": "For two to four months, they studied how each bank really worked.",
+      "pause": 0.5
+    },
+    {
+      "text": "So that when they finally struck, it would look like normal work.",
+      "pause": 1.6
+    },
+    {
+      "text": "And then the money started moving.",
+      "pause": 0.5
+    },
+    {
+      "text": "Some went out by bank transfer, into accounts the gang controlled.",
+      "pause": 0.5
+    },
+    {
+      "text": "Some came from a quieter trick.",
+      "pause": 0.4
+    },
+    {
+      "text": "They would find an account holding a thousand dollars, and raise the balance to ten thousand.",
+      "pause": 0.6
+    },
+    {
+      "text": "Then move nine thousand out.",
+      "pause": 0.5
+    },
+    {
+      "text": "The customer still saw their thousand. Nothing looked wrong.",
+      "pause": 0.8
+    },
+    {
+      "text": "And the ATMs?",
+      "pause": 0.5
+    },
+    {
+      "text": "The gang could order a machine to pay out at an exact minute.",
+      "pause": 0.5
+    },
+    {
+      "text": "A money mule would be standing there, bag open.",
+      "pause": 0.7
+    },
+    {
+      "text": "Up to ten million dollars per bank.",
+      "pause": 0.5
+    },
+    {
+      "text": "Around a hundred banks. Some thirty countries.",
+      "pause": 1.6
+    },
+    {
+      "text": "Kaspersky went public in February twenty fifteen.",
+      "pause": 0.5
+    },
+    {
+      "text": "Even then, the attacks kept coming.",
+      "pause": 0.6
+    },
+    {
+      "text": "In March twenty eighteen, police in Spain arrested the man they said led the gang.",
+      "pause": 0.6
+    },
+    {
+      "text": "It took police from several countries, plus Europol and the FBI.",
+      "pause": 1
+    },
+    {
+      "text": "The banks had built vaults, guards and alarms.",
+      "pause": 0.5
+    },
+    {
+      "text": "But the door that opened was a single email.",
+      "pause": 0.6
+    },
+    {
+      "text": "Opened by someone just doing their job.",
+      "pause": 1.5
+    }
+  ]
+}
