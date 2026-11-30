@@ -1,0 +1,165 @@
+{
+  "voice": {
+    "ref": "tools/voice/refs/narrator.wav",
+    "temperature": 0.6,
+    "tempo": 0.95
+  },
+  "lines": [
+    {
+      "text": "The director of the CIA lost his email to a fifteen-year-old.",
+      "pause": 0.5
+    },
+    {
+      "text": "No virus. No exploit. Just a phone call.",
+      "pause": 0.8
+    },
+    {
+      "text": "This is the story of Crackas With Attitude.",
+      "pause": 0.5
+    },
+    {
+      "text": "Teenagers who walked into American intelligence through the front desk.",
+      "pause": 0.6
+    },
+    {
+      "text": "And the first man they went after was John Brennan.",
+      "pause": 1
+    },
+    {
+      "text": "They didn't need to break his password.",
+      "pause": 0.5
+    },
+    {
+      "text": "They just asked someone to change it.",
+      "pause": 1.5
+    },
+    {
+      "text": "October, twenty fifteen. A bedroom in a quiet English town.",
+      "pause": 0.5
+    },
+    {
+      "text": "Kane Gamble is fifteen.",
+      "pause": 0.4
+    },
+    {
+      "text": "He has a phone, and a lot of patience.",
+      "pause": 0.5
+    },
+    {
+      "text": "He learns that Brennan's mobile phone is with Verizon.",
+      "pause": 0.5
+    },
+    {
+      "text": "So he calls Verizon, pretending to be one of their own technicians.",
+      "pause": 0.5
+    },
+    {
+      "text": "The help desk wants to help.",
+      "pause": 0.4
+    },
+    {
+      "text": "That is its job.",
+      "pause": 0.6
+    },
+    {
+      "text": "Within minutes, he has Brennan's account number, his personal email, and the last four digits of his bank card.",
+      "pause": 0.7
+    },
+    {
+      "text": "Small facts. Each one harmless on its own.",
+      "pause": 0.6
+    },
+    {
+      "text": "Then he calls AOL.",
+      "pause": 0.4
+    },
+    {
+      "text": "He says he is John Brennan, and he is locked out.",
+      "pause": 0.5
+    },
+    {
+      "text": "The security questions are easy now.",
+      "pause": 0.5
+    },
+    {
+      "text": "AOL resets the password.",
+      "pause": 1.2
+    },
+    {
+      "text": "The CIA director's private inbox is open. On a teenager's screen.",
+      "pause": 1.5
+    },
+    {
+      "text": "Brennan used it for personal mail.",
+      "pause": 0.5
+    },
+    {
+      "text": "Mostly.",
+      "pause": 1
+    },
+    {
+      "text": "Inside was his forty-seven page application for top secret clearance.",
+      "pause": 0.5
+    },
+    {
+      "text": "Names. Addresses. Social security numbers.",
+      "pause": 0.7
+    },
+    {
+      "text": "The group posted pieces of it online, and phoned Brennan to gloat.",
+      "pause": 1
+    },
+    {
+      "text": "And that's when it got worse.",
+      "pause": 0.8
+    },
+    {
+      "text": "Over the next four months, the same trick worked again. And again.",
+      "pause": 0.5
+    },
+    {
+      "text": "Spy chief James Clapper had his home phone rerouted to a protest group.",
+      "pause": 0.5
+    },
+    {
+      "text": "Then a police portal gave up the names of twenty thousand FBI staff.",
+      "pause": 0.7
+    },
+    {
+      "text": "Every target had the same weak point. A help desk. A script. A voice that sounded sure.",
+      "pause": 1.5
+    },
+    {
+      "text": "But phone calls leave a trail.",
+      "pause": 0.5
+    },
+    {
+      "text": "In February, twenty sixteen, police knocked on that bedroom door.",
+      "pause": 0.5
+    },
+    {
+      "text": "Two American members were arrested that September.",
+      "pause": 0.5
+    },
+    {
+      "text": "Gamble pleaded guilty to ten charges.",
+      "pause": 0.5
+    },
+    {
+      "text": "He was sentenced to two years in youth detention.",
+      "pause": 1
+    },
+    {
+      "text": "The CIA had satellites, firewalls, and codebreakers.",
+      "pause": 0.5
+    },
+    {
+      "text": "None of it mattered to a call centre worker trying to be kind.",
+      "pause": 1.2
+    },
+    {
+      "text": "The weakest part of any system is the part that wants to help.",
+      "pause": 1.5
+    }
+  ]
+}

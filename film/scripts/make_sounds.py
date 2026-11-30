@@ -1044,3 +1044,125 @@ def carbanak_score():
 
 if os.path.exists(cpath):
     carbanak_score()
+
+
+# ================================================================ CRACKAS
+# New effects for the Crackas With Attitude film. All synthesised here.
+
+# phone ring: a classic two-tone (440 + 480 Hz) ring burst, 2 s on, through a small speaker
+t = secs(2.6)
+rg = (np.sin(2 * np.pi * 440 * t) + np.sin(2 * np.pi * 480 * t)) * (t < 2.0)
+rg *= 0.75 + 0.25 * np.sign(np.sin(2 * np.pi * 20 * t))  # the bell's flutter
+save('phone_ring.wav', reverb(lowpass(rg, 3) * fades(len(t), 0.02, 0.3), 0.6, 0.12, 0.2), 0.4)
+
+# phone dial: seven short touch-tone (DTMF) beeps
+DTMF = {'1': (697, 1209), '2': (697, 1336), '5': (770, 1336), '7': (852, 1209), '8': (852, 1336), '0': (941, 1336), '3': (697, 1477)}
+pd = np.zeros(int(1.4 * SR))
+for i, k in enumerate('5017832'):
+    tt = secs(0.09)
+    lo, hi = DTMF[k]
+    add(pd, (np.sin(2 * np.pi * lo * tt) + np.sin(2 * np.pi * hi * tt)) * fades(len(tt), 0.004, 0.01), 0.05 + i * 0.17, 0.5)
+save('phone_dial.wav', pd, 0.35)
+
+# door knock: three hollow wooden knocks
+kn = np.zeros(int(1.4 * SR))
+for i, tk in enumerate([0.0, 0.26, 0.52]):
+    tt = secs(0.25)
+    body = np.sin(2 * np.pi * 120 * tt) * np.exp(-tt / 0.04) + 0.5 * np.sin(2 * np.pi * 230 * tt) * np.exp(-tt / 0.025)
+    body += 0.4 * lowpass(rng.standard_normal(len(tt)), 4) * np.exp(-tt / 0.01)
+    add(kn, body, tk + 0.02, 1.0 - 0.1 * i)
+save('knock.wav', reverb(kn, 0.8, 0.15, 0.25), 0.7)
+
+# Score for the Crackas film, timed to the narration (public/voice/crackas.json).
+kpath = os.path.join(os.path.dirname(__file__), '..', 'public', 'voice', 'crackas.json')
+
+
+def crackas_score():
+    V = json.load(open(kpath))
+    VA = 20 / 30
+    Ls = lambda n: V['lines'][n - 1]['start'] + VA  # noqa: E731
+    Le = lambda n: V['lines'][n - 1]['end'] + VA  # noqa: E731
+    title_at = round(V['duration'] * 30) / 30 + VA + 20 / 30
+    total = title_at + 12
+    sc = np.zeros(int((total + 3) * SR))
+
+    def put(sig, t0, vol):
+        add(sc, sig, t0, vol)
+
+    # E minor, cold and patient
+    E1_, B1_, E2_, G2_, A2_, B2_, C3_, D3_, E3_, Fs3_, G3_ = 41.2, 61.74, 82.41, 98.0, 110.0, 123.47, 130.81, 146.83, 164.81, 185.0, 196.0
+    A3_, B3_, C4_, D4_, E4_, Fs4_, G4_, B4_, E5_ = 220.0, 246.94, 261.63, 293.66, 329.63, 369.99, 392.0, 493.88, 659.25
+
+    # cold open: a low drone, a slow two-note "ring" motif in the high register
+    t1 = Le(7) + 0.3
+    put(pad([E2_, B2_, G3_], t1, attack=3, release=0.4, bright=0.2), 0, 0.45)
+    for i in range(int(t1 / 2.4)):
+        put(pluck(B4_ if i % 2 == 0 else G4_, 2.0), 1.2 + i * 2.4, 0.06)
+    put(kick(2.0, 80, 28, 0.7), Le(2) + 0.15, 0.45)  # "just a phone call"
+    put(kick(1.8, 70, 28, 0.6), Le(7) + 0.1, 0.5)
+
+    # part I, the call: a ticking clockwork pulse of patience, curious and light
+    t0, t1 = Le(7) + 1.4, Le(20) + 0.3
+    put(pad([E2_, B2_, G3_], t1 - t0, attack=2, release=0.4, bright=0.2), t0, 0.28)
+    arp = [E4_, G4_, B4_, G4_, Fs4_, D4_, B3_, D4_]
+    k = 0
+    while t0 + k * 0.32 < t1:
+        put(pluck(arp[k % 8], 0.8), t0 + k * 0.32, 0.05)
+        if k % 2:
+            put(hat(0.03, 0.006), t0 + k * 0.32, 0.025)
+        k += 1
+    put(pad([C3_, G3_, E4_], Le(20) - Ls(17), attack=2, release=0.4, bright=0.15), Ls(17), 0.12)
+    put(riser(t1 - Ls(19), 100, 600), Ls(19), 0.12)
+    put(kick(1.8, 70, 28, 0.6), Le(20) + 0.1, 0.5)
+
+    # the inbox opens: silence, then a hollow held chord under the documents
+    t0, t1 = Ls(21) - 0.2, Le(26) + 0.3
+    put(pad([E1_ * 2, B1_ * 2, G2_ * 2], t1 - t0, attack=3, release=0.5, bright=0.1), t0, 0.36)
+    put(pad([E5_, Fs4_ * 2], t1 - Ls(22), attack=4, release=0.5, bright=0), Ls(22), 0.04)
+    for i, nn in enumerate([B3_, C4_, B3_, G3_, A3_, B3_]):
+        put(pluck(nn * 2, 2.6), Ls(24) + i * 2.0, 0.05)
+    put(kick(2.0, 70, 26, 0.7), Le(27) + 0.1, 0.55)  # "that's when it got worse"
+
+    # part II, the pattern: a driving pulse that grows with every target
+    t0, t1 = Le(26) + 0.6, Le(31) + 0.3
+    beat = 0.44
+    roots = [E2_, E2_, C3_ / 2, D3_ / 2]
+    n = int((t1 - t0) / beat)
+    for i in range(n):
+        tk = t0 + i * beat
+        g = 0.5 + 0.5 * (tk - t0) / (t1 - t0)
+        put(bass(roots[(i // 8) % 4] * 2, beat), tk, 0.22 * g)
+        put(hat(), tk + beat / 2, 0.045 * g)
+        if i % 4 == 0:
+            put(kick(0.45, 90, 38, 0.14), tk, 0.28 * g)
+    put(pad([E2_, B2_, G3_], t1 - t0, attack=1.5, release=0.4, bright=0.3), t0, 0.26)
+    put(riser(t1 - Ls(31), 120, 800), Ls(31), 0.14)
+    put(kick(2.0, 70, 26, 0.7), Le(31) + 0.1, 0.6)
+
+    # part III, the trail: steady and sober, a slow heartbeat
+    t0, t1 = Le(31) + 1.2, Le(36) + 0.6
+    put(pad([E2_, B2_, G3_], t1 - t0, attack=1.5, release=1.0, bright=0.15), t0, 0.3)
+    k = 0
+    while t0 + k * 1.1 < t1:
+        put(kick(0.45, 70, 34, 0.12), t0 + k * 1.1, 0.18)
+        put(kick(0.4, 70, 34, 0.1), t0 + k * 1.1 + 0.24, 0.09)
+        k += 1
+
+    # the lesson: C major to E minor, warm and reflective; title bells
+    t0 = Le(36) + 0.6
+    put(pad([C3_, G3_, E4_], Ls(39) - t0, attack=2, release=1.5, bright=0.2), t0, 0.3)
+    put(pad([E2_, B2_, G3_, B3_], total - Ls(39), attack=2, release=6, bright=0.2), Ls(39), 0.3)
+    for i in range(int((title_at - t0) / 2.0)):
+        put(pluck([E4_, G4_, B4_, G4_, D4_, B3_][i % 6], 2.2), t0 + i * 2.0, 0.055)
+    for i, nn in enumerate([B4_, G4_, E5_]):
+        put(bell(nn, 3.5), title_at + 2.2 + i * 2.4, 0.09)
+
+    sc = reverb(sc, 2.6, 0.7, 0.3)
+    end = int((total - 0.2) * SR)
+    sc[end:] = 0
+    sc[end - 3 * SR:end] *= np.linspace(1, 0, 3 * SR)
+    save('crackas_score.wav', sc[: int(total * SR)], 0.85)
+
+
+if os.path.exists(kpath):
+    crackas_score()
