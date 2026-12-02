@@ -1166,3 +1166,141 @@ def crackas_score():
 
 if os.path.exists(kpath):
     crackas_score()
+
+
+# ================================================================ SHADOW BROKERS
+# New effects for the Shadow Brokers film. All synthesised here.
+
+# packet: a short soft digital chirp (a message arriving on a wire)
+t = secs(0.16)
+f = 900 + 1400 * (t / 0.16)
+save('packet.wav', np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t / 0.05) * fades(len(t), 0.004, 0.03), 0.45)
+
+# disk grind: a hard drive head seeking, dense irregular clicks over a spindle whine, 3 s
+t = secs(3)
+dg = 0.12 * np.sin(2 * np.pi * 120 * t) + 0.05 * np.sin(2 * np.pi * 7200 * t)
+r = np.random.default_rng(57)
+tk = 0.02
+while tk < 2.95:
+    tt = secs(0.01)
+    add(dg, highpass(r.standard_normal(len(tt)), 2) * np.exp(-tt / 0.0018) + 0.5 * np.sin(2 * np.pi * r.uniform(1500, 2600) * tt) * np.exp(-tt / 0.003), tk, r.uniform(0.3, 1.0))
+    tk += r.exponential(0.028)
+save('disk_grind.wav', dg * fades(len(t), 0.05, 0.3), 0.5)
+
+# ship horn: a low distant two-pitch horn with a long reverb tail
+t = secs(3.2)
+hn = sum(np.sin(2 * np.pi * f0 * k * t) / k ** 1.2 for f0 in (92.5, 110.0) for k in range(1, 6))
+save('ship_horn.wav', reverb(lowpass(hn, 4) * fades(len(t), 0.25, 0.9), 2.5, 0.8, 0.45), 0.5)
+
+# short riser: two seconds of tension
+save('riser_short.wav', riser(2.0, 120, 700) * fades(int(2.0 * SR), 0.05, 0.05), 0.5)
+
+# Score for the Shadow Brokers film, timed to the narration (public/voice/shadowbrokers.json).
+spath = os.path.join(os.path.dirname(__file__), '..', 'public', 'voice', 'shadowbrokers.json')
+
+
+def shadowbrokers_score():
+    V = json.load(open(spath))
+    VA = 20 / 30
+    Ls = lambda n: V['lines'][n - 1]['start'] + VA  # noqa: E731
+    Le = lambda n: V['lines'][n - 1]['end'] + VA  # noqa: E731
+    title_at = round(V['duration'] * 30) / 30 + VA + 20 / 30
+    total = title_at + 12
+    sc = np.zeros(int((total + 3) * SR))
+
+    def put(sig, t0, vol):
+        add(sc, sig, t0, vol)
+
+    # D minor, cold and low; F major for the one hopeful moment
+    D2_, F2_, G2_, A2_, Bb2_, C3_, D3_, E3_, F3_, A3_ = 73.42, 87.31, 98.0, 110.0, 116.54, 130.81, 146.83, 164.81, 174.61, 220.0
+    C4_, D4_, E4_, F4_, G4_, A4_, Bb4_, C5_, D5_, F5_ = 261.63, 293.66, 329.63, 349.23, 392.0, 440.0, 466.16, 523.25, 587.33, 698.46
+
+    # cold open: a low drone, a slow high two-note motif, a hit on "nobody paid"
+    t1 = Le(9) + 0.3
+    put(pad([D2_, A2_, F3_], t1, attack=3, release=0.4, bright=0.2), 0, 0.45)
+    for i in range(int(t1 / 2.4)):
+        put(pluck(A4_ if i % 2 == 0 else F4_, 2.0), 1.0 + i * 2.4, 0.06)
+    put(kick(2.0, 80, 28, 0.7), Ls(4) - 0.1, 0.45)  # "The Shadow Brokers."
+    put(kick(2.0, 70, 26, 0.7), Le(8) + 0.1, 0.55)  # "Nobody paid."
+    put(kick(1.8, 70, 28, 0.6), Le(9) + 0.1, 0.45)
+
+    # part I, the weapons: an investigative clockwork pulse, sparse and curious
+    t0, t1 = Le(9) + 1.4, Le(17) + 0.3
+    put(pad([D2_, A2_, F3_], t1 - t0, attack=2, release=0.4, bright=0.2), t0, 0.28)
+    arp = [D4_, F4_, A4_, F4_, E4_, C4_, A3_, C4_]
+    k = 0
+    while t0 + k * 0.34 < t1:
+        put(pluck(arp[k % 8], 0.8), t0 + k * 0.34, 0.05)
+        if k % 2:
+            put(hat(0.03, 0.006), t0 + k * 0.34, 0.025)
+        k += 1
+    put(pad([Bb2_, F3_, D4_], Le(17) - Ls(15), attack=2, release=0.4, bright=0.15), Ls(15), 0.12)
+    put(riser(Ls(18) - Ls(17), 90, 500), Ls(17), 0.12)
+    put(kick(2.0, 70, 26, 0.7), Le(18) + 0.1, 0.55)  # "a bigger problem"
+
+    # part II, EternalBlue: a steady technical pulse that tightens toward "never installed the fix"
+    t0, t1 = Le(18) + 1.4, Le(25) + 0.3
+    beat = 0.46
+    roots = [D2_, D2_, Bb2_ / 2, C3_ / 2]
+    n = int((t1 - t0) / beat)
+    for i in range(n):
+        tk = t0 + i * beat
+        g = 0.55 + 0.45 * (tk - t0) / (t1 - t0)
+        put(bass(roots[(i // 8) % 4] * 2, beat), tk, 0.2 * g)
+        put(hat(), tk + beat / 2, 0.04 * g)
+        if i % 4 == 0:
+            put(kick(0.45, 90, 38, 0.14), tk, 0.24 * g)
+    put(pad([D2_, A2_, F3_], t1 - t0, attack=1.5, release=0.4, bright=0.25), t0, 0.24)
+    for i, nn in enumerate([D5_, C5_, A4_]):
+        put(bell(nn, 2.5), Ls(23) + i * 0.95, 0.05)  # "No password. No click. No warning."
+    put(kick(2.0, 70, 26, 0.7), Le(25) + 0.1, 0.55)
+
+    # part III, WannaCry: a driving pulse as it spreads, then a drop for the hospitals
+    t0, t1 = Le(25) + 1.4, Ls(29) - 0.2
+    beat = 0.4
+    n = int((t1 - t0) / beat)
+    for i in range(n):
+        tk = t0 + i * beat
+        g = 0.6 + 0.4 * (tk - t0) / (t1 - t0)
+        put(bass([D2_, D2_, F2_, C3_ / 2][(i // 8) % 4] * 2, beat), tk, 0.24 * g)
+        put(hat(), tk + beat / 2, 0.05 * g)
+        if i % 2 == 0:
+            put(kick(0.45, 90, 38, 0.14), tk, 0.28 * g)
+    put(pad([D2_, A2_, F3_, A3_], t1 - t0, attack=1.0, release=0.3, bright=0.35), t0, 0.26)
+    put(pad([D2_, F2_ * 2, A2_ * 2], Ls(30) - Ls(29) + 0.3, attack=0.4, release=0.6, bright=0.1), Ls(29), 0.45)
+    # the researcher: a brief warm F major
+    t0 = Ls(30) - 0.2
+    put(pad([F2_, C3_, A3_, F4_], Le(30) - t0 + 0.6, attack=1.0, release=0.8, bright=0.3), t0, 0.32)
+    for i, nn in enumerate([F4_, A4_, C5_, A4_, F5_]):
+        put(pluck(nn, 1.6), t0 + 0.3 + i * 0.8, 0.06)
+    put(kick(2.0, 70, 26, 0.7), Ls(31) - 0.1, 0.6)  # "And that's when it got worse."
+
+    # NotPetya: heavy, slow and low
+    t0, t1 = Le(31) + 0.3, Le(36) + 0.6
+    put(pad([D2_, A2_, D3_], t1 - t0, attack=1.5, release=1.0, bright=0.2), t0, 0.34)
+    put(pad([Bb4_, A4_], t1 - t0, attack=4, release=1.0, bright=0), t0, 0.03)
+    k = 0
+    while t0 + k * 1.0 < t1:
+        put(kick(0.6, 70, 32, 0.2), t0 + k * 1.0, 0.26)
+        put(kick(0.5, 70, 32, 0.15), t0 + k * 1.0 + 0.26, 0.12)
+        k += 1
+    put(kick(2.2, 66, 24, 0.8), Ls(34) + 0.1, 0.5)  # "built to destroy"
+
+    # the end: reflective, unresolved, then title bells
+    t0 = Le(36) + 0.6
+    put(pad([Bb2_, F3_, D4_], Ls(39) - t0, attack=2, release=1.5, bright=0.2), t0, 0.28)
+    put(pad([D2_, A2_, F3_, A3_], total - Ls(39), attack=2, release=6, bright=0.2), Ls(39), 0.3)
+    for i in range(int((title_at - t0) / 2.0)):
+        put(pluck([D4_, F4_, A4_, F4_, C4_, A3_][i % 6], 2.2), t0 + i * 2.0, 0.05)
+    for i, nn in enumerate([A4_, F4_, D5_]):
+        put(bell(nn, 3.5), title_at + 2.2 + i * 2.4, 0.09)
+
+    sc = reverb(sc, 2.6, 0.7, 0.3)
+    end = int((total - 0.2) * SR)
+    sc[end:] = 0
+    sc[end - 3 * SR:end] *= np.linspace(1, 0, 3 * SR)
+    save('shadowbrokers_score.wav', sc[: int(total * SR)], 0.85)
+
+
+if os.path.exists(spath):
+    shadowbrokers_score()

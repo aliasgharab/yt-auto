@@ -1,0 +1,285 @@
+{
+ "duration": 146.237,
+ "lines": [
+  {
+   "text": "What happens when the world's best hackers get hacked?",
+   "start": 0.0,
+   "end": 3.112,
+   "startFrame": 0,
+   "endFrame": 93
+  },
+  {
+   "text": "In August, twenty sixteen, a strange message appeared online.",
+   "start": 3.812,
+   "end": 7.014,
+   "startFrame": 114,
+   "endFrame": 210
+  },
+  {
+   "text": "It was signed by a group nobody had heard of.",
+   "start": 7.514,
+   "end": 10.742,
+   "startFrame": 225,
+   "endFrame": 322
+  },
+  {
+   "text": "The Shadow Brokers.",
+   "start": 11.142,
+   "end": 12.371,
+   "startFrame": 334,
+   "endFrame": 371
+  },
+  {
+   "text": "They claimed to have stolen cyber weapons from the N.S.A.",
+   "start": 13.171,
+   "end": 16.345,
+   "startFrame": 395,
+   "endFrame": 490
+  },
+  {
+   "text": "And they were selling them to the highest bidder.",
+   "start": 16.845,
+   "end": 19.276,
+   "startFrame": 505,
+   "endFrame": 578
+  },
+  {
+   "text": "The price? One million bitcoin.",
+   "start": 19.776,
+   "end": 21.889,
+   "startFrame": 593,
+   "endFrame": 657
+  },
+  {
+   "text": "Nobody paid.",
+   "start": 22.489,
+   "end": 23.298,
+   "startFrame": 675,
+   "endFrame": 699
+  },
+  {
+   "text": "So, in the end, they gave the weapons away for free.",
+   "start": 23.798,
+   "end": 27.297,
+   "startFrame": 714,
+   "endFrame": 819
+  },
+  {
+   "text": "The tools belonged to a team that researchers called the Equation Group.",
+   "start": 28.897,
+   "end": 32.73,
+   "startFrame": 867,
+   "endFrame": 982
+  },
+  {
+   "text": "Widely believed to be the agency's own elite hackers.",
+   "start": 33.23,
+   "end": 36.428,
+   "startFrame": 997,
+   "endFrame": 1093
+  },
+  {
+   "text": "The files were real. Code names. Exploits. Working attacks.",
+   "start": 36.928,
+   "end": 41.58,
+   "startFrame": 1108,
+   "endFrame": 1247
+  },
+  {
+   "text": "The Shadow Brokers wrote in broken, theatrical English.",
+   "start": 42.28,
+   "end": 45.248,
+   "startFrame": 1268,
+   "endFrame": 1357
+  },
+  {
+   "text": "Some experts thought the broken English was an act.",
+   "start": 45.648,
+   "end": 48.504,
+   "startFrame": 1369,
+   "endFrame": 1455
+  },
+  {
+   "text": "Inside the agency, a hunt began for the leak.",
+   "start": 49.004,
+   "end": 51.998,
+   "startFrame": 1470,
+   "endFrame": 1560
+  },
+  {
+   "text": "Two contractors were arrested for taking secrets home.",
+   "start": 52.498,
+   "end": 55.357,
+   "startFrame": 1575,
+   "endFrame": 1661
+  },
+  {
+   "text": "Neither was ever proven to be the source.",
+   "start": 55.857,
+   "end": 58.398,
+   "startFrame": 1676,
+   "endFrame": 1752
+  },
+  {
+   "text": "But there was a bigger problem.",
+   "start": 59.398,
+   "end": 60.918,
+   "startFrame": 1782,
+   "endFrame": 1828
+  },
+  {
+   "text": "On the fourteenth of April, twenty seventeen, came the biggest dump yet.",
+   "start": 62.518,
+   "end": 67.057,
+   "startFrame": 1876,
+   "endFrame": 2012
+  },
+  {
+   "text": "Inside was a tool called Eternal Blue.",
+   "start": 67.557,
+   "end": 69.876,
+   "startFrame": 2027,
+   "endFrame": 2096
+  },
+  {
+   "text": "It attacked the way Windows computers share files across a network.",
+   "start": 70.476,
+   "end": 73.978,
+   "startFrame": 2114,
+   "endFrame": 2219
+  },
+  {
+   "text": "Send the right message, in the right shape, and a machine simply opened.",
+   "start": 74.478,
+   "end": 79.062,
+   "startFrame": 2234,
+   "endFrame": 2372
+  },
+  {
+   "text": "No password. No click. No warning.",
+   "start": 79.562,
+   "end": 82.432,
+   "startFrame": 2387,
+   "endFrame": 2473
+  },
+  {
+   "text": "Microsoft had quietly patched the hole one month earlier.",
+   "start": 83.232,
+   "end": 86.085,
+   "startFrame": 2497,
+   "endFrame": 2583
+  },
+  {
+   "text": "Millions of computers never installed the fix.",
+   "start": 86.585,
+   "end": 89.053,
+   "startFrame": 2598,
+   "endFrame": 2672
+  },
+  {
+   "text": "Four weeks later, on the twelfth of May, Wanna Cry arrived.",
+   "start": 90.653,
+   "end": 94.556,
+   "startFrame": 2720,
+   "endFrame": 2837
+  },
+  {
+   "text": "Ransomware, built on Eternal Blue, spreading by itself.",
+   "start": 95.056,
+   "end": 98.585,
+   "startFrame": 2852,
+   "endFrame": 2958
+  },
+  {
+   "text": "Two hundred thousand computers, in one hundred and fifty countries.",
+   "start": 99.085,
+   "end": 102.418,
+   "startFrame": 2973,
+   "endFrame": 3073
+  },
+  {
+   "text": "In Britain, hospitals sent ambulances elsewhere.",
+   "start": 103.118,
+   "end": 105.92,
+   "startFrame": 3094,
+   "endFrame": 3178
+  },
+  {
+   "text": "A young researcher stopped it by registering a web address for about ten dollars.",
+   "start": 106.42,
+   "end": 110.873,
+   "startFrame": 3193,
+   "endFrame": 3326
+  },
+  {
+   "text": "And that's when it got worse.",
+   "start": 111.673,
+   "end": 113.415,
+   "startFrame": 3350,
+   "endFrame": 3402
+  },
+  {
+   "text": "In June, a new attack hit Ukraine. Not Petya.",
+   "start": 114.115,
+   "end": 117.606,
+   "startFrame": 3423,
+   "endFrame": 3528
+  },
+  {
+   "text": "It looked like ransomware.",
+   "start": 118.106,
+   "end": 119.478,
+   "startFrame": 3543,
+   "endFrame": 3584
+  },
+  {
+   "text": "It was built to destroy.",
+   "start": 119.878,
+   "end": 121.787,
+   "startFrame": 3596,
+   "endFrame": 3654
+  },
+  {
+   "text": "It spread to the shipping giant Maersk, and the drug maker Merck.",
+   "start": 122.587,
+   "end": 126.404,
+   "startFrame": 3678,
+   "endFrame": 3792
+  },
+  {
+   "text": "Total damage: around ten billion dollars.",
+   "start": 126.904,
+   "end": 129.411,
+   "startFrame": 3807,
+   "endFrame": 3882
+  },
+  {
+   "text": "The Shadow Brokers went quiet later that year.",
+   "start": 130.511,
+   "end": 133.047,
+   "startFrame": 3915,
+   "endFrame": 3991
+  },
+  {
+   "text": "Their identity has never been confirmed.",
+   "start": 133.547,
+   "end": 135.619,
+   "startFrame": 4006,
+   "endFrame": 4069
+  },
+  {
+   "text": "The weapons are still out there, waiting on old, unpatched machines.",
+   "start": 136.219,
+   "end": 140.032,
+   "startFrame": 4087,
+   "endFrame": 4201
+  },
+  {
+   "text": "A secret flaw is only safe until someone else finds it.",
+   "start": 141.132,
+   "end": 144.737,
+   "startFrame": 4234,
+   "endFrame": 4342
+  }
+ ]
+}

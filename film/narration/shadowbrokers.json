@@ -1,0 +1,169 @@
+{
+  "voice": {
+    "ref": "tools/voice/refs/narrator.wav",
+    "temperature": 0.6,
+    "tempo": 0.95
+  },
+  "lines": [
+    {
+      "text": "What happens when the world's best hackers get hacked?",
+      "pause": 0.7
+    },
+    {
+      "text": "In August, twenty sixteen, a strange message appeared online.",
+      "pause": 0.5
+    },
+    {
+      "text": "It was signed by a group nobody had heard of.",
+      "pause": 0.4
+    },
+    {
+      "text": "The Shadow Brokers.",
+      "pause": 0.8
+    },
+    {
+      "text": "They claimed to have stolen cyber weapons from the N.S.A.",
+      "pause": 0.5
+    },
+    {
+      "text": "And they were selling them to the highest bidder.",
+      "pause": 0.5
+    },
+    {
+      "text": "The price? One million bitcoin.",
+      "pause": 0.6
+    },
+    {
+      "text": "Nobody paid.",
+      "pause": 0.5
+    },
+    {
+      "text": "So, in the end, they gave the weapons away for free.",
+      "pause": 1.6
+    },
+    {
+      "text": "The tools belonged to a team that researchers called the Equation Group.",
+      "pause": 0.5
+    },
+    {
+      "text": "Widely believed to be the agency's own elite hackers.",
+      "pause": 0.5
+    },
+    {
+      "text": "The files were real. Code names. Exploits. Working attacks.",
+      "pause": 0.7
+    },
+    {
+      "text": "The Shadow Brokers wrote in broken, theatrical English.",
+      "pause": 0.4
+    },
+    {
+      "text": "Some experts thought the broken English was an act.",
+      "pause": 0.5
+    },
+    {
+      "text": "Inside the agency, a hunt began for the leak.",
+      "pause": 0.5
+    },
+    {
+      "text": "Two contractors were arrested for taking secrets home.",
+      "pause": 0.5
+    },
+    {
+      "text": "Neither was ever proven to be the source.",
+      "pause": 1
+    },
+    {
+      "text": "But there was a bigger problem.",
+      "pause": 1.6
+    },
+    {
+      "text": "On the fourteenth of April, twenty seventeen, came the biggest dump yet.",
+      "pause": 0.5
+    },
+    {
+      "text": "Inside was a tool called Eternal Blue.",
+      "pause": 0.6
+    },
+    {
+      "text": "It attacked the way Windows computers share files across a network.",
+      "pause": 0.5
+    },
+    {
+      "text": "Send the right message, in the right shape, and a machine simply opened.",
+      "pause": 0.5
+    },
+    {
+      "text": "No password. No click. No warning.",
+      "pause": 0.8
+    },
+    {
+      "text": "Microsoft had quietly patched the hole one month earlier.",
+      "pause": 0.5
+    },
+    {
+      "text": "Millions of computers never installed the fix.",
+      "pause": 1.6
+    },
+    {
+      "text": "Four weeks later, on the twelfth of May, Wanna Cry arrived.",
+      "pause": 0.5
+    },
+    {
+      "text": "Ransomware, built on Eternal Blue, spreading by itself.",
+      "pause": 0.5
+    },
+    {
+      "text": "Two hundred thousand computers, in one hundred and fifty countries.",
+      "pause": 0.7
+    },
+    {
+      "text": "In Britain, hospitals sent ambulances elsewhere.",
+      "pause": 0.5
+    },
+    {
+      "text": "A young researcher stopped it by registering a web address for about ten dollars.",
+      "pause": 0.8
+    },
+    {
+      "text": "And that's when it got worse.",
+      "pause": 0.7
+    },
+    {
+      "text": "In June, a new attack hit Ukraine. Not Petya.",
+      "pause": 0.5
+    },
+    {
+      "text": "It looked like ransomware.",
+      "pause": 0.4
+    },
+    {
+      "text": "It was built to destroy.",
+      "pause": 0.8
+    },
+    {
+      "text": "It spread to the shipping giant Maersk, and the drug maker Merck.",
+      "pause": 0.5
+    },
+    {
+      "text": "Total damage: around ten billion dollars.",
+      "pause": 1.1
+    },
+    {
+      "text": "The Shadow Brokers went quiet later that year.",
+      "pause": 0.5
+    },
+    {
+      "text": "Their identity has never been confirmed.",
+      "pause": 0.6
+    },
+    {
+      "text": "The weapons are still out there, waiting on old, unpatched machines.",
+      "pause": 1.1
+    },
+    {
+      "text": "A secret flaw is only safe until someone else finds it.",
+      "pause": 1.5
+    }
+  ]
+}
