@@ -1304,3 +1304,125 @@ def shadowbrokers_score():
 
 if os.path.exists(spath):
     shadowbrokers_score()
+
+
+# ---------------- WannaCry: two new effects and the score ----------------
+# lock thud: a low digital thump with a short square-wave buzz (screens turning red)
+t = secs(0.7)
+lk = np.sin(2 * np.pi * np.cumsum(70 + 90 * np.exp(-t / 0.03)) / SR) * np.exp(-t / 0.18)
+bz = np.sign(np.sin(2 * np.pi * 220 * t)) * np.exp(-t / 0.06) * 0.25
+save('wc_lock.wav', reverb(lowpass(lk + bz, 3), 1.2, 0.3, 0.2) * fades(len(t), 0.002, 0.1), 0.6)
+
+# server hum: a steady fan + 50 Hz mains hum
+t = secs(6.0)
+sh = 0.5 * np.sin(2 * np.pi * 50 * t) + 0.25 * np.sin(2 * np.pi * 100.4 * t) + 0.12 * np.sin(2 * np.pi * 150 * t)
+sh += 0.35 * lowpass(rng.standard_normal(len(t)), 30)
+save('server_hum.wav', sh * fades(len(t), 0.4, 0.6), 0.3)
+
+wpath = os.path.join(os.path.dirname(__file__), '..', 'public', 'voice', 'wannacry.json')
+
+
+def wannacry_score():
+    V = json.load(open(wpath))
+    VA = 20 / 30
+    Ls = lambda n: V['lines'][n - 1]['start'] + VA  # noqa: E731
+    Le = lambda n: V['lines'][n - 1]['end'] + VA  # noqa: E731
+    title_at = round(V['duration'] * 30) / 30 + VA + 20 / 30
+    total = title_at + 12
+    sc = np.zeros(int((total + 3) * SR))
+
+    def put(sig, t0, vol):
+        add(sc, sig, t0, vol)
+
+    # E minor for the attack; G major for the kill switch and the end
+    E2_, G2_, B2_, C3_, D3_, E3_, G3_, B3_ = 82.41, 98.0, 123.47, 130.81, 146.83, 164.81, 196.0, 246.94
+    D4_, E4_, Fs4_, G4_, A4_, B4_, D5_, E5_, G5_ = 293.66, 329.63, 369.99, 392.0, 440.0, 493.88, 587.33, 659.25, 783.99
+
+    # cold open: low drone, a slow two-note motif, hits on the name and the cliffhanger
+    t1 = Le(5) + 0.4
+    put(pad([E2_, B2_, G3_], t1, attack=3, release=0.5, bright=0.2), 0, 0.45)
+    for i in range(int(t1 / 2.4)):
+        put(pluck(B4_ if i % 2 == 0 else G4_, 2.0), 0.8 + i * 2.4, 0.06)
+    put(kick(2.0, 80, 28, 0.7), Ls(3) - 0.1, 0.5)  # "WannaCry"
+    put(kick(1.8, 70, 26, 0.6), Le(5) + 0.1, 0.5)  # "didn't mean to do it"
+
+    # part I: a driving pulse as the worm spreads, a drop for the hospitals
+    t0, t1 = Le(5) + 1.2, Ls(11) - 0.2
+    beat = 0.42
+    n = int((t1 - t0) / beat)
+    for i in range(n):
+        tk = t0 + i * beat
+        g = 0.55 + 0.45 * (tk - t0) / (t1 - t0)
+        put(bass([E2_, E2_, C3_ / 2, D3_ / 2][(i // 8) % 4] * 2, beat), tk, 0.22 * g)
+        put(hat(), tk + beat / 2, 0.04 * g)
+        if i % 4 == 0:
+            put(kick(0.45, 90, 38, 0.14), tk, 0.24 * g)
+    put(pad([E2_, B2_, G3_], t1 - t0, attack=1.5, release=0.3, bright=0.25), t0, 0.24)
+    # hospitals: just a low, heavy chord
+    put(pad([E2_, G2_, B2_, E3_], Le(11) - Ls(11) + 0.6, attack=0.5, release=0.6, bright=0.1), Ls(11), 0.45)
+    put(kick(2.0, 66, 24, 0.8), Ls(12) - 0.1, 0.5)  # "But this wasn't just ransomware."
+    # the worm: faster, tighter, building to "tens of thousands"
+    t0, t1 = Ls(13) - 0.2, Le(18) + 0.3
+    beat = 0.36
+    n = int((t1 - t0) / beat)
+    for i in range(n):
+        tk = t0 + i * beat
+        g = 0.6 + 0.4 * (tk - t0) / (t1 - t0)
+        put(bass([E2_, E2_, G2_, D3_ / 2][(i // 8) % 4] * 2, beat), tk, 0.24 * g)
+        put(hat(), tk + beat / 2, 0.05 * g)
+        if i % 2 == 0:
+            put(kick(0.45, 90, 38, 0.14), tk, 0.28 * g)
+    put(pad([E2_, B2_, E3_, G3_], t1 - t0, attack=1.0, release=0.3, bright=0.35), t0, 0.26)
+    put(riser(Ls(18) - Ls(17) + 1.5, 120, 700), Ls(17), 0.12)
+    put(kick(2.0, 70, 26, 0.7), Le(18) + 0.1, 0.55)
+
+    # part II: curious, sparse clockwork
+    t0, t1 = Le(18) + 1.2, Ls(26) - 0.1
+    put(pad([E2_, B2_, G3_], t1 - t0, attack=2, release=0.4, bright=0.15), t0, 0.24)
+    arp = [E4_, G4_, B4_, G4_, Fs4_, D4_, B3_, D4_]
+    k = 0
+    while t0 + k * 0.34 < t1:
+        put(pluck(arp[k % 8], 0.8), t0 + k * 0.34, 0.05)
+        if k % 2:
+            put(hat(0.03, 0.006), t0 + k * 0.34, 0.02)
+        k += 1
+    # "it got strange": a rising tension, then almost nothing as the worm goes quiet
+    put(riser(Ls(27) - Ls(26), 100, 500), Ls(26), 0.14)
+    put(pad([B2_, E3_], Ls(28) - Ls(27) + 0.5, attack=0.3, release=0.8, bright=0.0), Ls(27), 0.16)
+    # the explanation: a soft ticking pulse
+    t0, t1 = Ls(28), Ls(32) - 0.1
+    put(pad([E2_, B2_, G3_], t1 - t0, attack=1.0, release=0.4, bright=0.15), t0, 0.2)
+    k = 0
+    while t0 + k * 0.5 < t1:
+        put(pluck(B4_ if k % 4 else E5_, 0.6), t0 + k * 0.5, 0.035)
+        k += 1
+    # the kill switch: G major, bells, then let it hold
+    t0 = Ls(32) - 0.1
+    put(pad([G2_, D3_, B3_, G4_], Le(32) - t0 + 2.0, attack=1.2, release=1.5, bright=0.3), t0, 0.4)
+    for i, nn in enumerate([G4_, B4_, D5_, G5_]):
+        put(bell(nn, 3.0), Ls(32) + 1.6 + i * 0.7, 0.07)
+
+    # part III: reflective, low
+    t0 = Le(32) + 1.0
+    put(pad([E2_, B2_, G3_], Ls(38) - t0, attack=1.5, release=1.0, bright=0.2), t0, 0.28)
+    for i in range(int((Ls(38) - t0) / 2.0)):
+        put(pluck([E4_, G4_, B4_, G4_, D4_, B3_][i % 6], 2.0), t0 + i * 2.0, 0.045)
+    put(kick(2.0, 70, 26, 0.7), Ls(38) - 0.1, 0.45)  # arrest
+    put(pad([C3_ / 2, G2_, E3_], Le(39) - Ls(38) + 0.6, attack=1.0, release=0.8, bright=0.1), Ls(38), 0.34)
+    # the end: G major, warm and unresolved, then title bells
+    t0 = Le(39) + 0.4
+    put(pad([G2_, D3_, B3_, D4_], total - t0, attack=2, release=6, bright=0.2), t0, 0.3)
+    for i in range(int((title_at - t0) / 2.0)):
+        put(pluck([G4_, B4_, D5_, B4_, A4_, Fs4_][i % 6], 2.2), t0 + i * 2.0, 0.045)
+    for i, nn in enumerate([D5_, B4_, G5_]):
+        put(bell(nn, 3.5), title_at + 2.2 + i * 2.4, 0.09)
+
+    sc = reverb(sc, 2.6, 0.7, 0.3)
+    end = int((total - 0.2) * SR)
+    sc[end:] = 0
+    sc[end - 3 * SR:end] *= np.linspace(1, 0, 3 * SR)
+    save('wannacry_score.wav', sc[: int(total * SR)], 0.85)
+
+
+if os.path.exists(wpath):
+    wannacry_score()

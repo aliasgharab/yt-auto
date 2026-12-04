@@ -1,0 +1,173 @@
+{
+  "voice": {
+    "ref": "tools/voice/refs/narrator.wav",
+    "temperature": 0.6,
+    "tempo": 0.95
+  },
+  "lines": [
+    {
+      "text": "How much does it cost to stop a global cyberattack?",
+      "pause": 0.8
+    },
+    {
+      "text": "In May twenty seventeen, the answer was ten dollars and sixty-nine cents.",
+      "pause": 1
+    },
+    {
+      "text": "The attack was called WannaCry.",
+      "pause": 0.5
+    },
+    {
+      "text": "The man who stopped it was twenty-two, in a bedroom in Devon.",
+      "pause": 0.6
+    },
+    {
+      "text": "And he didn't mean to do it.",
+      "pause": 1.2
+    },
+    {
+      "text": "Friday, the twelfth of May.",
+      "pause": 0.5
+    },
+    {
+      "text": "Screens across Britain's hospitals turned red.",
+      "pause": 0.5
+    },
+    {
+      "text": "Every file locked.",
+      "pause": 0.4
+    },
+    {
+      "text": "A note demanded three hundred dollars in Bitcoin.",
+      "pause": 0.5
+    },
+    {
+      "text": "Pay within three days, or the price doubles.",
+      "pause": 0.6
+    },
+    {
+      "text": "Ambulances diverted. Operations cancelled. Patient records gone dark.",
+      "pause": 1
+    },
+    {
+      "text": "But this wasn't just ransomware.",
+      "pause": 0.5
+    },
+    {
+      "text": "It was a worm.",
+      "pause": 0.6
+    },
+    {
+      "text": "It used EternalBlue, a tool stolen from the N S A and leaked a month earlier.",
+      "pause": 0.6
+    },
+    {
+      "text": "It needed no click. No email. No mistake.",
+      "pause": 0.7
+    },
+    {
+      "text": "One infected machine found the next on its own.",
+      "pause": 0.5
+    },
+    {
+      "text": "Spain. Russia. Germany. China.",
+      "pause": 0.7
+    },
+    {
+      "text": "By evening, tens of thousands of computers.",
+      "pause": 1
+    },
+    {
+      "text": "In Devon, Marcus Hutchins came back from lunch.",
+      "pause": 0.5
+    },
+    {
+      "text": "Online, he was known as MalwareTech.",
+      "pause": 0.5
+    },
+    {
+      "text": "A friend sent him a copy of the worm.",
+      "pause": 0.5
+    },
+    {
+      "text": "Before it did anything else, it asked the internet about one address.",
+      "pause": 0.5
+    },
+    {
+      "text": "A long string of gibberish, ending in dot com.",
+      "pause": 0.5
+    },
+    {
+      "text": "Nobody owned it.",
+      "pause": 0.5
+    },
+    {
+      "text": "So he bought it, to track the spread.",
+      "pause": 0.6
+    },
+    {
+      "text": "And that's when it got strange.",
+      "pause": 0.6
+    },
+    {
+      "text": "The worm went quiet.",
+      "pause": 1
+    },
+    {
+      "text": "Each new infection checked the address first.",
+      "pause": 0.5
+    },
+    {
+      "text": "If nobody answered, it attacked.",
+      "pause": 0.5
+    },
+    {
+      "text": "Now somebody answered.",
+      "pause": 0.5
+    },
+    {
+      "text": "So it stopped.",
+      "pause": 1
+    },
+    {
+      "text": "He had found a kill switch. By accident.",
+      "pause": 1.2
+    },
+    {
+      "text": "It wasn't over.",
+      "pause": 0.5
+    },
+    {
+      "text": "Copies without the switch appeared within days.",
+      "pause": 0.5
+    },
+    {
+      "text": "But the world had time to patch.",
+      "pause": 0.6
+    },
+    {
+      "text": "In the end, around two hundred thousand computers in a hundred and fifty countries.",
+      "pause": 0.6
+    },
+    {
+      "text": "The ransom collected? About a hundred and forty thousand dollars.",
+      "pause": 0.8
+    },
+    {
+      "text": "Three months later, Hutchins was arrested in Las Vegas, for malware he had written as a teenager.",
+      "pause": 0.6
+    },
+    {
+      "text": "He pleaded guilty. The judge sent him home.",
+      "pause": 1
+    },
+    {
+      "text": "A worm that crossed the planet, undone by one question it kept asking.",
+      "pause": 0.8
+    },
+    {
+      "text": "Sometimes the off switch is already there. It just needs someone curious enough to find it.",
+      "pause": 1.5
+    }
+  ]
+}

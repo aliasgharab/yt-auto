@@ -11,6 +11,7 @@ import {FilmApollo1202, APOLLO1202_DURATION} from './films/apollo1202/Apollo1202
 import {FilmCarbanak, CARBANAK_DURATION} from './films/carbanak/Carbanak';
 import {FilmCrackas, CRACKAS_DURATION} from './films/crackas/Crackas';
 import {FilmShadowbrokers, SHADOWBROKERS_DURATION} from './films/shadowbrokers/Shadowbrokers';
+import {FilmWannacry, WANNACRY_DURATION} from './films/wannacry/Wannacry';
 
 export const RemotionRoot: React.FC = () => {
   return (
@@ -35,6 +36,7 @@ export const RemotionRoot: React.FC = () => {
       <Composition id="FilmCarbanak" component={FilmCarbanak} durationInFrames={CARBANAK_DURATION} fps={30} width={1920} height={1080} />
       <Composition id="FilmCrackas" component={FilmCrackas} durationInFrames={CRACKAS_DURATION} fps={30} width={1920} height={1080} />
       <Composition id="FilmShadowbrokers" component={FilmShadowbrokers} durationInFrames={SHADOWBROKERS_DURATION} fps={30} width={1920} height={1080} />
+      <Composition id="FilmWannacry" component={FilmWannacry} durationInFrames={WANNACRY_DURATION} fps={30} width={1920} height={1080} />
       {/* FILMS (yt-auto's film builder adds new <Composition> lines above this marker) */}
       <Folder name="Style-tests">
         <Composition id="Style-Pixel" component={StyleTest} durationInFrames={TEST_DURATION} fps={30} width={1920} height={1080} defaultProps={{look: 'pixel' as const}} />

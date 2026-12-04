@@ -1,0 +1,292 @@
+{
+ "duration": 140.842,
+ "lines": [
+  {
+   "text": "How much does it cost to stop a global cyberattack?",
+   "start": 0.0,
+   "end": 3.169,
+   "startFrame": 0,
+   "endFrame": 95
+  },
+  {
+   "text": "In May twenty seventeen, the answer was ten dollars and sixty-nine cents.",
+   "start": 3.969,
+   "end": 8.338,
+   "startFrame": 119,
+   "endFrame": 250
+  },
+  {
+   "text": "The attack was called WannaCry.",
+   "start": 9.338,
+   "end": 11.437,
+   "startFrame": 280,
+   "endFrame": 343
+  },
+  {
+   "text": "The man who stopped it was twenty-two, in a bedroom in Devon.",
+   "start": 11.937,
+   "end": 15.787,
+   "startFrame": 358,
+   "endFrame": 474
+  },
+  {
+   "text": "And he didn't mean to do it.",
+   "start": 16.387,
+   "end": 18.08,
+   "startFrame": 492,
+   "endFrame": 542
+  },
+  {
+   "text": "Friday, the twelfth of May.",
+   "start": 19.28,
+   "end": 21.218,
+   "startFrame": 578,
+   "endFrame": 637
+  },
+  {
+   "text": "Screens across Britain's hospitals turned red.",
+   "start": 21.718,
+   "end": 24.066,
+   "startFrame": 652,
+   "endFrame": 722
+  },
+  {
+   "text": "Every file locked.",
+   "start": 24.566,
+   "end": 25.708,
+   "startFrame": 737,
+   "endFrame": 771
+  },
+  {
+   "text": "A note demanded three hundred dollars in Bitcoin.",
+   "start": 26.108,
+   "end": 29.043,
+   "startFrame": 783,
+   "endFrame": 871
+  },
+  {
+   "text": "Pay within three days, or the price doubles.",
+   "start": 29.543,
+   "end": 32.083,
+   "startFrame": 886,
+   "endFrame": 962
+  },
+  {
+   "text": "Ambulances diverted. Operations cancelled. Patient records gone dark.",
+   "start": 32.683,
+   "end": 37.142,
+   "startFrame": 980,
+   "endFrame": 1114
+  },
+  {
+   "text": "But this wasn't just ransomware.",
+   "start": 38.142,
+   "end": 39.761,
+   "startFrame": 1144,
+   "endFrame": 1193
+  },
+  {
+   "text": "It was a worm.",
+   "start": 40.261,
+   "end": 41.588,
+   "startFrame": 1208,
+   "endFrame": 1248
+  },
+  {
+   "text": "It used EternalBlue, a tool stolen from the N S A and leaked a month earlier.",
+   "start": 42.188,
+   "end": 47.47,
+   "startFrame": 1266,
+   "endFrame": 1424
+  },
+  {
+   "text": "It needed no click. No email. No mistake.",
+   "start": 48.07,
+   "end": 50.838,
+   "startFrame": 1442,
+   "endFrame": 1525
+  },
+  {
+   "text": "One infected machine found the next on its own.",
+   "start": 51.538,
+   "end": 54.6,
+   "startFrame": 1546,
+   "endFrame": 1638
+  },
+  {
+   "text": "Spain. Russia. Germany. China.",
+   "start": 55.1,
+   "end": 57.622,
+   "startFrame": 1653,
+   "endFrame": 1729
+  },
+  {
+   "text": "By evening, tens of thousands of computers.",
+   "start": 58.322,
+   "end": 60.957,
+   "startFrame": 1750,
+   "endFrame": 1829
+  },
+  {
+   "text": "In Devon, Marcus Hutchins came back from lunch.",
+   "start": 61.957,
+   "end": 64.794,
+   "startFrame": 1859,
+   "endFrame": 1944
+  },
+  {
+   "text": "Online, he was known as MalwareTech.",
+   "start": 65.294,
+   "end": 67.692,
+   "startFrame": 1959,
+   "endFrame": 2031
+  },
+  {
+   "text": "A friend sent him a copy of the worm.",
+   "start": 68.192,
+   "end": 70.688,
+   "startFrame": 2046,
+   "endFrame": 2121
+  },
+  {
+   "text": "Before it did anything else, it asked the internet about one address.",
+   "start": 71.188,
+   "end": 74.996,
+   "startFrame": 2136,
+   "endFrame": 2250
+  },
+  {
+   "text": "A long string of gibberish, ending in dot com.",
+   "start": 75.496,
+   "end": 78.6,
+   "startFrame": 2265,
+   "endFrame": 2358
+  },
+  {
+   "text": "Nobody owned it.",
+   "start": 79.1,
+   "end": 80.1,
+   "startFrame": 2373,
+   "endFrame": 2403
+  },
+  {
+   "text": "So he bought it, to track the spread.",
+   "start": 80.6,
+   "end": 83.137,
+   "startFrame": 2418,
+   "endFrame": 2494
+  },
+  {
+   "text": "And that's when it got strange.",
+   "start": 83.737,
+   "end": 85.633,
+   "startFrame": 2512,
+   "endFrame": 2569
+  },
+  {
+   "text": "The worm went quiet.",
+   "start": 86.233,
+   "end": 87.499,
+   "startFrame": 2587,
+   "endFrame": 2625
+  },
+  {
+   "text": "Each new infection checked the address first.",
+   "start": 88.499,
+   "end": 91.048,
+   "startFrame": 2655,
+   "endFrame": 2731
+  },
+  {
+   "text": "If nobody answered, it attacked.",
+   "start": 91.548,
+   "end": 93.447,
+   "startFrame": 2746,
+   "endFrame": 2803
+  },
+  {
+   "text": "Now somebody answered.",
+   "start": 93.947,
+   "end": 95.183,
+   "startFrame": 2818,
+   "endFrame": 2855
+  },
+  {
+   "text": "So it stopped.",
+   "start": 95.683,
+   "end": 96.639,
+   "startFrame": 2870,
+   "endFrame": 2899
+  },
+  {
+   "text": "He had found a kill switch. By accident.",
+   "start": 97.639,
+   "end": 100.176,
+   "startFrame": 2929,
+   "endFrame": 3005
+  },
+  {
+   "text": "It wasn't over.",
+   "start": 101.376,
+   "end": 102.321,
+   "startFrame": 3041,
+   "endFrame": 3070
+  },
+  {
+   "text": "Copies without the switch appeared within days.",
+   "start": 102.821,
+   "end": 105.441,
+   "startFrame": 3085,
+   "endFrame": 3163
+  },
+  {
+   "text": "But the world had time to patch.",
+   "start": 105.941,
+   "end": 108.155,
+   "startFrame": 3178,
+   "endFrame": 3245
+  },
+  {
+   "text": "In the end, around two hundred thousand computers in a hundred and fifty countries.",
+   "start": 108.755,
+   "end": 113.371,
+   "startFrame": 3263,
+   "endFrame": 3401
+  },
+  {
+   "text": "The ransom collected? About a hundred and forty thousand dollars.",
+   "start": 113.971,
+   "end": 117.747,
+   "startFrame": 3419,
+   "endFrame": 3532
+  },
+  {
+   "text": "Three months later, Hutchins was arrested in Las Vegas, for malware he had written as a teenager.",
+   "start": 118.547,
+   "end": 124.188,
+   "startFrame": 3556,
+   "endFrame": 3726
+  },
+  {
+   "text": "He pleaded guilty. The judge sent him home.",
+   "start": 124.788,
+   "end": 127.523,
+   "startFrame": 3744,
+   "endFrame": 3826
+  },
+  {
+   "text": "A worm that crossed the planet, undone by one question it kept asking.",
+   "start": 128.523,
+   "end": 132.655,
+   "startFrame": 3856,
+   "endFrame": 3980
+  },
+  {
+   "text": "Sometimes the off switch is already there. It just needs someone curious enough to find it.",
+   "start": 133.455,
+   "end": 139.342,
+   "startFrame": 4004,
+   "endFrame": 4180
+  }
+ ]
+}
