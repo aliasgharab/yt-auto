@@ -1,0 +1,299 @@
+{
+ "duration": 137.786,
+ "lines": [
+  {
+   "text": "Could you rob a bank with a two-year-old receipt?",
+   "start": 0.0,
+   "end": 2.855,
+   "startFrame": 0,
+   "endFrame": 86
+  },
+  {
+   "text": "In October twenty twenty-two, somebody did.",
+   "start": 3.455,
+   "end": 6.002,
+   "startFrame": 104,
+   "endFrame": 180
+  },
+  {
+   "text": "Two million coins, conjured from nothing.",
+   "start": 6.502,
+   "end": 8.742,
+   "startFrame": 195,
+   "endFrame": 262
+  },
+  {
+   "text": "Worth about five hundred and seventy million dollars.",
+   "start": 9.242,
+   "end": 11.892,
+   "startFrame": 277,
+   "endFrame": 357
+  },
+  {
+   "text": "The target was the BNB Chain bridge, run by Binance.",
+   "start": 12.692,
+   "end": 16.222,
+   "startFrame": 381,
+   "endFrame": 487
+  },
+  {
+   "text": "And the lock it picked was a single piece of maths.",
+   "start": 16.722,
+   "end": 19.965,
+   "startFrame": 502,
+   "endFrame": 599
+  },
+  {
+   "text": "The lock had been checking only half the key.",
+   "start": 20.965,
+   "end": 23.699,
+   "startFrame": 629,
+   "endFrame": 711
+  },
+  {
+   "text": "Binance runs two blockchains side by side.",
+   "start": 25.199,
+   "end": 27.819,
+   "startFrame": 756,
+   "endFrame": 835
+  },
+  {
+   "text": "One for trading. One for apps.",
+   "start": 28.219,
+   "end": 30.397,
+   "startFrame": 847,
+   "endFrame": 912
+  },
+  {
+   "text": "To move coins between them, you use a bridge.",
+   "start": 30.897,
+   "end": 33.751,
+   "startFrame": 927,
+   "endFrame": 1013
+  },
+  {
+   "text": "You lock coins on one side.",
+   "start": 34.151,
+   "end": 36.056,
+   "startFrame": 1025,
+   "endFrame": 1082
+  },
+  {
+   "text": "The bridge releases coins on the other.",
+   "start": 36.456,
+   "end": 38.671,
+   "startFrame": 1094,
+   "endFrame": 1160
+  },
+  {
+   "text": "But the bridge can't see the first chain directly.",
+   "start": 39.171,
+   "end": 42.042,
+   "startFrame": 1175,
+   "endFrame": 1261
+  },
+  {
+   "text": "So it asks for proof.",
+   "start": 42.442,
+   "end": 44.139,
+   "startFrame": 1273,
+   "endFrame": 1324
+  },
+  {
+   "text": "A kind of mathematical receipt.",
+   "start": 44.639,
+   "end": 46.55,
+   "startFrame": 1339,
+   "endFrame": 1397
+  },
+  {
+   "text": "A chain of fingerprints, each one sealing the one below it.",
+   "start": 47.05,
+   "end": 50.545,
+   "startFrame": 1412,
+   "endFrame": 1516
+  },
+  {
+   "text": "Change a single detail, and the fingerprints stop matching.",
+   "start": 51.045,
+   "end": 54.462,
+   "startFrame": 1531,
+   "endFrame": 1634
+  },
+  {
+   "text": "In theory, it cannot be forged.",
+   "start": 54.962,
+   "end": 57.045,
+   "startFrame": 1649,
+   "endFrame": 1711
+  },
+  {
+   "text": "On October the sixth, a new account signed up to relay messages across the bridge.",
+   "start": 58.545,
+   "end": 63.317,
+   "startFrame": 1756,
+   "endFrame": 1899
+  },
+  {
+   "text": "It paid a hundred coins for the privilege.",
+   "start": 63.717,
+   "end": 66.258,
+   "startFrame": 1911,
+   "endFrame": 1988
+  },
+  {
+   "text": "Then it dug up an old, genuine receipt.",
+   "start": 66.758,
+   "end": 69.294,
+   "startFrame": 2003,
+   "endFrame": 2079
+  },
+  {
+   "text": "A real withdrawal from two years earlier.",
+   "start": 69.694,
+   "end": 72.034,
+   "startFrame": 2091,
+   "endFrame": 2161
+  },
+  {
+   "text": "And it attached something extra to it.",
+   "start": 72.534,
+   "end": 74.754,
+   "startFrame": 2176,
+   "endFrame": 2243
+  },
+  {
+   "text": "A fake entry, hidden in a branch of the proof.",
+   "start": 75.754,
+   "end": 78.928,
+   "startFrame": 2273,
+   "endFrame": 2368
+  },
+  {
+   "text": "The checking code had a flaw.",
+   "start": 79.528,
+   "end": 81.434,
+   "startFrame": 2386,
+   "endFrame": 2443
+  },
+  {
+   "text": "It followed one side of each branch, and quietly ignored the other.",
+   "start": 81.834,
+   "end": 85.751,
+   "startFrame": 2455,
+   "endFrame": 2573
+  },
+  {
+   "text": "So the old fingerprints still matched.",
+   "start": 86.351,
+   "end": 88.299,
+   "startFrame": 2591,
+   "endFrame": 2649
+  },
+  {
+   "text": "And the fake entry rode in behind them.",
+   "start": 88.699,
+   "end": 91.25,
+   "startFrame": 2661,
+   "endFrame": 2737
+  },
+  {
+   "text": "It said: send one million BNB.",
+   "start": 91.75,
+   "end": 94.455,
+   "startFrame": 2752,
+   "endFrame": 2834
+  },
+  {
+   "text": "The bridge agreed.",
+   "start": 95.455,
+   "end": 96.432,
+   "startFrame": 2864,
+   "endFrame": 2893
+  },
+  {
+   "text": "So the attacker did it again.",
+   "start": 97.232,
+   "end": 99.24,
+   "startFrame": 2917,
+   "endFrame": 2977
+  },
+  {
+   "text": "Within hours, the money was moving.",
+   "start": 100.74,
+   "end": 102.731,
+   "startFrame": 3022,
+   "endFrame": 3082
+  },
+  {
+   "text": "Swapped, borrowed against, sent across other bridges.",
+   "start": 103.131,
+   "end": 106.313,
+   "startFrame": 3094,
+   "endFrame": 3189
+  },
+  {
+   "text": "Then the validators did something blockchains are not supposed to do.",
+   "start": 107.013,
+   "end": 110.505,
+   "startFrame": 3210,
+   "endFrame": 3315
+  },
+  {
+   "text": "They stopped the chain.",
+   "start": 111.505,
+   "end": 112.769,
+   "startFrame": 3345,
+   "endFrame": 3383
+  },
+  {
+   "text": "Dozens of validators, told to switch off at once.",
+   "start": 113.569,
+   "end": 116.977,
+   "startFrame": 3407,
+   "endFrame": 3509
+  },
+  {
+   "text": "Most of the stolen coins were trapped where they stood.",
+   "start": 117.477,
+   "end": 120.649,
+   "startFrame": 3524,
+   "endFrame": 3619
+  },
+  {
+   "text": "But roughly a hundred million dollars had already escaped.",
+   "start": 121.149,
+   "end": 124.138,
+   "startFrame": 3634,
+   "endFrame": 3724
+  },
+  {
+   "text": "The flaw was patched within days.",
+   "start": 124.938,
+   "end": 127.027,
+   "startFrame": 3748,
+   "endFrame": 3811
+  },
+  {
+   "text": "The attacker was never named.",
+   "start": 127.427,
+   "end": 129.261,
+   "startFrame": 3823,
+   "endFrame": 3878
+  },
+  {
+   "text": "A system built so nobody had to trust anyone.",
+   "start": 130.261,
+   "end": 133.133,
+   "startFrame": 3908,
+   "endFrame": 3994
+  },
+  {
+   "text": "Undone by one check nobody had checked.",
+   "start": 133.733,
+   "end": 136.286,
+   "startFrame": 4012,
+   "endFrame": 4089
+  }
+ ]
+}

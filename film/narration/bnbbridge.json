@@ -1,0 +1,177 @@
+{
+  "voice": {
+    "ref": "tools/voice/refs/narrator.wav",
+    "temperature": 0.6,
+    "tempo": 0.95
+  },
+  "lines": [
+    {
+      "text": "Could you rob a bank with a two-year-old receipt?",
+      "pause": 0.6
+    },
+    {
+      "text": "In October twenty twenty-two, somebody did.",
+      "pause": 0.5
+    },
+    {
+      "text": "Two million coins, conjured from nothing.",
+      "pause": 0.5
+    },
+    {
+      "text": "Worth about five hundred and seventy million dollars.",
+      "pause": 0.8
+    },
+    {
+      "text": "The target was the BNB Chain bridge, run by Binance.",
+      "pause": 0.5
+    },
+    {
+      "text": "And the lock it picked was a single piece of maths.",
+      "pause": 1
+    },
+    {
+      "text": "The lock had been checking only half the key.",
+      "pause": 1.5
+    },
+    {
+      "text": "Binance runs two blockchains side by side.",
+      "pause": 0.4
+    },
+    {
+      "text": "One for trading. One for apps.",
+      "pause": 0.5
+    },
+    {
+      "text": "To move coins between them, you use a bridge.",
+      "pause": 0.4
+    },
+    {
+      "text": "You lock coins on one side.",
+      "pause": 0.4
+    },
+    {
+      "text": "The bridge releases coins on the other.",
+      "pause": 0.5
+    },
+    {
+      "text": "But the bridge can't see the first chain directly.",
+      "pause": 0.4
+    },
+    {
+      "text": "So it asks for proof.",
+      "pause": 0.5
+    },
+    {
+      "text": "A kind of mathematical receipt.",
+      "pause": 0.5
+    },
+    {
+      "text": "A chain of fingerprints, each one sealing the one below it.",
+      "pause": 0.5
+    },
+    {
+      "text": "Change a single detail, and the fingerprints stop matching.",
+      "pause": 0.5
+    },
+    {
+      "text": "In theory, it cannot be forged.",
+      "pause": 1.5
+    },
+    {
+      "text": "On October the sixth, a new account signed up to relay messages across the bridge.",
+      "pause": 0.4
+    },
+    {
+      "text": "It paid a hundred coins for the privilege.",
+      "pause": 0.5
+    },
+    {
+      "text": "Then it dug up an old, genuine receipt.",
+      "pause": 0.4
+    },
+    {
+      "text": "A real withdrawal from two years earlier.",
+      "pause": 0.5
+    },
+    {
+      "text": "And it attached something extra to it.",
+      "pause": 1
+    },
+    {
+      "text": "A fake entry, hidden in a branch of the proof.",
+      "pause": 0.6
+    },
+    {
+      "text": "The checking code had a flaw.",
+      "pause": 0.4
+    },
+    {
+      "text": "It followed one side of each branch, and quietly ignored the other.",
+      "pause": 0.6
+    },
+    {
+      "text": "So the old fingerprints still matched.",
+      "pause": 0.4
+    },
+    {
+      "text": "And the fake entry rode in behind them.",
+      "pause": 0.5
+    },
+    {
+      "text": "It said: send one million BNB.",
+      "pause": 1
+    },
+    {
+      "text": "The bridge agreed.",
+      "pause": 0.8
+    },
+    {
+      "text": "So the attacker did it again.",
+      "pause": 1.5
+    },
+    {
+      "text": "Within hours, the money was moving.",
+      "pause": 0.4
+    },
+    {
+      "text": "Swapped, borrowed against, sent across other bridges.",
+      "pause": 0.7
+    },
+    {
+      "text": "Then the validators did something blockchains are not supposed to do.",
+      "pause": 1
+    },
+    {
+      "text": "They stopped the chain.",
+      "pause": 0.8
+    },
+    {
+      "text": "Dozens of validators, told to switch off at once.",
+      "pause": 0.5
+    },
+    {
+      "text": "Most of the stolen coins were trapped where they stood.",
+      "pause": 0.5
+    },
+    {
+      "text": "But roughly a hundred million dollars had already escaped.",
+      "pause": 0.8
+    },
+    {
+      "text": "The flaw was patched within days.",
+      "pause": 0.4
+    },
+    {
+      "text": "The attacker was never named.",
+      "pause": 1
+    },
+    {
+      "text": "A system built so nobody had to trust anyone.",
+      "pause": 0.6
+    },
+    {
+      "text": "Undone by one check nobody had checked.",
+      "pause": 1.5
+    }
+  ]
+}

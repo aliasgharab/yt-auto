@@ -1426,3 +1426,128 @@ def wannacry_score():
 
 if os.path.exists(wpath):
     wannacry_score()
+
+
+# ---------------- BNB Bridge: two new effects and the score ----------------
+# padlock: a metal shackle snapping shut (bright click + short ring)
+t = secs(0.5)
+r = np.random.default_rng(91)
+clk = highpass(r.standard_normal(len(t)), 2) * np.exp(-t / 0.004)
+ring = sum(np.sin(2 * np.pi * f0 * t) * np.exp(-t / tau) for f0, tau in ((2350, 0.07), (3810, 0.04), (1240, 0.1)))
+thud = np.sin(2 * np.pi * np.cumsum(90 + 120 * np.exp(-t / 0.01)) / SR) * np.exp(-t / 0.05)
+save('bb_lock.wav', reverb(clk * 0.8 + ring * 0.25 + thud * 0.5, 0.8, 0.2, 0.15) * fades(len(t), 0.001, 0.08), 0.6)
+
+# coins: a quick shimmer of small metallic clinks
+t = secs(1.4)
+cn = np.zeros(len(t))
+tk = 0.0
+while tk < 1.0:
+    tt = secs(0.25)
+    f0 = r.uniform(2800, 5200)
+    clink = (np.sin(2 * np.pi * f0 * tt) + 0.5 * np.sin(2 * np.pi * f0 * 1.51 * tt)) * np.exp(-tt / r.uniform(0.02, 0.06))
+    add(cn, clink, tk, r.uniform(0.3, 1.0) * (1 - tk))
+    tk += r.exponential(0.035)
+save('bb_coins.wav', reverb(cn, 0.9, 0.25, 0.2) * fades(len(t), 0.002, 0.3), 0.5)
+
+bpath = os.path.join(os.path.dirname(__file__), '..', 'public', 'voice', 'bnbbridge.json')
+
+
+def bnbbridge_score():
+    V = json.load(open(bpath))
+    VA = 20 / 30
+    Ls = lambda n: V['lines'][n - 1]['start'] + VA  # noqa: E731
+    Le = lambda n: V['lines'][n - 1]['end'] + VA  # noqa: E731
+    title_at = round(V['duration'] * 30) / 30 + VA + 20 / 30
+    total = title_at + 12
+    sc = np.zeros(int((total + 3) * SR))
+
+    def put(sig, t0, vol):
+        add(sc, sig, t0, vol)
+
+    # C minor: cold, mechanical; Eb major only for the "in theory" moment and the end
+    C2_, Eb2_, G2_, Ab2_, Bb2_, Eb3_, G3_ = 65.41, 77.78, 98.0, 103.83, 116.54, 155.56, 196.0
+    C3_ = 130.81
+    C4_, D4_, Eb4_, F4_, G4_, Bb4_, B4_, C5_, Eb5_ = 261.63, 293.66, 311.13, 349.23, 392.0, 466.16, 493.88, 523.25, 622.25
+
+    # cold open: low drone, a slow two-note motif, hits on the money, the bridge and the cliffhanger
+    t1 = Le(7) + 0.4
+    put(pad([C2_, G2_, Eb3_], t1, attack=3, release=0.5, bright=0.2), 0, 0.45)
+    for i in range(int(t1 / 2.4)):
+        put(pluck(G4_ if i % 2 == 0 else Eb4_, 2.0), 0.8 + i * 2.4, 0.06)
+    put(kick(2.0, 80, 28, 0.7), Ls(3) - 0.1, 0.45)  # "Two million coins"
+    put(kick(1.8, 70, 26, 0.6), Ls(5) - 0.1, 0.4)  # the bridge
+    put(riser(Ls(7) - Ls(6), 90, 420), Ls(6), 0.1)
+    put(kick(2.0, 66, 24, 0.8), Le(7) + 0.1, 0.55)  # "only half the key"
+
+    # part I, how the bridge works: curious clockwork, sparse
+    t0, t1 = Le(7) + 1.4, Le(18) + 0.3
+    put(pad([C2_, G2_, Eb3_], t1 - t0, attack=2, release=0.4, bright=0.15), t0, 0.24)
+    arp = [C4_, Eb4_, G4_, Eb4_, D4_, Bb2_ * 2, G3_, Bb2_ * 2]
+    k = 0
+    while t0 + k * 0.34 < t1:
+        put(pluck(arp[k % 8], 0.8), t0 + k * 0.34, 0.05)
+        if k % 2:
+            put(hat(0.03, 0.006), t0 + k * 0.34, 0.02)
+        k += 1
+    # the fingerprints: a soft rising tension while the mismatch climbs, then a calm Eb chord
+    put(riser(Le(17) - Ls(17), 100, 520), Ls(17), 0.12)
+    put(pad([Eb2_, Bb2_, G3_, Eb4_], Le(18) - Ls(18) + 1.2, attack=0.6, release=1.0, bright=0.3), Ls(18) - 0.1, 0.3)
+    put(kick(2.0, 70, 26, 0.7), Le(18) + 0.1, 0.5)
+
+    # part II, the forgery: a quiet pulse that tightens toward "The bridge agreed."
+    t0, t1 = Le(18) + 1.4, Ls(30) - 0.1
+    beat = 0.44
+    n = int((t1 - t0) / beat)
+    for i in range(n):
+        tk = t0 + i * beat
+        g = 0.5 + 0.5 * (tk - t0) / (t1 - t0)
+        put(bass([C2_, C2_, Ab2_, G2_][(i // 8) % 4] * 2, beat), tk, 0.2 * g)
+        put(hat(), tk + beat / 2, 0.035 * g)
+        if i % 4 == 0:
+            put(kick(0.45, 90, 38, 0.14), tk, 0.22 * g)
+    put(pad([C2_, G2_, Eb3_], t1 - t0, attack=1.5, release=0.3, bright=0.25), t0, 0.22)
+    put(pad([B4_, C5_], Le(26) - Ls(25), attack=1.5, release=0.6, bright=0), Ls(25), 0.03)  # the flaw: a faint rub
+    put(riser(Ls(30) - Ls(29), 110, 700), Ls(29), 0.14)
+    # "The bridge agreed.": the floor drops out
+    put(kick(2.4, 60, 22, 0.9), Ls(30) + 0.2, 0.65)
+    put(pad([C2_, Eb2_, G2_], Le(31) - Ls(30) + 1.0, attack=0.2, release=0.8, bright=0.1), Ls(30), 0.42)
+    put(kick(2.0, 66, 24, 0.8), Ls(31) + 0.6, 0.45)  # "did it again"
+
+    # part III, the money moves: a driving pulse, then everything stops with the chain
+    t0, t1 = Le(31) + 1.4, Ls(35) + 0.3
+    beat = 0.38
+    n = int((t1 - t0) / beat)
+    for i in range(n):
+        tk = t0 + i * beat
+        g = 0.6 + 0.4 * (tk - t0) / (t1 - t0)
+        put(bass([C2_, C2_, Eb2_, Bb2_][(i // 8) % 4] * 2, beat), tk, 0.24 * g)
+        put(hat(), tk + beat / 2, 0.05 * g)
+        if i % 2 == 0:
+            put(kick(0.45, 90, 38, 0.14), tk, 0.26 * g)
+    put(pad([C2_, G2_, C3_, Eb3_], t1 - t0, attack=1.0, release=0.1, bright=0.35), t0, 0.24)
+    put(kick(2.4, 62, 22, 0.9), Ls(35) + 0.6, 0.6)  # "They stopped the chain."
+    # aftermath: low and slow
+    t0 = Ls(36)
+    put(pad([C2_, G2_, Eb3_], Ls(41) - t0, attack=2.0, release=1.0, bright=0.15), t0, 0.28)
+    for i in range(int((Ls(41) - t0) / 1.6)):
+        put(pluck([C4_, Eb4_, G4_, F4_][i % 4], 1.8), t0 + 0.4 + i * 1.6, 0.04)
+    put(kick(1.8, 70, 26, 0.6), Le(38) + 0.1, 0.4)  # "already escaped"
+
+    # the end: Ab -> Eb, warm but unresolved, then title bells
+    t0 = Ls(41) - 0.2
+    put(pad([Ab2_, Eb3_, C4_], Ls(42) - t0 + 0.4, attack=1.5, release=1.0, bright=0.2), t0, 0.3)
+    put(pad([Eb2_, Bb2_, G3_, Bb2_ * 2], total - Ls(42), attack=2, release=6, bright=0.2), Ls(42), 0.3)
+    for i in range(int((title_at - t0) / 2.0)):
+        put(pluck([Eb4_, G4_, Bb4_, G4_][i % 4], 2.2), t0 + i * 2.0, 0.045)
+    for i, nn in enumerate([Bb4_, G4_, Eb5_]):
+        put(bell(nn, 3.5), title_at + 2.2 + i * 2.4, 0.09)
+
+    sc = reverb(sc, 2.6, 0.7, 0.3)
+    end = int((total - 0.2) * SR)
+    sc[end:] = 0
+    sc[end - 3 * SR:end] *= np.linspace(1, 0, 3 * SR)
+    save('bnbbridge_score.wav', sc[: int(total * SR)], 0.85)
+
+
+if os.path.exists(bpath):
+    bnbbridge_score()
