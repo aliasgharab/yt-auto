@@ -1,0 +1,165 @@
+{
+  "voice": {
+    "ref": "tools/voice/refs/narrator.wav",
+    "temperature": 0.6,
+    "tempo": 0.95
+  },
+  "lines": [
+    {
+      "text": "Here is a comforting myth.",
+      "pause": 0.4
+    },
+    {
+      "text": "If you only install code from people you trust, you are safe.",
+      "pause": 0.6
+    },
+    {
+      "text": "Not quite.",
+      "pause": 1
+    },
+    {
+      "text": "TanStack is a family of free tools for building websites.",
+      "pause": 0.4
+    },
+    {
+      "text": "Its libraries are downloaded millions of times every week.",
+      "pause": 0.5
+    },
+    {
+      "text": "Startups use them. Big companies use them. Probably your favourite app.",
+      "pause": 0.7
+    },
+    {
+      "text": "The authors are careful. Their code is public. Reviewed.",
+      "pause": 0.5
+    },
+    {
+      "text": "And one day, new versions appeared that none of them had written.",
+      "pause": 1.6
+    },
+    {
+      "text": "Modern code is not published by hand.",
+      "pause": 0.4
+    },
+    {
+      "text": "A robot does it.",
+      "pause": 0.5
+    },
+    {
+      "text": "A developer approves a change.",
+      "pause": 0.4
+    },
+    {
+      "text": "An automated workflow builds it, packages it, and ships it.",
+      "pause": 0.6
+    },
+    {
+      "text": "Straight to N P M, the warehouse where JavaScript lives.",
+      "pause": 0.5
+    },
+    {
+      "text": "No passwords to steal. No human in the loop.",
+      "pause": 0.6
+    },
+    {
+      "text": "That was the point.",
+      "pause": 0.5
+    },
+    {
+      "text": "It was also the problem.",
+      "pause": 1.6
+    },
+    {
+      "text": "The attackers did not break into anyone's laptop.",
+      "pause": 0.4
+    },
+    {
+      "text": "They went after the robot.",
+      "pause": 0.5
+    },
+    {
+      "text": "They found a way to slip their own instructions into the build.",
+      "pause": 0.5
+    },
+    {
+      "text": "And the robot, doing exactly what robots do, obeyed.",
+      "pause": 0.6
+    },
+    {
+      "text": "It published the poisoned versions under TanStack's own name.",
+      "pause": 0.5
+    },
+    {
+      "text": "Real account. Real pipeline. Real trust.",
+      "pause": 1
+    },
+    {
+      "text": "Hidden inside was a small script.",
+      "pause": 0.4
+    },
+    {
+      "text": "It ran the moment a developer installed the package.",
+      "pause": 0.5
+    },
+    {
+      "text": "It went looking for secrets.",
+      "pause": 0.4
+    },
+    {
+      "text": "Cloud keys. Access tokens. Passwords left in files.",
+      "pause": 0.7
+    },
+    {
+      "text": "And it sent them home.",
+      "pause": 0.5
+    },
+    {
+      "text": "Each stolen key could unlock the next project.",
+      "pause": 1.6
+    },
+    {
+      "text": "But there was a problem. For them.",
+      "pause": 0.5
+    },
+    {
+      "text": "The strange behaviour was spotted fast.",
+      "pause": 0.4
+    },
+    {
+      "text": "The TanStack team pulled the bad versions, revoked the keys, and rebuilt the workflow.",
+      "pause": 0.6
+    },
+    {
+      "text": "Anyone who installed during that window was told to change everything.",
+      "pause": 0.6
+    },
+    {
+      "text": "Then the team did something unusual.",
+      "pause": 0.5
+    },
+    {
+      "text": "They published every detail of how they were fooled.",
+      "pause": 0.6
+    },
+    {
+      "text": "On one forum alone, over a thousand developers voted it up.",
+      "pause": 0.5
+    },
+    {
+      "text": "Because every one of them had the same robot.",
+      "pause": 1.2
+    },
+    {
+      "text": "The maintainers went back to work. Quieter. More careful.",
+      "pause": 0.8
+    },
+    {
+      "text": "We used to ask whether we trusted the code.",
+      "pause": 0.5
+    },
+    {
+      "text": "Now we have to ask whether we trust the road it travelled.",
+      "pause": 1.5
+    }
+  ]
+}

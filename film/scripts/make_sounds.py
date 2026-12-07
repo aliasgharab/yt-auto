@@ -1551,3 +1551,168 @@ def bnbbridge_score():
 
 if os.path.exists(bpath):
     bnbbridge_score()
+
+
+# ================================================================ TANSTACK
+# New effects for the TanStack film (a poisoned release pipeline). All synthesised here.
+r = np.random.default_rng(113)
+
+# conveyor: a low motor hum with rhythmic roller clacks, 14 s, soft ends
+t = secs(14)
+motor = (np.sin(2 * np.pi * 48 * t) + 0.4 * np.sin(2 * np.pi * 96.5 * t) + 0.15 * np.sin(2 * np.pi * 145 * t)) * (0.85 + 0.15 * np.sin(2 * np.pi * 0.7 * t))
+motor += 0.12 * lowpass(r.standard_normal(len(t)), 30)
+cv = motor * 0.6
+tk = 0.1
+while tk < 13.8:
+    tt = secs(0.06)
+    clack = highpass(r.standard_normal(len(tt)), 3) * np.exp(-tt / 0.008) + 0.6 * np.sin(2 * np.pi * 900 * tt) * np.exp(-tt / 0.01)
+    add(cv, clack, tk, 0.35 * r.uniform(0.7, 1.0))
+    tk += 0.38
+save('ts_conveyor.wav', reverb(cv, 1.0, 0.3, 0.2) * fades(len(t), 0.4, 0.6), 0.5)
+
+# stamp: a pneumatic hiss down, then a heavy metal press thunk
+t = secs(1.2)
+hiss = highpass(r.standard_normal(len(t)), 2) * np.exp(-((t - 0.12) ** 2) / 0.004) * 0.35
+thunk = np.sin(2 * np.pi * np.cumsum(70 + 160 * np.exp(-np.maximum(0, t - 0.22) / 0.02)) / SR) * np.exp(-np.maximum(0, t - 0.22) / 0.09) * (t > 0.22)
+clang = sum(np.sin(2 * np.pi * f0 * t) * np.exp(-np.maximum(0, t - 0.22) / tau) for f0, tau in ((620, 0.12), (1480, 0.06))) * (t > 0.22) * 0.18
+save('ts_stamp.wav', reverb(hiss + thunk + clang, 0.9, 0.25, 0.18) * fades(len(t), 0.002, 0.2), 0.7)
+
+# poison hiss: a thin, rising, slightly detuned whine with breathy noise (something leaking)
+t = secs(1.6)
+u = t / 1.6
+whine = np.sin(2 * np.pi * np.cumsum(1900 + 500 * u) / SR) + np.sin(2 * np.pi * np.cumsum(1913 + 500 * u) / SR)
+breath = highpass(r.standard_normal(len(t)), 2) * 0.5
+save('ts_hiss.wav', reverb((whine * 0.25 + breath) * np.sin(np.pi * u) ** 1.5, 1.2, 0.35, 0.3), 0.45)
+
+# thud: a cardboard box set down on a shelf
+t = secs(0.5)
+th = np.sin(2 * np.pi * np.cumsum(90 + 80 * np.exp(-t / 0.015)) / SR) * np.exp(-t / 0.06) + 0.4 * lowpass(r.standard_normal(len(t)), 6) * np.exp(-t / 0.03)
+save('ts_thud.wav', th * fades(len(t), 0.001, 0.1), 0.6)
+
+tpath = os.path.join(os.path.dirname(__file__), '..', 'public', 'voice', 'tanstack.json')
+
+
+def tanstack_score():
+    V = json.load(open(tpath))
+    VA = 20 / 30
+    Ls = lambda n: V['lines'][n - 1]['start'] + VA  # noqa: E731
+    Le = lambda n: V['lines'][n - 1]['end'] + VA  # noqa: E731
+    title_at = round(V['duration'] * 30) / 30 + VA + 20 / 30
+    total = title_at + 12
+    sc = np.zeros(int((total + 3) * SR))
+
+    def put(sig, t0, vol):
+        add(sc, sig, t0, vol)
+
+    # D minor: cold and mechanical; F major for the trusted world and the team's openness
+    D2_, F2_, A2_, Bb2_, C3_, D3_, F3_, A3_ = 73.42, 87.31, 110.0, 116.54, 130.81, 146.83, 174.61, 220.0
+    C4_, D4_, E4_, F4_, G4_, A4_, Bb4_, C5_, D5_, F5_ = 261.63, 293.66, 329.63, 349.23, 392.0, 440.0, 466.16, 523.25, 587.33, 698.46
+
+    # cold open: a calm, almost warm F major bed ("comforting"), broken by "Not quite."
+    put(pad([F2_, C3_, A3_], Ls(3) + 0.1, attack=2.5, release=0.08, bright=0.2), 0, 0.4)
+    for i, nn in enumerate([A4_, C5_, F4_]):
+        put(pluck(nn, 2.0), 0.6 + i * 1.8, 0.06)
+    put(kick(2.0, 70, 26, 0.7), Ls(3) + 0.4, 0.5)
+    put(pad([D2_, A2_, F3_], 1.6, attack=0.05, release=1.2, bright=0.1), Ls(3) + 0.4, 0.35)
+    # who uses it: a soft, open pulse in F
+    t0, t1 = Ls(4) - 0.2, Ls(8)
+    put(pad([F2_, C3_, A3_, C4_], t1 - t0, attack=1.0, release=0.4, bright=0.25), t0, 0.26)
+    k = 0
+    while t0 + k * 0.5 < t1:
+        put(pluck([F4_, A4_, C5_, A4_, G4_, C5_, E4_, G4_][k % 8], 0.9), t0 + k * 0.5, 0.045)
+        k += 1
+    # "new versions appeared that none of them had written": the floor drops
+    put(pad([D2_, A2_, D3_], Le(8) - Ls(8) + 1.4, attack=1.0, release=0.8, bright=0.1), Ls(8), 0.36)
+    put(pad([Bb4_, A4_], Le(8) - Ls(8), attack=2.0, release=0.6, bright=0), Ls(8) + 0.5, 0.03)
+    put(kick(2.2, 66, 24, 0.8), Le(8) + 0.1, 0.55)
+
+    # part I, the robot: clockwork arpeggio, a soft tick, lights on at line 10
+    t0, t1 = Le(8) + 1.4, Ls(16)
+    put(pad([D2_, A2_, F3_], t1 - t0 + 0.4, attack=2.0, release=0.4, bright=0.15), t0, 0.22)
+    arp = [D4_, F4_, A4_, F4_, E4_, G4_, C5_, G4_]
+    k = 0
+    while t0 + k * 0.3 < t1:
+        tk = t0 + k * 0.3
+        g = 0.5 if tk < Ls(10) else 1.0
+        put(pluck(arp[k % 8], 0.7), tk, 0.045 * g)
+        if k % 2:
+            put(hat(0.03, 0.006), tk, 0.02 * g)
+        k += 1
+    put(bell(D5_, 2.5), Ls(10), 0.05)
+    # "It was also the problem."
+    put(kick(2.2, 62, 22, 0.9), Ls(16) + 0.3, 0.55)
+    put(pad([D2_, Bb2_ / 2 * 2, F3_], Le(16) - Ls(16) + 1.5, attack=0.1, release=1.2, bright=0.1), Ls(16), 0.38)
+
+    # part II, the poison: a quiet pulse that tightens toward "obeyed"
+    t0, t1 = Le(16) + 1.4, Ls(20) + 2.6
+    beat = 0.44
+    n = int((t1 - t0) / beat)
+    for i in range(n):
+        tk = t0 + i * beat
+        g = 0.5 + 0.5 * (tk - t0) / (t1 - t0)
+        put(bass([D2_, D2_, Bb2_ / 2, A2_ / 2][(i // 8) % 4] * 2, beat), tk, 0.2 * g)
+        put(hat(), tk + beat / 2, 0.035 * g)
+        if i % 4 == 0:
+            put(kick(0.45, 90, 38, 0.14), tk, 0.22 * g)
+    put(pad([D2_, A2_, F3_], t1 - t0, attack=1.5, release=0.2, bright=0.25), t0, 0.22)
+    put(riser(t1 - Ls(19) - 0.5, 110, 650), Ls(19) + 0.5, 0.12)
+    # obeyed: the press lands, then a hollow low drone while the poison ships
+    put(kick(2.4, 60, 22, 0.9), t1, 0.6)
+    t0, t1 = t1, Ls(25)
+    put(pad([D2_, A2_, D3_], t1 - t0 + 0.5, attack=0.3, release=0.5, bright=0.1), t0, 0.32)
+    put(pad([A4_, Bb4_], Le(22) - Ls(21), attack=2.5, release=1.0, bright=0), Ls(21), 0.025)  # wrong, faint rub
+    for i, nn in enumerate([F4_, A4_, C5_]):  # "Real account. Real pipeline. Real trust." (ironic, major)
+        put(pluck(nn, 1.6), Ls(22) + 0.2 + i * 1.13, 0.05)
+    put(kick(1.8, 70, 26, 0.6), Ls(23) + 0.3, 0.35)
+    # the script runs: a fast, tight pulse through the theft
+    t0, t1 = Ls(25) - 0.1, Le(28) + 0.3
+    beat = 0.36
+    n = int((t1 - t0) / beat)
+    for i in range(n):
+        tk = t0 + i * beat
+        g = 0.6 + 0.4 * (tk - t0) / (t1 - t0)
+        put(bass([D2_, D2_, F2_, C3_ / 2][(i // 8) % 4] * 2, beat), tk, 0.24 * g)
+        put(hat(), tk + beat / 2, 0.05 * g)
+        if i % 2 == 0:
+            put(kick(0.45, 90, 38, 0.14), tk, 0.24 * g)
+    put(pad([D2_, A2_, D3_, F3_], t1 - t0, attack=1.0, release=0.1, bright=0.35), t0, 0.22)
+    put(riser(Ls(27) - Ls(26) + 0.6, 120, 900), Ls(26), 0.1)
+    put(kick(2.2, 62, 22, 0.9), Le(28) + 0.2, 0.55)
+
+    # part III, the cleanup: steady and quieter, then a turn to F major when they publish everything
+    t0, t1 = Le(28) + 1.4, Ls(33)
+    put(pad([D2_, A2_, F3_], t1 - t0 + 0.6, attack=1.5, release=0.6, bright=0.15), t0, 0.26)
+    k = 0
+    while t0 + k * 0.6 < t1:
+        put(pluck([D4_, A4_, F4_, A4_][k % 4], 1.0), t0 + k * 0.6, 0.04)
+        k += 1
+    put(kick(1.6, 80, 30, 0.5), Ls(31) + 0.2, 0.3)
+    t0, t1 = Ls(33) - 0.3, Ls(37)
+    put(pad([F2_, C3_, A3_, F3_], Ls(35) - t0, attack=1.5, release=0.6, bright=0.25), t0, 0.28)
+    put(pad([Bb2_, F3_, D4_], Ls(36) - Ls(35) + 0.4, attack=0.8, release=0.6, bright=0.25), Ls(35), 0.26)
+    put(pad([C3_, G4_ / 2, E4_], t1 - Ls(36) + 0.4, attack=0.8, release=0.8, bright=0.25), Ls(36), 0.26)
+    k = 0
+    while t0 + k * 0.5 < t1:
+        put(pluck([F4_, A4_, C5_, A4_, D4_, F4_, Bb4_, F4_, C4_, E4_, G4_, E4_][k % 12], 0.9), t0 + k * 0.5, 0.045)
+        k += 1
+    for i, nn in enumerate([C5_, F5_]):
+        put(bell(nn, 2.6), Ls(35) + 0.3 + i * 0.6, 0.04)
+
+    # the end: quiet, careful, unresolved (Dm -> Bb), then title bells
+    t0 = Ls(37) - 0.2
+    put(pad([D2_, A2_, F3_], Ls(38) - t0 + 0.6, attack=1.5, release=1.0, bright=0.15), t0, 0.28)
+    put(pad([Bb2_ / 2, F2_, D3_, F3_], total - Ls(38), attack=2.0, release=6, bright=0.2), Ls(38), 0.3)
+    for i in range(int((title_at - t0) / 2.0)):
+        put(pluck([D4_, F4_, A4_, F4_][i % 4], 2.2), t0 + i * 2.0, 0.04)
+    for i, nn in enumerate([A4_, F4_, D5_]):
+        put(bell(nn, 3.5), title_at + 2.2 + i * 2.4, 0.09)
+
+    sc = reverb(sc, 2.6, 0.7, 0.3)
+    end = int((total - 0.2) * SR)
+    sc[end:] = 0
+    sc[end - 3 * SR:end] *= np.linspace(1, 0, 3 * SR)
+    save('tanstack_score.wav', sc[: int(total * SR)], 0.85)
+
+
+if os.path.exists(tpath):
+    tanstack_score()

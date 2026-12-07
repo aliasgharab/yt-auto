@@ -1,0 +1,278 @@
+{
+ "duration": 135.895,
+ "lines": [
+  {
+   "text": "Here is a comforting myth.",
+   "start": 0.0,
+   "end": 1.679,
+   "startFrame": 0,
+   "endFrame": 50
+  },
+  {
+   "text": "If you only install code from people you trust, you are safe.",
+   "start": 2.079,
+   "end": 5.889,
+   "startFrame": 62,
+   "endFrame": 177
+  },
+  {
+   "text": "Not quite.",
+   "start": 6.489,
+   "end": 7.205,
+   "startFrame": 195,
+   "endFrame": 216
+  },
+  {
+   "text": "TanStack is a family of free tools for building websites.",
+   "start": 8.205,
+   "end": 11.42,
+   "startFrame": 246,
+   "endFrame": 343
+  },
+  {
+   "text": "Its libraries are downloaded millions of times every week.",
+   "start": 11.82,
+   "end": 14.693,
+   "startFrame": 355,
+   "endFrame": 441
+  },
+  {
+   "text": "Startups use them. Big companies use them. Probably your favourite app.",
+   "start": 15.193,
+   "end": 19.367,
+   "startFrame": 456,
+   "endFrame": 581
+  },
+  {
+   "text": "The authors are careful. Their code is public. Reviewed.",
+   "start": 20.067,
+   "end": 23.701,
+   "startFrame": 602,
+   "endFrame": 711
+  },
+  {
+   "text": "And one day, new versions appeared that none of them had written.",
+   "start": 24.201,
+   "end": 28.075,
+   "startFrame": 726,
+   "endFrame": 842
+  },
+  {
+   "text": "Modern code is not published by hand.",
+   "start": 29.675,
+   "end": 31.901,
+   "startFrame": 890,
+   "endFrame": 957
+  },
+  {
+   "text": "A robot does it.",
+   "start": 32.301,
+   "end": 33.721,
+   "startFrame": 969,
+   "endFrame": 1012
+  },
+  {
+   "text": "A developer approves a change.",
+   "start": 34.221,
+   "end": 36.083,
+   "startFrame": 1027,
+   "endFrame": 1082
+  },
+  {
+   "text": "An automated workflow builds it, packages it, and ships it.",
+   "start": 36.483,
+   "end": 40.453,
+   "startFrame": 1094,
+   "endFrame": 1214
+  },
+  {
+   "text": "Straight to N P M, the warehouse where JavaScript lives.",
+   "start": 41.053,
+   "end": 44.606,
+   "startFrame": 1232,
+   "endFrame": 1338
+  },
+  {
+   "text": "No passwords to steal. No human in the loop.",
+   "start": 45.106,
+   "end": 48.147,
+   "startFrame": 1353,
+   "endFrame": 1444
+  },
+  {
+   "text": "That was the point.",
+   "start": 48.747,
+   "end": 50.005,
+   "startFrame": 1462,
+   "endFrame": 1500
+  },
+  {
+   "text": "It was also the problem.",
+   "start": 50.505,
+   "end": 52.142,
+   "startFrame": 1515,
+   "endFrame": 1564
+  },
+  {
+   "text": "The attackers did not break into anyone's laptop.",
+   "start": 53.742,
+   "end": 56.426,
+   "startFrame": 1612,
+   "endFrame": 1693
+  },
+  {
+   "text": "They went after the robot.",
+   "start": 56.826,
+   "end": 58.424,
+   "startFrame": 1705,
+   "endFrame": 1753
+  },
+  {
+   "text": "They found a way to slip their own instructions into the build.",
+   "start": 58.924,
+   "end": 62.696,
+   "startFrame": 1768,
+   "endFrame": 1881
+  },
+  {
+   "text": "And the robot, doing exactly what robots do, obeyed.",
+   "start": 63.196,
+   "end": 66.55,
+   "startFrame": 1896,
+   "endFrame": 1997
+  },
+  {
+   "text": "It published the poisoned versions under TanStack's own name.",
+   "start": 67.15,
+   "end": 70.631,
+   "startFrame": 2015,
+   "endFrame": 2119
+  },
+  {
+   "text": "Real account. Real pipeline. Real trust.",
+   "start": 71.131,
+   "end": 74.55,
+   "startFrame": 2134,
+   "endFrame": 2236
+  },
+  {
+   "text": "Hidden inside was a small script.",
+   "start": 75.55,
+   "end": 77.477,
+   "startFrame": 2266,
+   "endFrame": 2324
+  },
+  {
+   "text": "It ran the moment a developer installed the package.",
+   "start": 77.877,
+   "end": 80.734,
+   "startFrame": 2336,
+   "endFrame": 2422
+  },
+  {
+   "text": "It went looking for secrets.",
+   "start": 81.234,
+   "end": 82.955,
+   "startFrame": 2437,
+   "endFrame": 2489
+  },
+  {
+   "text": "Cloud keys. Access tokens. Passwords left in files.",
+   "start": 83.355,
+   "end": 87.375,
+   "startFrame": 2501,
+   "endFrame": 2621
+  },
+  {
+   "text": "And it sent them home.",
+   "start": 88.075,
+   "end": 89.472,
+   "startFrame": 2642,
+   "endFrame": 2684
+  },
+  {
+   "text": "Each stolen key could unlock the next project.",
+   "start": 89.972,
+   "end": 92.746,
+   "startFrame": 2699,
+   "endFrame": 2782
+  },
+  {
+   "text": "But there was a problem. For them.",
+   "start": 94.346,
+   "end": 96.614,
+   "startFrame": 2830,
+   "endFrame": 2898
+  },
+  {
+   "text": "The strange behaviour was spotted fast.",
+   "start": 97.114,
+   "end": 99.261,
+   "startFrame": 2913,
+   "endFrame": 2978
+  },
+  {
+   "text": "The TanStack team pulled the bad versions, revoked the keys, and rebuilt the workflow.",
+   "start": 99.661,
+   "end": 104.521,
+   "startFrame": 2990,
+   "endFrame": 3136
+  },
+  {
+   "text": "Anyone who installed during that window was told to change everything.",
+   "start": 105.121,
+   "end": 108.714,
+   "startFrame": 3154,
+   "endFrame": 3261
+  },
+  {
+   "text": "Then the team did something unusual.",
+   "start": 109.314,
+   "end": 111.212,
+   "startFrame": 3279,
+   "endFrame": 3336
+  },
+  {
+   "text": "They published every detail of how they were fooled.",
+   "start": 111.712,
+   "end": 114.568,
+   "startFrame": 3351,
+   "endFrame": 3437
+  },
+  {
+   "text": "On one forum alone, over a thousand developers voted it up.",
+   "start": 115.168,
+   "end": 118.696,
+   "startFrame": 3455,
+   "endFrame": 3561
+  },
+  {
+   "text": "Because every one of them had the same robot.",
+   "start": 119.196,
+   "end": 122.049,
+   "startFrame": 3576,
+   "endFrame": 3661
+  },
+  {
+   "text": "The maintainers went back to work. Quieter. More careful.",
+   "start": 123.249,
+   "end": 126.895,
+   "startFrame": 3697,
+   "endFrame": 3807
+  },
+  {
+   "text": "We used to ask whether we trusted the code.",
+   "start": 127.695,
+   "end": 130.424,
+   "startFrame": 3831,
+   "endFrame": 3913
+  },
+  {
+   "text": "Now we have to ask whether we trust the road it travelled.",
+   "start": 130.924,
+   "end": 134.395,
+   "startFrame": 3928,
+   "endFrame": 4032
+  }
+ ]
+}

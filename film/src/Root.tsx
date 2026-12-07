@@ -13,6 +13,7 @@ import {FilmCrackas, CRACKAS_DURATION} from './films/crackas/Crackas';
 import {FilmShadowbrokers, SHADOWBROKERS_DURATION} from './films/shadowbrokers/Shadowbrokers';
 import {FilmWannacry, WANNACRY_DURATION} from './films/wannacry/Wannacry';
 import {FilmBnbbridge, BNBBRIDGE_DURATION} from './films/bnbbridge/Bnbbridge';
+import {FilmTanstack, TANSTACK_DURATION} from './films/tanstack/Tanstack';
 
 export const RemotionRoot: React.FC = () => {
   return (
@@ -39,6 +40,7 @@ export const RemotionRoot: React.FC = () => {
       <Composition id="FilmShadowbrokers" component={FilmShadowbrokers} durationInFrames={SHADOWBROKERS_DURATION} fps={30} width={1920} height={1080} />
       <Composition id="FilmWannacry" component={FilmWannacry} durationInFrames={WANNACRY_DURATION} fps={30} width={1920} height={1080} />
       <Composition id="FilmBnbbridge" component={FilmBnbbridge} durationInFrames={BNBBRIDGE_DURATION} fps={30} width={1920} height={1080} />
+      <Composition id="FilmTanstack" component={FilmTanstack} durationInFrames={TANSTACK_DURATION} fps={30} width={1920} height={1080} />
       {/* FILMS (yt-auto's film builder adds new <Composition> lines above this marker) */}
       <Folder name="Style-tests">
         <Composition id="Style-Pixel" component={StyleTest} durationInFrames={TEST_DURATION} fps={30} width={1920} height={1080} defaultProps={{look: 'pixel' as const}} />
