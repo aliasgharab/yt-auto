@@ -1,6 +1,5 @@
 import json
 from datetime import datetime, timedelta, timezone
-from types import SimpleNamespace
 
 from yt_auto import analytics as an
 
@@ -267,11 +266,10 @@ def test_sweep_policy_alert_once(cfg, fake_notion, no_push):
     nc = fake_notion([{"Title": "Claimed", "Status": "Live", "Video ID": "c", "Publish At": ago(hours=30)}])
     yt = FakeYT({"c": live(10, upload_status="rejected", rejection_reason="copyright")})
     s = an.sweep(cfg, nc, yt, now=NOW)
-    flagged = [c for c in no_push if "flagged" in c[0][0]]
-    assert s["alerts"] == 1 and len(flagged) == 1
+    assert s["alerts"] == 1 and no_push == []   # logged + tagged in Notion; the weekly report is the only push
     assert "policy:" in row(nc, "Claimed")["Alerts"]
     s2 = an.sweep(cfg, nc, yt, now=NOW + timedelta(hours=1))
-    assert s2["alerts"] == 0 and len([c for c in no_push if "flagged" in c[0][0]]) == 1
+    assert s2["alerts"] == 0
 
 
 def test_sweep_due_only(cfg, fake_notion):

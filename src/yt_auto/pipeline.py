@@ -1,7 +1,7 @@
 """Runtime orchestration around the Notion "Content Pipeline" board.
 
   yt-auto nightly [--count N]   build videos (default_format: film or short) from Idea rows -> QA -> private YouTube upload (preview) ->
-                                Needs Approval (+ phone push with the YouTube Studio link), then publish
+                                Needs Approval, then publish (failed rows are healed first: see heal_pass)
   yt-auto publish               approved rows -> schedule the private upload for the next free peak slot
                                 (videos.update, no re-upload); rejected -> stays private, row Rejected;
                                 Scheduled rows whose time passed -> Live
@@ -160,6 +160,9 @@ def builder_for(fmt: str):
     if fmt == "film":
         from .film import build_film
         return build_film
+    if fmt == "compilation":
+        from .cuts import build_compilation_from_topic
+        return build_compilation_from_topic
     from . import build_short
     return build_short
 
@@ -233,6 +236,18 @@ def _parent_publish_at(row: dict, rows: list[dict], tz: ZoneInfo) -> datetime | 
     return None
 
 
+def _parent_gone(nc, row: dict) -> bool:
+    """The Short's film was rejected or no longer exists on the board (a Failed film is being healed: wait)."""
+    parent = (row.get("Series") or "").strip()
+    try:
+        films = [r for r in nc.query() if r is not row and r.get("_id") != row.get("_id")
+                 and (r.get("Title") or "").strip() == parent and r.get("Format") in ("film", None)]
+    except Exception as e:  # noqa: BLE001 - unknown: keep waiting
+        log.warning("parent film lookup failed: %s", e)
+        return False
+    return not films or all(r.get("Status") == "Rejected" for r in films)
+
+
 def publish(cfg: dict, nc, now: datetime | None = None) -> dict:
     pc = pcfg(cfg)
     tz = ZoneInfo(pc["timezone"])
@@ -282,11 +297,14 @@ def publish(cfg: dict, nc, now: datetime | None = None) -> dict:
                 start = now
                 if r.get("Source") == "film-cut":   # a film's Short goes out after its film (it links to it)
                     parent_at = _parent_publish_at(r, [*scheduled, *pending], tz)
-                    if parent_at is None:
+                    if parent_at is None and not _parent_gone(nc, r):
                         log.info("short %r waits for its film to be scheduled", title)
                         continue
-                    start = max(now, parent_at + timedelta(hours=float(pc.get("short_after_film_hours", 12))) -
-                                timedelta(hours=pc["min_lead_hours"]))
+                    if parent_at is not None:
+                        start = max(now, parent_at + timedelta(hours=float(pc.get("short_after_film_hours", 12))) -
+                                    timedelta(hours=pc["min_lead_hours"]))
+                    else:   # film rejected or deleted: the Short goes out on its own
+                        log.info("short %r: its film will not be published, scheduling it standalone", title)
                 slot = next_slot(start, slots, tz, taken, pc["min_lead_hours"]) if slots else None
                 yt.schedule(vid, slot)
                 vals = {"Video ID": vid, "YouTube URL": youtube_url(vid, r.get("Format"))}
@@ -303,7 +321,7 @@ def publish(cfg: dict, nc, now: datetime | None = None) -> dict:
             except Exception as e:
                 log.error("publish failed for %r: %s", title, e)
                 summary["errors"] += 1
-                notify.send("yt-auto: publish failed", f"{title}: {e}"[:400], click=r.get("_url"),
+                notify.event("yt-auto: publish failed", f"{title}: {e}"[:400], click=r.get("_url"),
                             tags=["warning"])
 
     for r in scheduled:
@@ -377,9 +395,6 @@ def _call_build(build, cfg, topic, job=None, **kw):
     return build(cfg, topic, job, **kw)
 
 
-MAX_REQUEUES = 3   # a row that keeps failing transiently becomes Failed after this many nights
-
-
 def _tags(row: dict) -> list[str]:
     return [t.strip() for t in (row.get("Alerts") or "").split(",") if t.strip()]
 
@@ -389,19 +404,47 @@ def _with_tag(row: dict, tag: str, drop_prefix: str | None = None) -> str:
     return ", ".join(dict.fromkeys([*keep, tag]))
 
 
+def _count(row: dict, name: str) -> int:
+    return max((int(t.split(":")[1]) for t in _tags(row) if re.fullmatch(rf"{name}:\d+", t)), default=0)
+
+
 def _requeues(row: dict) -> int:
-    return max((int(t.split(":")[1]) for t in _tags(row) if re.fullmatch(r"requeue:\d+", t)), default=0)
+    return _count(row, "requeue")
+
+
+def _time_left(deadline: float | None) -> bool:
+    import time as _time
+    return deadline is None or _time.time() < deadline
+
+
+def repairer_for(fmt: str, source: str | None = None):
+    """Format -> repair(cfg, job, qa_notes) -> job dir: fix a QA-failed render in place and re-render it
+    (None: the format has no targeted repair, so healing rebuilds it from the topic with the QA notes as
+    feedback). A new format plugs in here, next to builder_for."""
+    if source == "film-cut":
+        from .cuts import repair_short
+        return repair_short
+    if fmt == "film":
+        from .film import repair_film
+        return repair_film
+    if fmt == "compilation":
+        from .cuts import repair_compilation
+        return repair_compilation
+    return None
 
 
 def produce(cfg: dict, nc, row: dict, guidance: str, feedback: list[str], build=None,
-            past: list[str] | None = None, recent: list[dict] | None = None, sleep=None) -> dict:
-    """Build one Short for `row`: Scripted -> Rendered -> (private preview upload) -> Needs Approval | Failed.
-    Transient errors (network, HF download, Claude overload...) are retried; if they persist the row goes
-    back to Idea for the next night instead of Failed. Returns the row with "Status" and, on a build
-    exception, "_error": "transient" | "bug"."""
+            past: list[str] | None = None, recent: list[dict] | None = None, sleep=None,
+            levers: dict | None = None, deadline: float | None = None, job: Path | None = None) -> dict:
+    """Build one video for `row`: Scripted -> Rendered -> QA (+ repair) -> (private preview upload) ->
+    Needs Approval | Failed. `levers`: learn.py's experiment picks (instructions go into the guidance and
+    the builder gets them as `levers=`). `job`: resume an earlier, partly built job dir.
+    Transient errors are retried and, if they persist, the row goes back to Idea for the next night.
+    Everything else ends Failed with what went wrong; the nightly heal pass picks it up again (heal.py).
+    Returns the row with "Status" and, on a build exception, "_error": transient | timeout | bug."""
     import time as _time
 
-    from . import heal
+    from . import heal, learn
     from .analytics import hook_pattern, script_text
     fmt = (row.get("Format") or default_format(cfg)).strip().lower()
     label = LABELS.get(fmt, "Video")
@@ -413,12 +456,17 @@ def produce(cfg: dict, nc, row: dict, guidance: str, feedback: list[str], build=
     if topic and (row.get("Idea Notes") or "").strip():
         topic = f"{topic} (angle: {row['Idea Notes'].strip()})"
     rid = row["_id"]
+    picks = dict(levers or {})
+    if picks:
+        guidance = "\n\n".join(x for x in (guidance, learn.instructions(cfg, fmt, picks)) if x)
 
-    made = {}
+    made = {"job": job} if job else {}
 
     def on_script(sc, job):
         made["job"] = job
         vals = {"Status": "Scripted", "Title": sc["title"], "Job": job_ref(cfg, job), "Format": fmt}
+        if picks:
+            vals[learn.COLUMN] = learn.dump({**learn.parse(row), "picks": picks, "title": sc["title"]})
         if sc.get("lines") and fmt == "film":
             vals.update({"Hook": sc["lines"][0].get("text", ""), "Script": script_text(sc)[:1900]})
         elif sc.get("lines"):
@@ -428,72 +476,221 @@ def produce(cfg: dict, nc, row: dict, guidance: str, feedback: list[str], build=
                          "Hook Pattern": hook_pattern(hook, tuple(x for x in (duo.get("asker"), duo.get("explainer")) if x))})
         nc.update_row(rid, vals)
 
-    tries = int((cfg.get("heal") or {}).get("build_tries", 2))
+    tries = int(heal.hcfg(cfg)["build_tries"])
     try:
         job = heal.retry(lambda: _call_build(build, cfg, topic, made.get("job"), guidance=guidance, feedback=feedback,
-                                             on_script=on_script, past=past, recent=recent),
+                                             on_script=on_script, past=past, recent=recent, levers=picks),
                          tries=tries, base=30, sleep=sleep or _time.sleep, what=f"build {topic or 'auto topic'}")
-        meta = json.loads((job / "metadata.json").read_text())
-        nc.update_row(rid, {"Status": "Rendered", "Job": job_ref(cfg, job),
-                            "Duration (s)": meta.get("duration_s")})
-        qa = _qa(cfg, job)
-        ok = qa["verdict"] != "fail"
-        vals = {"QA": qa["verdict"], "QA Notes": qa["notes"], "Status": "Needs Approval" if ok else "Failed"}
-        pv = {}
-        if ok:
-            pv = preview(cfg, job)
-            vals["QA Notes"] = f"{qa['notes']}\n\n{pv['note']}".strip()
-            if pv.get("video_id"):
-                vals["Video ID"] = pv["video_id"]
-                vals["YouTube URL"] = youtube_url(pv["video_id"], fmt)
-        if ok and pcfg(cfg)["auto_approve"]:   # pass or warn; only a QA fail still blocks a video
-            vals["Approve"] = True
-        nc.update_row(rid, vals)
-        title = meta.get("title", row.get("Title"))
-        if ok:
-            auto = vals.get("Approve")
-            notion = row.get("_url")
-            msg = f"{title} - {meta.get('duration_s')}s, QA {qa['verdict']}"
-            if auto:
-                msg += "\nUploaded; goes public automatically at the next free slot."
-            elif pv.get("studio"):
-                msg += "\nTap to preview in YouTube Studio (private)."
-            elif pv.get("run"):
-                msg += "\nVideo is a 7-day artifact of the CI run (tap to open)."
-            if not auto:
-                msg += "\nTick Approve (or Reject + Feedback) in Notion."
-            if fmt == "film" and (job / "thumbnail_b.jpg").exists():
-                msg += "\nThumbnails A/B/C rotate automatically for 6 days after it goes live; the winner is kept."
-            if notion:
-                msg += f"\nNotion: {notion}"
-            actions = [("Notion", notion)] if notion and (pv.get("studio") or pv.get("run")) else None
-            notify.send(f"New {label} done" + (", auto-publishing" if auto else ", approve?"), msg,
-                        click=pv.get("studio") or pv.get("run") or notion, tags=["clapper"], actions=actions)
-        else:
-            notify.send(f"{label} failed QA", f"{title}: {qa['notes']}"[:400], click=row.get("_url"), tags=["x"])
-        log.info("%s -> %s (QA %s)", title, vals["Status"], qa["verdict"])
-        if ok and fmt == "film":
-            _film_extras(cfg, nc, job, title, vals, pv)
-        return {**row, **vals}
+        return finish(cfg, nc, row, job, fmt, deadline=deadline)
     except Exception as e:
-        tb = traceback.format_exc()
-        log.error("build failed for %r:\n%s", topic, tb)
+        return _build_failed(cfg, nc, row, e, label, topic, made.get("job"))
+
+
+def _qa_force(cfg: dict, job: Path) -> dict:
+    import inspect
+    agents = _optional("agents")
+    if agents is not None and "force" in inspect.signature(agents.qa_review).parameters:
+        res = agents.qa_review(cfg, job, force=True)
+        v = res.get("verdict")
+        return {"verdict": v if v in ("pass", "warn", "fail") else "warn", "notes": str(res.get("notes", ""))}
+    return _qa(cfg, job)
+
+
+def _fill_film_url(nc, row: dict, job: Path) -> None:
+    """A healed film-cut Short: put its film's link into the description (cuts.finish_short)."""
+    mp = job / "metadata.json"
+    if "{FILM_URL}" not in mp.read_text():
+        return
+    from .cuts import finish_short
+    url = None
+    try:
+        parent = (row.get("Series") or "").strip()
+        url = next((r.get("YouTube URL") for r in nc.query(["Scheduled", "Live", "Needs Approval"])
+                    if (r.get("Title") or "").strip() == parent and r.get("YouTube URL")), None)
+    except Exception as e:  # noqa: BLE001
+        log.warning("film link lookup failed: %s", e)
+    finish_short(job, url)
+
+
+def finish(cfg: dict, nc, row: dict, job: Path, fmt: str, deadline: float | None = None) -> dict:
+    """A built job -> Rendered -> QA; a QA fail gets targeted repairs (time allowing); then preview
+    upload + Needs Approval (auto-approved when configured), or Failed with the QA notes for healing."""
+    from . import heal
+    rid = row["_id"]
+    label = LABELS.get(fmt, "Video")
+    meta = json.loads((job / "metadata.json").read_text())
+    nc.update_row(rid, {"Status": "Rendered", "Job": job_ref(cfg, job), "Duration (s)": meta.get("duration_s")})
+    qa = _qa(cfg, job)
+    repair = repairer_for(fmt, row.get("Source"))
+    left = int(heal.hcfg(cfg)["repairs_per_night"])
+    while qa["verdict"] == "fail" and repair is not None and left > 0 and _time_left(deadline):
+        left -= 1
+        kind = heal.diagnose(qa_notes=qa["notes"])
+        notify.event(f"{label} failed QA ({kind}), repairing", heal.fail_lines(qa["notes"])[:400])
+        job = Path(repair(cfg, job, qa["notes"]) or job)
+        meta = json.loads((job / "metadata.json").read_text())
+        qa = _qa_force(cfg, job)
+    if row.get("Source") == "film-cut":
+        _fill_film_url(nc, row, job)
+        meta = json.loads((job / "metadata.json").read_text())
+    ok = qa["verdict"] != "fail"
+    vals = {"QA": qa["verdict"], "QA Notes": qa["notes"], "Status": "Needs Approval" if ok else "Failed",
+            "Job": job_ref(cfg, job), "Duration (s)": meta.get("duration_s")}
+    if meta.get("title") and row.get("Source") != "film-cut":
+        vals["Title"] = meta["title"]   # the final title (film: minutes from the real duration)
+    pv = {}
+    if ok:
+        pv = preview(cfg, job)
+        vals["QA Notes"] = f"{qa['notes']}\n\n{pv['note']}".strip()
+        if pv.get("video_id"):
+            vals["Video ID"] = pv["video_id"]
+            vals["YouTube URL"] = youtube_url(pv["video_id"], fmt)
+        if _count(row, "heal"):
+            vals["Alerts"] = _with_tag(row, "healed", "qa:")
+    else:
+        vals["Alerts"] = _with_tag(row, f"qa:{heal.diagnose(qa_notes=qa['notes'])}", "qa:")
+    if ok and pcfg(cfg)["auto_approve"]:   # pass or warn; only a QA fail still blocks a video
+        vals["Approve"] = True
+    nc.update_row(rid, vals)
+    title = meta.get("title", row.get("Title"))
+    if ok:
+        notify.event(f"New {label} done", f"{title} - {meta.get('duration_s')}s, QA {qa['verdict']}"
+                     + (", auto-approved" if vals.get("Approve") else ", waiting for Approve in Notion"))
+    else:
+        notify.event(f"{label} failed QA, the nightly heal pass will fix it", f"{title}: {qa['notes']}"[:400])
+    log.info("%s -> %s (QA %s)", title, vals["Status"], qa["verdict"])
+    if ok and fmt == "film" and row.get("Source") != "film-cut":
+        _film_extras(cfg, nc, job, title, vals, pv)
+    return {**row, **vals}
+
+
+def _build_failed(cfg: dict, nc, row: dict, e: Exception, label: str, topic, job: Path | None) -> dict:
+    from . import heal
+    tb = traceback.format_exc()
+    log.error("build failed for %r:\n%s", topic, tb)
+    kind = heal.diagnose(e)
+    run = os.environ.get("GITHUB_RUN_ID")
+    base = {"Job": job_ref(cfg, job)} if job else {}
+    if kind == "transient":   # never a code bug: same work again next night, as often as it takes
         n = _requeues(row) + 1
-        transient = heal.is_transient(e) and n <= MAX_REQUEUES
-        run = os.environ.get("GITHUB_RUN_ID")
-        if transient:
-            vals = {"Status": "Idea", "Alerts": _with_tag(row, f"requeue:{n}", "requeue:"),
-                    "QA Notes": f"Transient failure #{n}, back to Idea for the next night: {type(e).__name__}: {e}"[:1900]}
-        else:
-            vals = {"Status": "Failed", "QA": "fail", "QA Notes": f"{type(e).__name__}: {e}\n\n{tb[-1500:]}",
-                    "Alerts": _with_tag(row, f"run:{run}") if run else row.get("Alerts") or ""}
+        vals = {**base, "Status": "Idea", "Alerts": _with_tag(row, f"requeue:{n}", "requeue:"),
+                "QA Notes": f"Transient failure #{n}, back to Idea for the next night: {type(e).__name__}: {e}"[:1900]}
+    elif kind == "timeout":   # every stage is cached: the heal pass resumes where it stopped
+        vals = {**base, "Status": "Failed", "QA": "fail", "Alerts": _with_tag(row, "err:timeout", "err:"),
+                "QA Notes": f"Timed out (resumes next night from the finished stages): {type(e).__name__}: {e}"[:1900]}
+    else:
+        tags = _with_tag(row, "err:bug", "err:")
+        if run:
+            tags = _with_tag({"Alerts": tags}, f"run:{run}")
+        vals = {**base, "Status": "Failed", "QA": "fail", "Alerts": tags,
+                "QA Notes": f"{type(e).__name__}: {e}\n\n{tb[-1500:]}"}
+    try:
+        nc.update_row(row["_id"], vals)
+    except Exception as e2:
+        log.error("could not update the failed row: %s", e2)
+    notify.event(f"{label} build failed ({kind})", f"{topic or 'auto topic'}: {e}"[:400])
+    return {**row, **vals, "_error": kind}
+
+
+# ---------------------------------------------------------------- healing (retry until it publishes)
+
+def _last_kind(row: dict) -> str:
+    from . import heal
+    for t in _tags(row):
+        if t.startswith(("err:", "qa:")):
+            return t.split(":", 1)[1]
+    return heal.diagnose(qa_notes=row.get("QA Notes") or "")
+
+
+def _healable(cfg: dict, row: dict) -> bool:
+    """Rows of the formats this channel still makes (legacy formats stay Failed for a human)."""
+    fmt = (row.get("Format") or "short").lower()
+    return row.get("Source") == "film-cut" or fmt in (default_format(cfg), "compilation")
+
+
+def _film_slug(job: Path) -> str:
+    return re.sub(r"^\d{8}-|-film$", "", job.name)
+
+
+def _restore_job(cfg: dict, row: dict) -> Path | None:
+    """The row's job dir with its script.json: on disk, or (ephemeral CI runner) from the film's release."""
+    if not row.get("Job"):
+        return None
+    job = job_path(cfg, row["Job"])
+    if (job / "script.json").exists() or row.get("Source") == "film-cut":
+        return job
+    if (row.get("Format") or "") != "film":
+        return None
+    try:
+        job.mkdir(parents=True, exist_ok=True)
+        import subprocess
+        subprocess.run(["gh", "release", "download", f"film-{_film_slug(job)}", "-p", "script.json", "-D", str(job),
+                        "--clobber"], cwd=cfg["_root"], check=True, capture_output=True, timeout=600)
+        return job if (job / "script.json").exists() else None
+    except Exception as e:  # noqa: BLE001 - no release yet: rebuild from the topic instead
+        log.info("could not restore %s: %s", job, e)
+        return None
+
+
+def heal_one(cfg: dict, nc, row: dict, attempt: int, guidance: str, feedback: list[str],
+             past=None, recent=None, deadline: float | None = None) -> dict:
+    """One healing attempt for a Failed row. Strategy by what went wrong (heal.diagnose):
+      transient/timeout/bug -> resume the build from its cached stages (a doctor fix may have landed)
+      visual/audio/script    -> the format's repairer fixes the render in place, then QA again
+      after `rebuild_after` failed nights, or no job/repairer -> a fresh build of the same topic,
+                                with every QA failure so far as feedback"""
+    from . import heal
+    fmt = (row.get("Format") or default_format(cfg)).lower()
+    kind = _last_kind(row)
+    hc = heal.hcfg(cfg)
+    job = _restore_job(cfg, row)
+    repair = repairer_for(fmt, row.get("Source"))
+    log.info("heal %r (attempt %d, %s): %s", row.get("Title"), attempt, kind, "repair" if job and repair else "rebuild")
+    if job is not None and kind in ("transient", "timeout", "bug") and row.get("Source") != "film-cut":
+        return produce(cfg, nc, row, guidance, feedback, past=past, recent=recent, deadline=deadline, job=job,
+                       levers=(learn_picks(row)))
+    if repair is not None and job is not None and (attempt <= hc["rebuild_after"] or row.get("Source") == "film-cut"):
         try:
-            nc.update_row(rid, vals)
-        except Exception as e2:
-            log.error("could not update the failed row: %s", e2)
-        notify.send(f"{label} build hit a network hiccup, retrying tomorrow" if transient else f"{label} build failed",
-                    f"{topic or 'auto topic'}: {e}"[:400], click=row.get("_url"), tags=["x"])
-        return {**row, **vals, "_error": "transient" if transient else "bug"}
+            job = Path(repair(cfg, job, row.get("QA Notes") or "") or job)
+            return finish(cfg, nc, row, job, fmt, deadline=deadline)
+        except Exception as e:  # noqa: BLE001
+            return _build_failed(cfg, nc, row, e, LABELS.get(fmt, "Video"), row.get("Title"), job)
+    fails = heal.fail_lines(row.get("QA Notes") or "") or (row.get("QA Notes") or "")[:800]
+    fb = [*feedback, f"AN EARLIER ATTEMPT AT THIS TOPIC FAILED QA. Avoid every one of these problems:\n{fails}"]
+    fresh = {k: v for k, v in row.items() if k != "Job"}
+    return produce(cfg, nc, fresh, guidance, fb, past=past, recent=recent, deadline=deadline, levers=learn_picks(row))
+
+
+def learn_picks(row: dict) -> dict:
+    from . import learn
+    return learn.parse(row).get("picks") or {}
+
+
+def heal_pass(cfg: dict, nc, guidance: str, feedback: list[str], past=None, recent=None,
+              deadline: float | None = None) -> list[dict]:
+    """Retry Failed rows until they publish: oldest first, up to heal.per_night, while time is left.
+    QA/timeout failures go before code bugs (those usually need the doctor's fix first)."""
+    from . import heal
+    hc = heal.hcfg(cfg)
+    try:
+        failed = [r for r in nc.query("Failed") if _healable(cfg, r)]
+    except Exception as e:  # noqa: BLE001
+        log.warning("heal pass skipped: %s", e)
+        return []
+    failed.sort(key=lambda r: (_last_kind(r) == "bug", str(r.get("_created") or "")))
+    out = []
+    for r in failed:
+        if len(out) >= int(hc["per_night"]) or not _time_left(deadline):
+            break
+        n = _count(r, "heal") + 1
+        if hc["max_nights"] and n > int(hc["max_nights"]):
+            continue
+        r = {**r, "Alerts": _with_tag(r, f"heal:{n}", "heal:")}
+        nc.update_row(r["_id"], {"Alerts": r["Alerts"]})
+        res = heal_one(cfg, nc, r, n, guidance, feedback, past, recent, deadline)
+        out.append(res)
+        log.info("heal %r -> %s", r.get("Title"), res.get("Status"))
+    return out
 
 
 def _film_extras(cfg: dict, nc, job: Path, title: str, film_vals: dict, pv: dict) -> None:
@@ -513,6 +710,9 @@ def _film_extras(cfg: dict, nc, job: Path, title: str, film_vals: dict, pv: dict
                 "QA Notes": qa["notes"], "Duration (s)": meta.get("duration_s"),
                 "Hook": meta["title"], "Script": " ".join(json.loads((short / "script.json").read_text()).get(
                     "lines", [{}])[0].get("text", "").split())[:1900]}
+        if not ok:
+            from . import heal
+            vals["Alerts"] = f"qa:{heal.diagnose(qa_notes=qa['notes'])}"
         if ok:
             spv = preview(cfg, short)
             vals["QA Notes"] = f"{qa['notes']}\n\n{spv['note']}".strip()
@@ -548,7 +748,7 @@ def _cadence(cfg: dict, nc, configured: int) -> int:
         log.info("cadence: %s", why)
         recent = [r for r in rows if analytics.parse_cps(r.get("Checkpoints")).get("7d")]
         if recent and not any("cadence" in _tags(r) for r in recent[-14:]):
-            notify.send("yt-auto: slowing down to 1 Short a night", why, tags=["turtle"])
+            notify.event("yt-auto: slowing down to 1 Short a night", why, tags=["turtle"])
             newest = recent[-1]
             nc.update_row(newest["_id"], {"Alerts": _with_tag(newest, "cadence")})
     return n
@@ -568,17 +768,12 @@ class BuildsFailed(RuntimeError):
 
 
 def nightly_status(results: list[dict]) -> str | None:
-    """Why the nightly should exit non-zero, or None. Any bug-type build error counts; transient
-    errors only when nothing at all got built."""
-    if not results:
-        return None
+    """Why the nightly should exit non-zero (red run -> the doctor writes a fix), or None. Only code
+    bugs count: transient errors, timeouts and QA failures heal themselves on the next nights."""
     bugs = [r for r in results if r.get("_error") == "bug"]
-    ok = [r for r in results if r.get("Status") not in ("Failed", "Idea")]
     if bugs:
         return f"{len(bugs)} of {len(results)} build(s) failed with an error: " + "; ".join(
             str(r.get("Title") or r.get("Topic")) for r in bugs)
-    if not ok:
-        return f"all {len(results)} build(s) failed"
     return None
 
 
@@ -626,9 +821,12 @@ def compilation_due(cfg: dict, nc, now: datetime | None = None) -> list[dict] | 
     now = now or datetime.now(tz)
     rows = nc.query(["Needs Approval", "Scheduled", "Live", "Failed"])
     comps = [r for r in rows if (r.get("Format") or "") == "compilation"]
-    if any((_as_dt(r.get("Publish At"), tz) or now).strftime("%Y%m") == now.strftime("%Y%m") or
-           (r.get("Topic") or "").startswith(f"comp:{now:%Y%m}") for r in comps):
+    # this month's: published this month, or built for this month (an unpublished one from an earlier
+    # month, e.g. a Failed one being healed, must not block every later month)
+    if any((_as_dt(r.get("Publish At"), tz) and _as_dt(r.get("Publish At"), tz).strftime("%Y%m") == now.strftime("%Y%m"))
+           or (r.get("Topic") or "").startswith(f"comp:{now:%Y%m}") for r in comps):
         return None
+    # a Failed one still counts: the heal pass finishes it, so its films must not go into a second one
     used = {s for r in comps for s in (r.get("Topic") or "").split(":")[-1].split(",") if s}
     films = []
     for r in rows:
@@ -641,47 +839,66 @@ def compilation_due(cfg: dict, nc, now: datetime | None = None) -> list[dict] | 
 
 
 def nightly(cfg: dict, nc, count: int | None = None, build=None) -> list[dict]:
+    """Heal first (Failed rows of current formats: finishing a nearly done video is cheaper than a new
+    one, and every night, build day or not), then build new videos, then publish."""
+    import time as _time
+
+    from . import heal, learn
     _ensure_schema(nc)
-    if count is None and not build_day(cfg):
-        log.info("nightly: not a build day (publish.build_days); publishing only")
-        publish(cfg, nc)
-        return []
-    if count is None and built_today(cfg, nc):
-        log.info("nightly: a video was already built today (Toronto); publishing only")
-        publish(cfg, nc)
-        return []
-    count = count or _cadence(cfg, nc, per_night(cfg))
-    queue = nc.query("Idea")
-    queue.sort(key=lambda r: r.get("Source") != "follow-up")   # winners' follow-ups first (stable sort)
-    ideas = queue[:count]
+    t_start = _time.time()
+    deadline = t_start + float(heal.hcfg(cfg)["budget_min"]) * 60
     guidance, feedback = _guidance(nc), _feedback(nc)
     recent = _recent_scripts(nc)
-    while len(ideas) < count:
-        ideas.append(nc.create_row({"Title": "(auto topic, writing script...)", "Status": "Idea",
-                                    "Source": "auto", "Format": default_format(cfg)}))
     try:   # titles already made: Notion is the memory on ephemeral runners (out/ starts empty there)
         past = [r["Title"] for r in nc.query(["Needs Approval", "Scheduled", "Live", "Rejected"]) if r.get("Title")]
     except Exception as e:
         log.warning("could not read past titles: %s", e)
         past = []
-    import time as _time
-    t_start = _time.time()
-    results = [produce(cfg, nc, r, guidance, feedback, build, past, recent) for r in ideas]
+    results = heal_pass(cfg, nc, guidance, feedback, past, recent, deadline) if build is None else []
+    if count is None and not build_day(cfg):
+        log.info("nightly: not a build day (publish.build_days); healing + publishing only")
+        publish(cfg, nc)
+        return results
+    if count is None and built_today(cfg, nc):
+        log.info("nightly: a video was already built today (Toronto); healing + publishing only")
+        publish(cfg, nc)
+        return results
+    count = count or _cadence(cfg, nc, per_night(cfg))
+    queue = nc.query("Idea")
+    queue.sort(key=lambda r: r.get("Source") != "follow-up")   # winners' follow-ups first (stable sort)
+    ideas = queue[:count]
+    while len(ideas) < count:
+        ideas.append(nc.create_row({"Title": "(auto topic, writing script...)", "Status": "Idea",
+                                    "Source": "auto", "Format": default_format(cfg)}))
+    try:
+        published = nc.query(["Scheduled", "Live"])
+    except Exception as e:  # noqa: BLE001
+        log.warning("could not read published rows for learning: %s", e)
+        published = []
+
+    def make(r: dict) -> dict:
+        if not _time_left(deadline):
+            log.info("nightly: out of time, %r waits for the next night", r.get("Title"))
+            return {**r, "Status": "Idea", "_error": "deferred"}
+        fmt = (r.get("Format") or default_format(cfg)).lower()
+        picks = learn_picks(r) or learn.choose(cfg, published, fmt)
+        return produce(cfg, nc, r, guidance, feedback, build, past, recent, levers=picks, deadline=deadline)
+
+    built = [make(r) for r in ideas]
     # A failed build shouldn't cost the day: try the next Idea once while the run has time left
-    # (one film ~60-90 min; the job is capped at 330 min).
     retries = int(pcfg(cfg).get("retry_on_fail", 1))
     tried = {r["_id"] for r in ideas}
-    while retries > 0 and build is None and \
-            sum(1 for r in results if r.get("Status") not in ("Failed", "Idea")) < count and \
-            _time.time() - t_start < float(pcfg(cfg).get("retry_budget_min", 150)) * 60:
+    while retries > 0 and build is None and _time_left(deadline) and \
+            sum(1 for r in built if r.get("Status") not in ("Failed", "Idea")) < count:
         nxt = [r for r in nc.query("Idea") if r["_id"] not in tried]
         if not nxt:
             break
         retries -= 1
         tried.add(nxt[0]["_id"])
         log.info("nightly: a build failed, trying the next idea: %s", nxt[0].get("Title"))
-        results.append(produce(cfg, nc, nxt[0], guidance, feedback, build, past, recent))
-    if build is None:
+        built.append(make(nxt[0]))
+    results += built
+    if build is None and _time_left(deadline):
         try:
             films = compilation_due(cfg, nc)
         except Exception as e:  # noqa: BLE001
@@ -694,7 +911,8 @@ def nightly(cfg: dict, nc, count: int | None = None, build=None) -> list[dict]:
                                  "Topic": f"comp:{datetime.now(ZoneInfo(pcfg(cfg)['timezone'])):%Y%m}:" +
                                           ",".join(f["slug"] for f in films)})
             results.append(produce(cfg, nc, row, guidance, feedback,
-                                   lambda c, t, j, **kw: build_compilation(c, films, j), past, recent))
+                                   lambda c, t, j, **kw: build_compilation(c, films, j), past, recent,
+                                   deadline=deadline))
     publish(cfg, nc)
     return results
 
@@ -720,6 +938,12 @@ def stats(cfg: dict, nc, due_only: bool = False) -> dict:
             out["search_terms"] = search_terms_sweep(nc)
         except Exception as e:  # noqa: BLE001
             log.warning("search terms sweep failed: %s", e)
+    if out.get("ran") or not due_only:   # live SEO/CTR experiments: retitle the weakest, keep what works
+        try:
+            from . import learn
+            out["learn"] = learn.tick(cfg, nc, yt)
+        except Exception as e:  # noqa: BLE001
+            log.warning("learn tick failed: %s", e)
     return out
 
 
@@ -765,7 +989,7 @@ def research(cfg: dict, nc, n: int = 10) -> int:
 ANALYZE_FIELDS = ["Title", "Topic", "Format", "Source", "QA", "Duration (s)", "Publish At", "Views", "Likes", "Search Terms",
                   "Avg View %", "Avg View (s)", "Stats Updated", "Views 1h", "Views 24h", "Views 72h", "Views 7d",
                   "Engaged Views", "Shares", "Subs Gained", "Comments", "Verdict", "Ratio 72h", "Hook",
-                  "Hook Pattern", "Hook Check", "Series", "Script"]
+                  "Hook Pattern", "Hook Check", "Series", "Script", "Levers"]
 
 
 def analyze(cfg: dict, nc) -> bool:
@@ -782,7 +1006,8 @@ def analyze(cfg: dict, nc) -> bool:
               if k in ANALYZE_FIELDS} for r in rows]
     a = analytics.acfg(cfg)
     current, _ = analytics.split_board(_guidance(nc))
-    board = analytics.scoreboard(sorted(rows, key=lambda r: analytics.published_at(r) or datetime.min.astimezone()), a)
+    board = analytics.scoreboard(sorted(rows, key=lambda r: analytics.published_at(r) or datetime.min.astimezone()), a) + \
+        analytics.experiments_section(cfg, rows)
     text = agents.analyze(cfg, clean, current, board)
     if not (text or "").strip():
         log.warning("analyze: empty result, What Works page left unchanged")
@@ -832,7 +1057,7 @@ def _run(name: str, fn, locked: bool):
                 return 0
             except Exception as e:
                 log.exception("%s failed: %s", name, e)
-                notify.send(f"yt-auto {name} failed", str(e)[:400], tags=["rotating_light"])
+                notify.event(f"yt-auto {name} failed", str(e)[:400], tags=["rotating_light"])
                 return 1
     return handler
 

@@ -289,3 +289,54 @@ def build_compilation(cfg: dict, films: list[dict], job: Path | None = None) -> 
         "films": sc["order"]}, indent=2, ensure_ascii=False))
     print(f"\n✔ {job / 'video.mp4'}  {sc['title']!r} ({dur / 60:.1f} min)")
     return job
+
+
+# ---------------------------------------------------------------- self-healing (pipeline.repairer_for)
+
+_EDGE_RX = re.compile(r"(edge|clipped|cut off|off the|cropped|outside the frame)", re.I)
+
+
+def repair_short(cfg: dict, job: Path, qa_notes: str) -> Path:
+    """A QA-failed film-cut Short. Text cut off at the edges came from the old 1.25x crop: a re-cut (the
+    film is now shown full width) fixes it. Any other visual problem is in the film's own scenes: the
+    director repairs them, the film is re-rendered, then re-cut. Works from the release on a fresh runner."""
+    from .film import composition_id, stage_render, stage_repair
+    from .heal import fail_lines
+    job = Path(job).resolve()
+    film_job = job.parent
+    slug = re.sub(r"^\d{8}-|-film$", "", film_job.name)
+    if not ((film_job / "video.mp4").exists() and (film_job / "script.json").exists()):
+        film_job = fetch_film(cfg, slug, film_job)
+    sc = json.loads((film_job / "script.json").read_text())
+    tim = film_root(cfg) / "public/voice" / f"{slug}.json"
+    if not tim.exists():
+        raise RuntimeError(f"no narration timings for {slug} ({tim}); the film's code was not persisted")
+    timings = json.loads(tim.read_text())
+    content = [ln for ln in fail_lines(qa_notes, "visual").splitlines() if not _EDGE_RX.search(ln)]
+    if content:
+        print(f"  heal: {len(content)} scene problem(s) in the Short, repairing the film first", flush=True)
+        stage_repair(cfg, sc, "These problems were seen in the vertical Short cut of this film (the film is shown "
+                              "full width in the middle of a 1080x1920 frame; the times are film times):\n"
+                     + "\n".join(content))
+        raw = stage_render(cfg, composition_id(slug), film_job)
+        master_audio(raw, film_job / "video.mp4")
+        raw.unlink(missing_ok=True)
+    shutil.rmtree(film_job / "short", ignore_errors=True)
+    return make_short(cfg, sc, timings, film_job)
+
+
+def repair_compilation(cfg: dict, job: Path, qa_notes: str) -> Path:
+    """Re-render a QA-failed compilation from its saved plan (the loudness pass now enforces the peak)."""
+    job = Path(job)
+    sc = json.loads((job / "script.json").read_text())
+    for name in ("video.mp4", "qa.json", "metadata.json"):
+        (job / name).unlink(missing_ok=True)
+    return build_compilation(cfg, [{"slug": s, "subject": s} for s in sc["order"]], job)
+
+
+def build_compilation_from_topic(cfg: dict, topic: str | None, job: Path | None = None, **_kw) -> Path:
+    """Builder for a compilation row (Topic 'comp:YYYYMM:slug1,slug2,...'), e.g. a heal rebuild."""
+    slugs = [s for s in (topic or "").split(" (angle")[0].split(":")[-1].split(",") if s.strip()]
+    if not slugs:
+        raise ValueError(f"compilation topic has no film slugs: {topic!r}")
+    return build_compilation(cfg, [{"slug": s.strip(), "subject": s.strip()} for s in slugs], job)

@@ -18,7 +18,6 @@ from __future__ import annotations
 import json
 import os
 import random
-import re
 import time
 from datetime import date, datetime, timezone
 from pathlib import Path
@@ -318,6 +317,56 @@ def keep_private(video_id: str) -> dict:
     if cur.get("privacyStatus") == "private" and not cur.get("publishAt"):
         return cur                                       # already private, unscheduled: no write
     return _set_status(yt, video_id, status_body(cur, None, "private"))
+
+
+def snippet_body(current: dict, title: str | None = None, description: str | None = None,
+                 tags: list[str] | None = None) -> dict:
+    """Full `snippet` for videos.update (title + categoryId are required; omitted fields would be cleared)."""
+    keep = ("title", "description", "tags", "categoryId", "defaultLanguage", "defaultAudioLanguage")
+    sn = {k: current[k] for k in keep if k in current}
+    sn.setdefault("categoryId", CATEGORY_ID)
+    if title:
+        t = _clean(title).strip()
+        sn["title"] = t if len(t) <= TITLE_MAX else t[:TITLE_MAX - 1].rstrip() + "…"
+    if description is not None:
+        sn["description"] = _truncate_bytes(_clean(description), DESCRIPTION_MAX_BYTES)
+    if tags is not None:
+        sn["tags"] = trim_tags(tags)
+    return sn
+
+
+def update_snippet(video_id: str, title: str | None = None, description: str | None = None,
+                   tags: list[str] | None = None) -> dict:
+    """Change a live video's title/description/tags in place (learn.py retitle experiments). ~51 units."""
+    yt = _youtube(manage=True)
+    items = _with_retry(lambda: yt.videos().list(part="snippet", id=video_id).execute()).get("items") or []
+    if not items:
+        raise RuntimeError(f"video {video_id} not found on the channel (deleted?)")
+    body = snippet_body(items[0].get("snippet", {}), title, description, tags)
+    return _with_retry(lambda: yt.videos().update(part="snippet", body={"id": video_id, "snippet": body})
+                       .execute()).get("snippet", body)
+
+
+def channel_report(start: date, end: date) -> dict:
+    """Channel totals + the [start, end] window from the Analytics API (lags ~2 days; missing keys = unknown)."""
+    out: dict = {}
+    ch = (_with_retry(lambda: _youtube().channels().list(part="statistics", mine=True).execute())
+          .get("items") or [{}])[0].get("statistics", {})
+    out.update({"subs": _int(ch.get("subscriberCount")), "total_views": _int(ch.get("viewCount")),
+                "videos": _int(ch.get("videoCount"))})
+    try:
+        resp = _with_retry(lambda: _analytics().reports().query(
+            ids="channel==MINE", startDate=start.isoformat(), endDate=end.isoformat(),
+            metrics="views,estimatedMinutesWatched,averageViewPercentage,subscribersGained,subscribersLost").execute())
+        cols = [h["name"] for h in resp.get("columnHeaders", [])]
+        row = dict(zip(cols, (resp.get("rows") or [[None] * len(cols)])[0]))
+        out.update({"views": row.get("views"), "watch_min": row.get("estimatedMinutesWatched"),
+                    "avg_view_pct": row.get("averageViewPercentage"),
+                    "subs_net": (row.get("subscribersGained") or 0) - (row.get("subscribersLost") or 0)
+                    if row.get("subscribersGained") is not None else None})
+    except Exception as e:  # noqa: BLE001 - the report falls back to the Notion numbers
+        print(f"  channel analytics unavailable: {e}", flush=True)
+    return out
 
 
 # ---------------------------------------------------------------- stats

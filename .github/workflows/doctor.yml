@@ -1,9 +1,10 @@
 # Self-healing: when the nightly build fails, Claude Code reads the failed run's log, writes a fix + a
-# regression test, and opens a PR labelled "doctor" (ntfy "fix ready" with the link). A human merges it.
+# regression test, and opens a PR labelled "doctor". A human merges it. No phone push (the weekly
+# report is the only ntfy message); the result is in the run log and the PR.
 # Merging a doctor PR re-queues that run's Failed rows (Failed -> Idea) and starts a nightly for them.
 #
 # Needs: repo Settings -> Actions -> General -> "Allow GitHub Actions to create and approve pull requests".
-# Secrets: CLAUDE_CODE_OAUTH_TOKEN, NTFY_TOPIC, NOTION_JSON (re-run job).
+# Secrets: CLAUDE_CODE_OAUTH_TOKEN, NOTION_JSON (re-run job).
 name: doctor
 
 on:
@@ -32,7 +33,6 @@ jobs:
       RUN_ID: ${{ github.event.workflow_run.id }}
       RUN_URL: ${{ github.event.workflow_run.html_url }}
       GH_TOKEN: ${{ github.token }}
-      NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
       CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
     steps:
       - name: Was it the nightly step that failed?
@@ -109,11 +109,7 @@ jobs:
               msg="Fix ready: $first"
             fi
           fi
-          echo "$msg ${pr:-}"
-          if [ -n "$NTFY_TOPIC" ]; then
-            curl -s -H "Title: yt-auto doctor: ${pr:+fix ready}${pr:-no PR}" -H "Tags: stethoscope" \
-              -H "Click: ${pr:-$RUN_URL}" -d "$msg" "https://ntfy.sh/$NTFY_TOPIC" > /dev/null || true
-          fi
+          echo "$msg ${pr:-$RUN_URL}"
 
   rerun:
     # a merged doctor PR from this repo: Failed rows of that run -> Idea, then a nightly for them
@@ -129,7 +125,6 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       YT_AUTO_CONFIG_DIR: ${{ github.workspace }}/.ci-config
-      NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6

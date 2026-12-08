@@ -69,9 +69,9 @@ def test_preflight_all_ok(cfg, no_push):
     assert no_push == []
 
 
-def test_preflight_failure_pushes_once(cfg, no_push):
+def test_preflight_failure_never_pushes(cfg, no_push):   # weekly report is the only push
     def bad(c):
         raise ValueError("login revoked")
     res = heal.preflight(cfg, {"a": lambda c: "fine", "b": bad, "c": bad}, sleep=lambda s: None)
     assert res["a"][0] is True and res["b"][0] is False and "login revoked" in res["b"][1]
-    assert len(no_push) == 1
+    assert no_push == []

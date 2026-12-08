@@ -29,6 +29,7 @@ FPS = 30
 VOICE_AT = 20                # narration starts at this frame in every film (see film/CLAUDE.md)
 TARGET_LUFS = -14.2          # YouTube plays at -14; stay a hair under
 PEAK_LIMIT = 0.84            # alimiter linear limit (~ -1.5 dBFS) so AAC overshoot stays under -1 dB
+PEAK_MAX = -1.0              # dBFS after AAC; QA fails above -0.5 (2026-11 compilation: +0.5 dBFS)
 MIN_SPEECH = 0.90            # share of script words Whisper must hear in the final mix (rule says 95%)
 CHANNEL = "Errata"
 DISCLOSURE = "Animation, music and sound effects are made in code. The narration is a synthetic voice."
@@ -55,6 +56,16 @@ def minutes_for(duration_s: float) -> int:
 def make_title(subject: str, minutes: int) -> str:
     subject = " ".join(subject.split()).strip(" .")
     return f"{subject} Explained in Under {minutes} Minute{'s' if minutes != 1 else ''}"
+
+
+def film_title(sc: dict, minutes: int) -> str:
+    """The title for the style learn.py picked (sc["title_style"]): the search formula by default, else
+    the writer's title of that style."""
+    style = sc.get("title_style") or "explained"
+    alt = " ".join(str((sc.get("titles") or {}).get(style) or "").split()).strip()
+    if style == "explained" or not alt:
+        return make_title(sc["subject"], minutes)
+    return alt[:100]
 
 
 def _hashtag(t: str) -> str:
@@ -100,7 +111,7 @@ def check_sources(sources: list[dict], timeout: float = 12, opener=None) -> list
 
 SCRIPT_SCHEMA = {
     "type": "object",
-    "required": ["subject", "slug", "summary", "lines", "title_card", "thumbnail", "thumbnail_alts", "short_hook",
+    "required": ["subject", "slug", "summary", "lines", "title_card", "thumbnail", "thumbnail_alts", "short_hook", "titles",
                  "short_end_line", "search_phrases", "chapters", "playlist", "sources", "hashtags", "tags"],
     "properties": {
         "subject": {"type": "string", "description": "what the video explains, title case, 1-5 words, e.g. 'The Enigma Machine'"},
@@ -119,6 +130,10 @@ SCRIPT_SCHEMA = {
             "properties": {"word": {"type": "string"}, "line": {"type": "string"}}},
             "description": "two DIFFERENT thumbnail angles for A/B testing (a number, a name, a question...)"},
         "short_hook": {"type": "string", "description": "headline for the vertical teaser Short, 4-9 words, curiosity"},
+        "titles": {"type": "object", "required": ["curiosity", "stakes", "question"],
+                   "description": "alternative video titles, max 70 characters each (learn.py picks the style)",
+                   "properties": {"curiosity": {"type": "string"}, "stakes": {"type": "string"},
+                                  "question": {"type": "string"}}},
         "short_end_line": {"type": "integer", "minimum": 3, "description": "1-based line the cold open's cliffhanger is on (within ~50 s)"},
         "search_phrases": {"type": "array", "minItems": 3, "maxItems": 6, "items": {"type": "string"},
                            "description": "3-6 ways people would TYPE this story into YouTube search"},
@@ -151,7 +166,7 @@ def _claude_json(prompt: str, cfg: dict, schema: dict, model: str | None = None,
 
 
 def write_script(cfg: dict, topic: str | None, past: list[str], guidance: str = "",
-                 feedback: list[str] | None = None) -> dict:
+                 feedback: list[str] | None = None, title_style: str | None = None) -> dict:
     from .agents import load_prompt
     lo, hi = fcfg(cfg)["words"]
     prompt = load_prompt(
@@ -165,10 +180,11 @@ def write_script(cfg: dict, topic: str | None, past: list[str], guidance: str = 
         feedback="\n".join(f"- {f}" for f in (feedback or [])) or "(none)",
         words_lo=lo, words_hi=hi)
     sc = _claude_json(prompt, cfg, SCRIPT_SCHEMA, model=fcfg(cfg)["director_model"])
+    sc["title_style"] = title_style
     sc["slug"] = re.sub(r"[^a-z0-9]", "", sc["slug"].lower()) or "film"
     words = sum(len(ln["text"].split()) for ln in sc["lines"])
     est = minutes_for(words / 2.35 + 13)   # measured: 348 words incl. pauses = 149 s of voice; +13 s title card
-    sc["title"] = make_title(sc["subject"], est)              # final N is set from the real duration later
+    sc["title"] = film_title(sc, est)                         # final N is set from the real duration later
     sc["description"] = make_description(sc["summary"], sc["sources"], sc["hashtags"])
     return sc
 
@@ -184,7 +200,7 @@ def apply_seo(sc: dict) -> dict:
         sc["subject"] = plan["subject"]
     sc["seo"] = plan
     sc["summary"] = seo.lead_with(sc["summary"], plan["primary"])
-    sc["title"] = make_title(sc["subject"], minutes_for(sum(len(ln["text"].split()) for ln in sc["lines"]) / 2.35 + 13))
+    sc["title"] = film_title(sc, minutes_for(sum(len(ln["text"].split()) for ln in sc["lines"]) / 2.35 + 13))
     return plan
 
 
@@ -247,16 +263,21 @@ def master_audio(raw: Path, out: Path) -> tuple[float, float]:
     """Loudness pass: gain to TARGET_LUFS, then a limiter; repeats once if the limiter pulled it down.
     Video is copied untouched. Returns (integrated LUFS, sample peak dBFS)."""
     gain = TARGET_LUFS - _loudness(raw)[0]
-    for _ in range(3):
+    limit = PEAK_LIMIT
+    for _ in range(5):
         tmp = out.with_suffix(".tmp.mp4")
         subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", str(raw), "-c:v", "copy", "-af",
-                        f"volume={gain:.2f}dB,alimiter=limit={PEAK_LIMIT}:level=false,aresample=48000",
+                        f"volume={gain:.2f}dB,alimiter=limit={limit:.3f}:level=false,aresample=48000",
                         "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", str(tmp)], check=True)
         lufs, peak = _loudness(tmp)
         tmp.replace(out)
-        if abs(lufs - TARGET_LUFS) <= 0.5:
+        loud_ok = abs(lufs - TARGET_LUFS) <= 0.5
+        if loud_ok and peak <= PEAK_MAX:
             break
-        gain += TARGET_LUFS - lufs
+        if peak > PEAK_MAX:   # AAC overshot the limiter: lower the ceiling by the overshoot (+0.5 dB margin)
+            limit = max(0.5, limit * 10 ** ((PEAK_MAX - 0.5 - peak) / 20))
+        if not loud_ok:
+            gain += TARGET_LUFS - lufs
     return lufs, peak
 
 
@@ -414,7 +435,27 @@ def stage_repair(cfg: dict, sc: dict, issues: str) -> None:
 
 def build_film(cfg: dict, topic: str | None = None, job: Path | None = None, *, guidance: str = "",
                feedback: list[str] | None = None, on_script=None, past: list[str] | None = None,
-               recent: list[dict] | None = None) -> Path:
+               recent: list[dict] | None = None, levers: dict | None = None, repair: str | None = None) -> Path:
+    """levers: learn.py picks (title_style is applied in code). repair: visual QA failures to hand the
+    director before re-rendering (pipeline heal pass). Every stage is cached in the job dir / film/, and on
+    any failure the work so far is persisted (CI) so the next night resumes instead of starting over."""
+    sc_box: dict = {}
+    try:
+        return _build_film(cfg, topic, job, guidance=guidance, feedback=feedback, on_script=on_script, past=past,
+                           recent=recent, levers=levers or {}, repair=repair, sc_box=sc_box)
+    except Exception:
+        if sc_box.get("sc") and sc_box.get("job"):
+            from .cuts import persist_film
+            try:
+                persist_film(cfg, sc_box["job"], sc_box["sc"])
+            except Exception as e2:  # noqa: BLE001 - never mask the real error
+                print(f"  persist after failure failed: {e2}", flush=True)
+        raise
+
+
+def _build_film(cfg: dict, topic: str | None, job: Path | None, *, guidance: str, feedback: list[str] | None,
+                on_script, past: list[str] | None, recent: list[dict] | None, levers: dict, repair: str | None,
+                sc_box: dict) -> Path:
     from . import _done, _slug, _stage
     from .analytics import script_text, too_similar, acfg
 
@@ -430,7 +471,7 @@ def build_film(cfg: dict, topic: str | None = None, job: Path | None = None, *, 
         fb = list(feedback or [])
         a = acfg(cfg)
         for attempt in range(3):
-            sc = write_script(cfg, topic, past, guidance, fb)
+            sc = write_script(cfg, topic, past, guidance, fb, title_style=levers.get("title_style"))
             existing = film_root(cfg) / "src/films" / sc["slug"]
             hit = too_similar(sc["title"], script_text(sc), recent[-a["similarity_window"]:], a["similarity_threshold"])
             if existing.exists():
@@ -446,7 +487,8 @@ def build_film(cfg: dict, topic: str | None = None, job: Path | None = None, *, 
                 break
             print(f"  script check found {len(issues)} problem(s), rewriting: {issues}", flush=True)
             sc = write_script(cfg, sc["subject"], past, guidance, fb + [
-                f"SCRIPT CHECK (fix these, keep the same story and subject {sc['subject']!r}): " + " | ".join(issues)])
+                f"SCRIPT CHECK (fix these, keep the same story and subject {sc['subject']!r}): " + " | ".join(issues)],
+                title_style=levers.get("title_style"))
         kept = check_sources(sc["sources"])
         if not kept:
             raise RuntimeError("film writer: none of the cited source URLs load; refusing to publish uncredited")
@@ -458,6 +500,7 @@ def build_film(cfg: dict, topic: str | None = None, job: Path | None = None, *, 
         job.mkdir(parents=True, exist_ok=True)
         (job / "script.json").write_text(json.dumps(sc, indent=2, ensure_ascii=False))
         (job / "job.json").write_text(json.dumps({"format": "film", "style": "film", "created": time.time()}))
+    sc_box.update(sc=sc, job=job)
     if on_script:
         on_script(sc, job)
     print(f"  {sc['subject']!r}: {len(sc['lines'])} lines, {sum(len(ln['text'].split()) for ln in sc['lines'])} words")
@@ -470,6 +513,10 @@ def build_film(cfg: dict, topic: str | None = None, job: Path | None = None, *, 
     t0 = _stage("scenes (Claude Code director, film/CLAUDE.md)")
     film = stage_direct(cfg, sc, timings)
     _done(t0)
+    if repair:
+        t0 = _stage("repair (QA failures back to the director)")
+        stage_repair(cfg, sc, repair)
+        _done(t0)
 
     t0 = _stage("music + sound effects (code-generated)")
     stage_sounds(cfg)
@@ -492,7 +539,7 @@ def build_film(cfg: dict, topic: str | None = None, job: Path | None = None, *, 
         _done(t0)
         dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0",
                                     str(job / "video.mp4")], capture_output=True, text=True).stdout.strip())
-        sc["title"] = make_title(sc["subject"], minutes_for(dur))
+        sc["title"] = film_title(sc, minutes_for(dur))
         sc["description"], seo_tags, playlist = seo_metadata(sc, timings, dur)
         (job / "script.json").write_text(json.dumps(sc, indent=2, ensure_ascii=False))
         meta = {"title": sc["title"], "description": sc["description"], "tags": seo_tags, "format": "film",
@@ -534,3 +581,45 @@ def build_film(cfg: dict, topic: str | None = None, job: Path | None = None, *, 
         (job / "metadata.json").write_text(json.dumps(meta, indent=2, ensure_ascii=False))
     print(f"\n✔ {job / 'video.mp4'}  {meta['title']!r}")
     return job
+
+
+# ---------------------------------------------------------------- self-healing (pipeline.repairer_for)
+
+def _rewrite_in_place(cfg: dict, job: Path, sc: dict, issues: str) -> dict:
+    """Script-check failures: rewrite the same story with the issues as feedback (same slug), and drop the
+    narration + scenes made from the old script so they are rebuilt from the new one."""
+    import shutil
+    new = write_script(cfg, sc["subject"], [], "", [
+        f"SCRIPT CHECK (fix these, keep the same story and subject {sc['subject']!r}):\n{issues}"],
+        title_style=sc.get("title_style"))
+    new["slug"] = sc["slug"]
+    new["sources"] = check_sources(new["sources"]) or sc.get("sources") or []
+    apply_seo(new)
+    new["description"] = make_description(new["summary"], new["sources"], new["hashtags"])
+    root, slug = film_root(cfg), sc["slug"]
+    shutil.rmtree(root / "src/films" / slug, ignore_errors=True)
+    for p in (root / "narration" / f"{slug}.json", root / "public/voice" / f"{slug}.wav",
+              root / "public/voice" / f"{slug}.json"):
+        p.unlink(missing_ok=True)
+    (job / "script.json").write_text(json.dumps(new, indent=2, ensure_ascii=False))
+    return new
+
+
+def repair_film(cfg: dict, job: Path, qa_notes: str) -> Path:
+    """Fix a QA-failed film in place and rebuild it from its cached stages:
+    script fails -> rewrite (same story) + new narration/scenes; visual fails -> the director repairs the
+    scenes; audio fails -> the re-render + loudness pass (which also enforces the peak) fixes them."""
+    import shutil
+
+    from .heal import fail_lines
+    job = Path(job)
+    sc = json.loads((job / "script.json").read_text())
+    script_issues = fail_lines(qa_notes, "script")
+    if script_issues:
+        print(f"  heal: rewriting the script ({len(script_issues.splitlines())} issue(s))", flush=True)
+        _rewrite_in_place(cfg, job, sc, script_issues)
+    visual = fail_lines(qa_notes, "visual")
+    for name in ("video.mp4", "qa.json", "metadata.json"):
+        (job / name).unlink(missing_ok=True)
+    shutil.rmtree(job / "short", ignore_errors=True)
+    return build_film(cfg, None, job, repair=visual or None)

@@ -205,7 +205,7 @@ def tick(cfg: dict, nc, yt_mod, now: datetime | None = None) -> dict:
                            "scores": {k: round(v, 4) for k, v in scores.items()}})
                 nc.update_row(r["_id"], {COLUMN: json.dumps(st)})
                 done["decided"] += 1
-                notify.send("Thumbnail test finished",
+                notify.event("Thumbnail test finished",
                             f"{r.get('Title')}: {win.upper()} wins on {metric} "
                             + ", ".join(f"{k.upper()} {v:.3g}" for k, v in sorted(scores.items())),
                             click=r.get("YouTube URL"), tags=["frame_with_picture"])

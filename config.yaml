@@ -31,7 +31,7 @@ llm:
   model: sonnet
   helper:                    # FREE model first for these tasks, Claude only as fallback (src/yt_auto/helper.py)
     model: opencode/deepseek-v4.1-flash-free
-    tasks: [editor, story_editor, research, analyze, compilation]   # film script, director, repair, vision QA and the
+    tasks: [editor, story_editor, research, analyze, compilation, retitle]   # film script, director, repair, vision QA and the
                              # pre-publish script check stay on Claude (quality gates; the free model can't see images)
 
 tts:
@@ -125,6 +125,30 @@ analytics:
   cadence_floor_views: 0     # 0 = off: always make shorts_per_night (user wants max volume); was 100
   similarity_threshold: 0.85 # policy guard vs the last 30 titles/scripts
 
-# Self-healing
+# Self-healing: retry until it publishes (src/yt_auto/heal.py diagnose + pipeline.heal_pass)
 heal:
-  build_tries: 2             # attempts per Short on transient errors (then the row goes back to Idea)
+  build_tries: 2             # attempts per build on transient errors inside one night (then the row goes back to Idea)
+  repairs_per_night: 1       # targeted repair passes after a QA fail, same night, time allowing
+  rebuild_after: 2           # after this many failed repair nights: fresh build of the topic, QA notes as feedback
+  per_night: 2               # Failed rows healed each night (before new builds; also on non-build days)
+  budget_min: 240            # stop STARTING heal/build work after this many minutes (CI job cap is 330)
+  max_nights: 0              # 0 = never give up: keep healing until it publishes
+
+# Adaptive learning (src/yt_auto/learn.py): each new video tests one arm per lever, picked by Thompson
+# sampling on reward = views_weight * percentile(72 h views) + retention_weight * percentile(avg % viewed),
+# scored within the same format. Levers default to title_style / hook_style / length (learn.DEFAULT_LEVERS);
+# override them per format under learning.formats.<fmt>.levers, so a new format brings its own.
+learning:
+  enabled: true
+  views_weight: 0.5
+  retention_weight: 0.5
+  min_trials: 2              # every arm is tried this often before sampling takes over
+  min_comparable: 3          # scored videos of a format needed before rewards count
+  retitle:                   # live SEO/CTR experiments on the weakest videos (runs in stats sweeps)
+    enabled: true
+    min_age_days: 4
+    max_age_days: 30
+    below_reward: 0.4        # candidates: reward under this within their format
+    per_run: 2               # max retitles per sweep (~51 quota units each)
+    evaluate_after_days: 5
+    keep_lift: 0.9           # views/day after vs before; below this the old title comes back
