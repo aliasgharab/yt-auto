@@ -1,4 +1,6 @@
 import {Composition, Folder} from 'remotion';
+import {ToonPhreak, PHREAK_DURATION} from './toons/phreak/Phreak';
+import {ThumbCompose, thumbMetadata, THUMB_DEFAULTS} from './thumbs/ThumbCompose';
 import {PoseTest, PoseTest2} from './films/pose-test/PoseTest';
 import {Boot, BOOT_DURATION} from './films/boot/Boot';
 import {StyleTest, TEST_DURATION} from './films/style-test/StyleTest';
@@ -43,6 +45,14 @@ export const RemotionRoot: React.FC = () => {
       <Composition id="FilmBnbbridge" component={FilmBnbbridge} durationInFrames={BNBBRIDGE_DURATION} fps={30} width={1920} height={1080} />
       <Composition id="FilmTanstack" component={FilmTanstack} durationInFrames={TANSTACK_DURATION} fps={30} width={1920} height={1080} />
       {/* FILMS (yt-auto's film builder adds new <Composition> lines above this marker) */}
+      <Folder name="Thumbs">
+        <Composition id="ThumbCompose" component={ThumbCompose} calculateMetadata={thumbMetadata} defaultProps={THUMB_DEFAULTS}
+          durationInFrames={1} fps={30} width={1080} height={1920} />
+      </Folder>
+      <Folder name="Toons">
+        <Composition id="ToonPhreak" component={ToonPhreak} defaultProps={{thumb: false}} durationInFrames={PHREAK_DURATION} fps={30} width={1080} height={1920} />
+        {/* TOONS (yt-auto's toon builder adds new <Composition> lines above this marker) */}
+      </Folder>
       <Folder name="Style-tests">
         <Composition id="Style-Pixel" component={StyleTest} durationInFrames={TEST_DURATION} fps={30} width={1920} height={1080} defaultProps={{look: 'pixel' as const}} />
         <Composition id="Style-Neon" component={StyleTest} durationInFrames={TEST_DURATION} fps={30} width={1920} height={1080} defaultProps={{look: 'neon' as const}} />

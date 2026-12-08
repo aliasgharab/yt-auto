@@ -1,0 +1,79 @@
+// Motion helpers for toon Shorts: cameras and cards that never freeze (film/TOON.md MOTION + CAMERA).
+// Ported from the ricksclips-style kit's engine/web/motion.js (MIT, (c) 2026 @caesarscales), extended.
+export type V3 = [number, number, number];
+
+export const clamp = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+export const lerp3 = (a: V3, b: V3, t: number): V3 => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
+export const ramp = (f: number, a: number, b: number) => clamp((f - a) / (b - a));
+
+export const E = {
+  smooth: (t: number) => { t = clamp(t); return t * t * t * (t * (t * 6 - 15) + 10); },   // smootherstep (glides)
+  out: (t: number) => 1 - Math.pow(1 - clamp(t), 3),                                     // fast burst, soft land
+  outHard: (t: number) => 1 - Math.pow(1 - clamp(t), 5),                                 // the 0.3-0.6 s "fast move in"
+  in: (t: number) => Math.pow(clamp(t), 3),
+  linear: (t: number) => clamp(t),
+  back: (t: number, s = 1.7) => { t = clamp(t) - 1; return t * t * ((s + 1) * t + s) + 1; },
+  spring: (t: number, freq = 3, damp = 5) => { t = Math.max(0, t); return 1 - Math.exp(-damp * t) * Math.cos(freq * 2 * Math.PI * t); },
+};
+export type EaseName = keyof typeof E;
+
+/** Centripetal-ish Catmull-Rom through 3D points; u in [0,1] over the whole path. */
+export const spline = (pts: V3[], u: number): V3 => {
+  const n = pts.length - 1, x = clamp(u) * n, i = Math.min(n - 1, Math.floor(x)), t = x - i;
+  const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(n, i + 2)];
+  return p1.map((_, k) => 0.5 * ((2 * p1[k]) + (-p0[k] + p2[k]) * t + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * t * t
+    + (-p0[k] + 3 * p1[k] - 3 * p2[k] + p3[k]) * t * t * t)) as V3;
+};
+
+export type CamKey = {f: number; pos: V3; look: V3; fov: number; roll?: number; ease?: EaseName; path?: V3[]; cut?: boolean};
+export type Cam = {pos: V3; look: V3; fov: number; roll: number; flash?: number};
+export type Kick = {f: number; a: number};
+
+/** Camera from keys. Between keys: the key's ease (default smooth). A key with cut: true jumps (hard cut).
+ *  Every frame also gets: a slow creep (push-in), a drifting roll, 1-2 px handheld noise and decaying impact kicks. */
+export const camFromKeys = (K: CamKey[], f: number, opt: {creep?: number; rollDrift?: number; hand?: number; kicks?: Kick[]} = {}): Cam => {
+  const {creep = 0.0011, rollDrift = 0.9, hand = 0.006, kicks = []} = opt;
+  let c: Cam;
+  if (f <= K[0].f) c = {pos: K[0].pos, look: K[0].look, fov: K[0].fov, roll: K[0].roll ?? 0};
+  else if (f >= K[K.length - 1].f) { const k = K[K.length - 1]; c = {pos: k.pos, look: k.look, fov: k.fov, roll: k.roll ?? 0}; }
+  else {
+    const i = K.findIndex((k, j) => f >= k.f && f < K[j + 1].f), a = K[i], b = K[i + 1];
+    if (b.cut) c = {pos: a.pos, look: a.look, fov: a.fov, roll: a.roll ?? 0};
+    else {
+      const t = E[b.ease ?? 'smooth']((f - a.f) / (b.f - a.f));
+      c = {pos: b.path ? spline([a.pos, ...b.path, b.pos], t) : lerp3(a.pos, b.pos, t), look: lerp3(a.look, b.look, t),
+        fov: lerp(a.fov, b.fov, t), roll: lerp(a.roll ?? 0, b.roll ?? 0, t)};
+    }
+  }
+  // creep: time since the last key, so every hold slowly pushes in
+  const last = [...K].reverse().find((k) => k.f <= f);
+  const since = last ? f - last.f : 0;
+  c = {...c, fov: c.fov * (1 - Math.min(0.12, creep * since))};
+  c.roll += rollDrift * Math.sin(f * 0.043 + 1.3) + 0.3 * Math.sin(f * 0.11);
+  const n = (s: number) => Math.sin(f * 0.71 + s) * 0.6 + Math.sin(f * 1.37 + s * 2) * 0.4;
+  c.look = [c.look[0] + hand * n(1), c.look[1] + hand * n(2), c.look[2] + hand * n(3)];
+  for (const k of kicks) {
+    const d = f - k.f;
+    if (d >= 0 && d < 7) { const s = (d % 2 ? -1 : 1) * k.a * (1 - d / 7); c.look = [c.look[0] + s * 0.05, c.look[1] + s * 0.08, c.look[2]]; c.roll += s * 6; }
+  }
+  return c;
+};
+
+/** Idle life for every on-screen character: breathing bob, sway, head tilt (deterministic per seed). */
+export const idle = (f: number, seed = 1) => ({
+  bob: 0.008 * Math.sin((f + seed * 11) * 0.11),
+  tilt: 2.2 * Math.sin((f + seed * 7) * 0.05),
+  headTilt: 3 * Math.sin((f + seed * 5) * 0.037 + 1),
+  sway: 0.012 * Math.sin((f + seed * 3) * 0.031),
+});
+/** Blink: a 4-frame lid every 0.5-2.3 s. 0 = open, 1 = closed. */
+export const blinkAt = (f: number, seed: number) => { const per = 38 + (seed * 17) % 31, ph = (f + seed * 13) % per; return ph < 2 ? 0.5 : ph < 4 ? 1 : 0; };
+/** Walk cycle: travelled distance (m) and step phase 0..1. */
+export const walk = (f: number, f0: number, speed = 1.1, stride = 0.8) => { const t = Math.max(0, f - f0) / 30; return {dist: t * speed, phase: (t * speed / (2 * stride)) % 1}; };
+/** Quantise values used in card keys (never coarser than 0.02 for motion). */
+export const q = (x: number, n = 2) => Math.round(x * 10 ** n) / 10 ** n;
+/** Expression timeline: [[frame, expr], ...] -> the expression at f. */
+export const at = <T,>(tl: [number, T][], f: number): T => { let v = tl[0][1]; for (const [k, x] of tl) if (f >= k) v = x; return v; };
+/** Mouth flap 0..1 while a quote is spoken (between frames a and b). */
+export const talk = (f: number, a: number, b: number) => (f >= a && f <= b ? 0.5 + 0.5 * Math.sin(f * 1.9) * Math.sin(f * 0.7 + 1) : 0);

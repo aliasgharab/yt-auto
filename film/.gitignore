@@ -13,3 +13,6 @@ tools/voice/audition
 # the channel narrator reference (synthetic, Kokoro bm_lewis) is needed to build films
 !tools/voice/refs/narrator.wav
 public/cuts
+
+# topic thumbnail source frames (src/yt_auto/thumbs.py)
+public/thumbs
