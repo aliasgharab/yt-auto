@@ -124,7 +124,10 @@ def persist_film(cfg: dict, job: Path, sc: dict) -> str | None:
         return None
     root = cfg["_root"]
     slug = sc["slug"]
+    # shared components too: the director adds poses/props to src/components (Hero's offer pose, phone,
+    # sleep) and without them the next CI checkout no longer type-checks (5 tsc errors, 2026-12-07)
     paths = [f"film/src/films/{slug}", "film/src/Root.tsx", "film/scripts/make_sounds.py",
+             "film/src/components", "film/src/theme.ts", "film/src/looks.ts",
              f"film/narration/{slug}.json", f"film/public/voice/{slug}.json"]
     try:
         subprocess.run(["git", "add", "--", *[p for p in paths if (root / p).exists()]], cwd=root, check=True)

@@ -34,3 +34,24 @@ export const PoseTest: React.FC = () => {
     </LookFx>
   );
 };
+
+// The newer pieces: offer (holding a paper out), phone (hand to the ear), sleep (lying down, eyes closed).
+export const PoseTest2: React.FC = () => {
+  applyLook(LOOKS.documentary);
+  return (
+    <LookFx look="documentary">
+      <AbsoluteFill style={{background: C.bg}}>
+        <Stage>
+          <Ground floor={FLOOR} />
+          <Hero x={300} y={FLOOR} pose="offer" brow={0.1} mouth={0.1} />
+          <rect x={300 + 104 - 4} y={FLOOR - 209 - 40} width={56} height={72} fill="#D8D8DC" stroke="#2A2A2E" strokeWidth={2} />
+          <Hero x={900} y={FLOOR} pose="stand" phone={1} brow={-0.3} mouth={-0.2} />
+          <g transform={`translate(1500 ${FLOOR - 60}) rotate(-90)`}>
+            <Hero x={0} y={0} sleep brow={-0.1} mouth={0.1} headTilt={90} />
+          </g>
+          <rect x={1238} y={FLOOR - 60 - 62} width={288} height={74} rx={14} fill="#5C5C62" stroke="#2A2A2E" strokeWidth={2} />
+        </Stage>
+      </AbsoluteFill>
+    </LookFx>
+  );
+};

@@ -30,7 +30,7 @@ The channel look is **dark investigative documentary**: `LOOKS.documentary` in `
 - Proportions (scale 1): thigh 82, shin 98, upper arm 62, forearm 64, torso 95. Standing height is about 377px. Props must fit these numbers: chair seat 100px off the floor, desk top 150px.
 - Arms hang slightly away from the body when standing. Never let arms disappear into the torso or behind the head.
 - **Most of the emotion comes from the eyebrows.** Angle, height and curve of the brows carry the feeling. The mouth line supports it.
-- One reusable component (`src/components/Hero.tsx`) with poses: stand, sit, type, run (with heel kick), slump, cheer. Add new poses there, never one-off bodies in a film.
+- One reusable component (`src/components/Hero.tsx`) with poses: stand, sit, type, run (with heel kick), walk, slump, cheer, offer (holding something out), plus `phone` (0..1, hand to the ear with a phone) and `sleep` (eyes closed). Add new poses there, never one-off bodies in a film. **Shared components are committed back with each film** (`cuts.persist_film`), so a new pose survives the CI run; keep old props working (other films use them).
 - **Never snap between poses.** Use `pose` + `pose2` + `mix` (eased 0→1 over 20 to 50 frames) to blend. The blend interpolates the whole skeleton, so elbows never flip.
 - After changing a pose, render stills of it and check them before calling it done.
 
@@ -45,6 +45,12 @@ The channel look is **dark investigative documentary**: `LOOKS.documentary` in `
 - Narrator lines: white, **ALL CAPS**, condensed, top centre (just under the top bar), **8 words maximum**, fade in and fade out.
 - Shadow lines: red accent, shown beside the Shadow, flicker in.
 - Rep pops and headlines: big condensed red caps (like a documentary thumbnail headline), easing in with a gentle settle.
+
+**Text never clips or collides (hard rules; QA fails a film for either):**
+- **Every text element sits inside the safe area** (`src/components/safe.ts`): 96px from the sides and 64px from the top/bottom in 16:9, and in 9:16 Shorts 72px from the sides, 180px from the top and 360px from the bottom (the Shorts title, description and buttons cover those). Use `safeRect` / `clampBox` to place boxes; never position text by guessing.
+- **Any text in a fixed box uses `<FitText>`** (`src/components/FitText.tsx`): tables, HUD panels, labels, cards, counters, stamps, screens, captions, headlines. Give it the box's width (and height or maxLines); it shrinks the font until the text fits, and never breaks a word. Long numbers and names (`$570,000,000`, `NEIL ARMSTRONG`) are exactly what it is for.
+- **Never two text elements in the same region at the same time.** A new label replaces or moves the old one; table rows get their own fixed row height (no row drawn over another); a date stamp never sits on a screen header. Check `overlaps()` for boxes you compute, and look for text-on-text in every review still.
+- **Numbers and headlines never run to an edge.** If a value can grow (a counter, a total), size its box for the final value, not the first one.
 
 ## GAME FEEL
 - A small **DAY counter** in the top left (e.g. `DAY 1`), styled like a game HUD. It ticks up as days pass.

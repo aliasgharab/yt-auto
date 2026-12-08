@@ -26,8 +26,10 @@ $toolkit
 Write $words_lo-$words_hi words in total (HARD limit: more than $words_hi words makes the film run past 3 minutes), as 25-50 short lines. Each line is one sentence or fragment
 the narrator says, with "pause" = seconds of silence after it (0.4-0.5 normal, 0.6-0.8 after a list,
 1.0-1.2 before a reveal, up to 1.5 at the very end).
-- Line 1 starts with the strange fact or the stakes, inside the first 5 seconds. Name the subject
-  within the first 20 seconds. End the cold open on a cliffhanger line.
+- The first 3 seconds decide the video: the channel's films lose most viewers at 5-8 seconds. Line 1 is
+  at most 12 words and IS the hook (the strange fact, the stakes or the question), with no scene-setting
+  before it ("In 1998..." comes after the hook, never before it). Line 2 raises the stakes or promises the
+  payoff. Name the subject within the first 20 seconds. End the cold open on a cliffhanger line.
 - A turn every 30-60 seconds. Concrete numbers, names, places, dates.
 - Write numbers as words ("nineteen thirty-nine", "two years"). Avoid words a text-to-speech voice
   mispronounces or confuses (homophones, rare foreign words): spell them the way they sound.

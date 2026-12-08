@@ -40,6 +40,8 @@ tts:
 
 # Shorts = two-character dialogue over gameplay (assets/gameplay/*.mp4)
 duo:
+  enabled: false             # RETIRED 2026-12-07: Hiro/Baymax + their voices + gameplay are copyrighted (claims,
+                             # strikes, no monetisation). Rows of Format "short" are closed as Rejected, not built.
   asker: Hiro                # asks the question (hook), reacts, pushes back
   explainer: Baymax          # answers: literal, deadpan, gentle; explains simply
   voice_backend: clone       # clone = Chatterbox zero-shot from assets/voices/*_ref.wav (slow)
@@ -133,6 +135,10 @@ heal:
   per_night: 2               # Failed rows healed each night (before new builds; also on non-build days)
   budget_min: 240            # stop STARTING heal/build work after this many minutes (CI job cap is 330)
   max_nights: 0              # 0 = never give up: keep healing until it publishes
+
+# Weekly ntfy report (src/yt_auto/report.py), the only phone push
+report:
+  trial_videos: 25           # a new format shows "N/25 published" until it has this many; don't judge it sooner
 
 # Adaptive learning (src/yt_auto/learn.py): each new video tests one arm per lever, picked by Thompson
 # sampling on reward = views_weight * percentile(72 h views) + retention_weight * percentile(avg % viewed),

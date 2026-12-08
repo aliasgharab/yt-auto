@@ -40,6 +40,12 @@ DO
    {"composition": "$comp", "thumbnail": {"word": "$thumb_word", "line": "$thumb_line", "brow": 0.6}}
    Adjust the thumbnail word/line/brow only if a better one is obvious from the finished film.
 
+TEXT (QA fails a film for clipped or colliding text): every text element inside the safe area
+(`src/components/safe.ts`: 96px sides / 64px top+bottom); every text in a fixed box (tables, HUD panels,
+labels, cards, counters, stamps, screens) is a `<FitText>` (`src/components/FitText.tsx`) sized to that box;
+never two texts in the same region at the same time (one row height per table row, stamps clear of screen
+headers); size counters for their final value. Look for text-on-text and text at the edges in every review still.
+
 DON'T: download anything, use photos/stock/AI images or audio, copy real people's likeness or any other
 channel's characters, edit other films' folders, or render the full video (the pipeline renders it).
 Reply with one line: the composition id and the number of shots.

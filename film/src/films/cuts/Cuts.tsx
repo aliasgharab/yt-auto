@@ -7,6 +7,8 @@ import {LookFx} from '../../components/LookFx';
 import {Marker} from '../../components/Primitives';
 import {TitleCard} from '../../components/TitleCard';
 import {CHANNEL} from '../brand/Brand';
+import {FitText} from '../../components/FitText';
+import {SAFE_TALL, SAFE_WIDE} from '../../components/safe';
 
 // Re-cuts of finished films (rendered by yt-auto from a film's video.mp4, copied into public/cuts/):
 //   ShortCut    — 1080x1920 teaser of a film's cold open, ending on its cliffhanger + "full story" card
@@ -20,6 +22,13 @@ type CapLine = {text: string; start: number; end: number}; // frames, relative t
 // ---------------------------------------------------------------- Short
 export type ShortProps = {src: string; from: number; to: number; hook: string; lines: CapLine[]};
 export const SHORT_END = 75; // end card frames
+// vertical layout: hook (safe top .. film), film full width (608 px tall, centred in a 760 px band), captions
+// (film .. safe bottom). Every text box sits inside SAFE_TALL, so the Shorts UI never covers it.
+const FILM_TOP = 620;
+const SHORT_TEXT_W = 1080 - SAFE_TALL.left - SAFE_TALL.right;
+const HOOK_H = FILM_TOP - SAFE_TALL.top - 34 - 26; // above the accent bar
+const CAP_TOP = FILM_TOP + 76 + 608 + 32;
+const CAP_H = 1920 - SAFE_TALL.bottom - CAP_TOP;
 
 export const shortMetadata: CalculateMetadataFunction<ShortProps> = ({props}) => ({
   durationInFrames: props.to - props.from + SHORT_END,
@@ -53,13 +62,13 @@ export const ShortCut: React.FC<ShortProps> = ({src, from, to, hook, lines}) => 
   return (
     <>
       <AbsoluteFill style={{background: C.bgDark}}>
-        {/* hook headline */}
-        <div style={{position: 'absolute', top: 120, height: 470, left: 60, right: 60, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', alignItems: 'center', opacity: hookIn}}>
-          <div style={{textAlign: 'center', fontFamily: LOOK.display, fontSize: 104, lineHeight: 1.05, color: C.white, letterSpacing: 2, textTransform: 'uppercase'}}>{hook}</div>
+        {/* hook headline: fitted inside the Shorts safe area (above the film) */}
+        <div style={{position: 'absolute', top: SAFE_TALL.top, height: HOOK_H + 34, left: SAFE_TALL.left, right: SAFE_TALL.right, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', alignItems: 'center', opacity: hookIn}}>
+          <FitText text={hook} width={SHORT_TEXT_W} height={HOOK_H} maxLines={4} fontSize={104} minFontSize={52} fontFamily={LOOK.display} lineHeight={1.05} letterSpacing={2} uppercase align="center" valign="bottom" color={C.white} />
           <div style={{marginTop: 26, width: 400 * hookIn, height: 8, background: C.accent, boxShadow: `0 0 12px ${C.accent}`}} />
         </div>
         {/* the film at full width (no crop: a 1.25x centre crop cut text at the film's edges, e.g. "$570,000,(") */}
-        <div style={{position: 'absolute', top: 620, left: 0, width: 1080, height: 760, overflow: 'hidden'}}>
+        <div style={{position: 'absolute', top: FILM_TOP, left: 0, width: 1080, height: 760, overflow: 'hidden'}}>
           <Sequence durationInFrames={len} layout="none">
             <Video
               src={staticFile(src)}
@@ -70,11 +79,10 @@ export const ShortCut: React.FC<ShortProps> = ({src, from, to, hook, lines}) => 
             />
           </Sequence>
         </div>
-        {/* narration captions */}
+        {/* narration captions: under the film, above the Shorts title/description UI */}
         {line ? (
-          <div style={{position: 'absolute', top: 1450, left: 70, right: 70, textAlign: 'center', fontFamily: LOOK.font, fontWeight: 700, fontSize: 70, lineHeight: 1.2, color: C.white, textTransform: 'uppercase', letterSpacing: 2}}>
-            {line.text}
-          </div>
+          <FitText text={line.text} width={SHORT_TEXT_W} height={CAP_H} maxLines={3} fontSize={70} minFontSize={40} fontFamily={LOOK.font} fontWeight={700} lineHeight={1.2} letterSpacing={2} uppercase align="center" color={C.white}
+            boxStyle={{position: 'absolute', top: CAP_TOP, left: SAFE_TALL.left}} />
         ) : null}
         <Sequence from={len} durationInFrames={SHORT_END}>
           <EndCard />
@@ -103,15 +111,15 @@ export const compMetadata: CalculateMetadataFunction<CompProps> = ({props}) => (
 });
 
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI'];
+const WIDE_TEXT_W = 1920 - SAFE_WIDE.left - SAFE_WIDE.right;
 
 const Intro: React.FC<{title: string; lines: CapLine[]; labels: string[]}> = ({title, lines, labels}) => {
   const f = useCurrentFrame();
   const line = lines.find((l) => f >= l.start && f <= l.end + 6);
   return (
     <AbsoluteFill style={{background: C.bgDark, alignItems: 'center', justifyContent: 'center'}}>
-      <div style={{fontFamily: LOOK.display, fontSize: 150, color: C.white, letterSpacing: 4, opacity: interpolate(f, [10, 30], [0, 1], CL), textTransform: 'uppercase'}}>
-        {title}
-      </div>
+      <FitText text={title} width={WIDE_TEXT_W} maxLines={2} fontSize={150} minFontSize={70} fontFamily={LOOK.display} lineHeight={1.05} letterSpacing={4} uppercase align="center" color={C.white}
+        style={{opacity: interpolate(f, [10, 30], [0, 1], CL)}} />
       <div style={{display: 'flex', gap: 60, marginTop: 50}}>
         {labels.map((l, i) => (
           <div key={i} style={{fontFamily: LOOK.font, fontWeight: 700, fontSize: 40, letterSpacing: 3, color: i % 2 ? '#B8B8BE' : C.accent, opacity: interpolate(f, [40 + i * 12, 55 + i * 12], [0, 1], CL), textTransform: 'uppercase'}}>
@@ -120,9 +128,8 @@ const Intro: React.FC<{title: string; lines: CapLine[]; labels: string[]}> = ({t
         ))}
       </div>
       {line ? (
-        <div style={{position: 'absolute', bottom: 110, left: 200, right: 200, textAlign: 'center', fontFamily: LOOK.font, fontWeight: 700, fontSize: 44, color: '#D8D8DC', letterSpacing: 2, textTransform: 'uppercase'}}>
-          {line.text}
-        </div>
+        <FitText text={line.text} width={1920 - 400} height={130} maxLines={2} fontSize={44} minFontSize={30} fontFamily={LOOK.font} fontWeight={700} letterSpacing={2} uppercase align="center" valign="bottom" color="#D8D8DC"
+          boxStyle={{position: 'absolute', bottom: 110, left: 200}} />
       ) : null}
     </AbsoluteFill>
   );
@@ -135,7 +142,8 @@ const Chapter: React.FC<{n: number; label: string}> = ({n, label}) => {
   return (
     <AbsoluteFill style={{background: C.bgDark, alignItems: 'center', justifyContent: 'center', opacity: o}}>
       <div style={{fontFamily: LOOK.font, fontWeight: 700, fontSize: 56, color: C.accent, letterSpacing: 8, translate: `0px ${y}px`}}>PART {ROMAN[n]}</div>
-      <div style={{fontFamily: LOOK.display, fontSize: 130, color: C.white, letterSpacing: 4, marginTop: 10, textTransform: 'uppercase', translate: `0px ${y}px`}}>{label}</div>
+      <FitText text={label} width={WIDE_TEXT_W} maxLines={1} fontSize={130} minFontSize={60} fontFamily={LOOK.display} letterSpacing={4} uppercase align="center" color={C.white}
+        boxStyle={{marginTop: 10}} style={{translate: `0px ${y}px`}} />
     </AbsoluteFill>
   );
 };

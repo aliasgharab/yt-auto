@@ -13,5 +13,9 @@ DO
    other films unchanged). Typical fixes: refit or move a marker, attach a floating label to its object,
    keep text inside the frame and away from other text, enlarge a too-small figure, fix a broken pose.
 3. Re-render the same stills and confirm each problem is gone. `npx tsc --noEmit -p .` must pass.
+TEXT FIXES: if an issue is text clipped, cut off at an edge or overlapping other text, wrap it in
+`<FitText>` (`src/components/FitText.tsx`) sized to its box and move the box inside the safe area
+(`safeRect` / `clampBox` in `src/components/safe.ts`); give overlapping elements separate regions or times.
+Fix the same pattern everywhere else in the film, not only at the reported frame.
 DON'T change the narration timing (voice starts at frame $voice_at), the shot order, other films, or
 render the full video. Reply with one line per fix.
