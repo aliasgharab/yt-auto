@@ -227,3 +227,11 @@ def test_parse_deep():
     resp = {"columnHeaders": [{"name": n} for n in ["video", "views", "engagedViews", "averageViewPercentage"]],
             "rows": [["v1", 100, 40, 72.5]]}
     assert parse_deep(resp) == {"v1": {"views": 100.0, "engaged_views": 40.0, "avg_view_pct": 72.5}}
+
+
+def test_snippet_body_keeps_required_fields():
+    from yt_auto.youtube import snippet_body
+    cur = {"title": "Old", "description": "d", "tags": ["a"], "categoryId": "28", "channelTitle": "Errata"}
+    sn = snippet_body(cur, title="New <title>")
+    assert sn["categoryId"] == "28" and sn["description"] == "d" and sn["tags"] == ["a"]
+    assert "channelTitle" not in sn and sn["title"] != "Old"

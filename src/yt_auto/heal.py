@@ -4,7 +4,7 @@ Transient = worth retrying and NOT a bug: network drops, timeouts, 429/5xx, Hugg
 hiccups, Claude overload / usage-limit. A Short whose build still fails for a transient reason after
 the retries goes back to Idea (tried again next night) instead of Failed.
 
-  yt-auto preflight      Chatterbox loads, Notion + YouTube + Claude logins work; ntfy + exit 1 if not
+  yt-auto preflight      Chatterbox loads, Notion + YouTube + Claude logins work; exit 1 if not (logged, no push)
 """
 
 from __future__ import annotations
@@ -55,6 +55,53 @@ def is_transient(exc: BaseException) -> bool:
         if isinstance(status, int) and (status == 429 or 500 <= status < 600):
             return True
     return bool(TRANSIENT_RX.search(text))
+
+
+HEAL_DEFAULTS = {
+    "build_tries": 2,          # attempts per build on transient errors inside one night
+    "repairs_per_night": 1,    # targeted repair passes after a QA fail, in the same night (time allowing)
+    "rebuild_after": 2,        # after this many failed repair nights, rebuild from the topic (QA notes as feedback)
+    "per_night": 2,            # failed rows the nightly tries to heal before making new videos
+    "budget_min": 240,         # nightly stops STARTING heal/build work after this many minutes (job cap 330)
+    "max_nights": 0,           # 0 = never give up (user, 2026-12-07: retry until it publishes)
+}
+
+
+def hcfg(cfg: dict) -> dict:
+    return {**HEAL_DEFAULTS, **(cfg.get("heal") or {})}
+
+
+# What a failure is, from the exception and/or the QA notes. Decides the fix:
+#   transient -> same work again later      timeout -> resume (every stage is cached) and continue
+#   visual    -> scene repair + re-render   audio   -> re-render + re-master
+#   script    -> rewrite the script with the QA notes, then rebuild from it
+#   bug       -> doctor (code fix PR) and retry after it      unknown -> rebuild with the notes as feedback
+_VISUAL_RX = re.compile(r"\[fail\][^\n]*(frame_|blank frames|black gaps|clipped|cut off|overlap|off the)", re.I)
+_AUDIO_RX = re.compile(r"\[fail\][^\n]*(audio|peak|lufs|loud|clipping|speech|whisper|silence)", re.I)
+_SCRIPT_RX = re.compile(r"\[fail\][^\n]*script", re.I)
+
+
+def diagnose(exc: BaseException | None = None, qa_notes: str = "") -> str:
+    if exc is not None:
+        if any(isinstance(e, subprocess.TimeoutExpired) for e in _chain(exc)) or \
+                re.search(r"timed out after \d+", str(exc), re.I):
+            return "timeout"
+        return "transient" if is_transient(exc) else "bug"
+    notes = qa_notes or ""
+    if _SCRIPT_RX.search(notes):
+        return "script"
+    if _VISUAL_RX.search(notes):
+        return "visual"
+    if _AUDIO_RX.search(notes):
+        return "audio"
+    return "unknown"
+
+
+def fail_lines(qa_notes: str, kind: str | None = None) -> str:
+    """The [fail] lines of QA notes (optionally only one kind: visual/audio/script)."""
+    rx = {"visual": _VISUAL_RX, "audio": _AUDIO_RX, "script": _SCRIPT_RX}.get(kind or "")
+    return "\n".join(ln for ln in (qa_notes or "").splitlines()
+                     if ln.startswith("[fail]") and (rx is None or rx.search(ln)))
 
 
 def retry(fn, tries: int = 3, base: float = 5.0, sleep=time.sleep, what: str = "call"):
@@ -129,7 +176,7 @@ def preflight(cfg: dict, checks: dict | None = None, sleep=time.sleep) -> dict:
     bad = {k: v[1] for k, v in out.items() if not v[0]}
     if bad:
         from .pipeline import ci_run_url
-        notify.send("yt-auto preflight: tonight's build will fail",
+        notify.event("yt-auto preflight: tonight's build will fail",
                     "\n".join(f"{k}: {v}" for k, v in bad.items())[:700], click=ci_run_url(),
                     tags=["warning"], priority=4)
     return out

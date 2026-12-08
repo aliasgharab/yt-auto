@@ -49,6 +49,7 @@ SCHEMA: dict[str, str] = {
     "Alerts": "rich_text",
     "Thumb Test": "rich_text",   # thumbtest.py rotation state (JSON)
     "Search Terms": "rich_text",  # YouTube-search terms that brought viewers (seo.search_terms), "term (views); ..."
+    "Levers": "rich_text",        # learn.py: this video's experiment picks + any retitle experiment (JSON)
 }
 
 DEFAULTS = {
@@ -336,8 +337,10 @@ def series_root(row: dict) -> str:
     return (row.get("Series") or "").strip() or (row.get("Title") or "").strip()
 
 
-def followup_row(winner: dict, all_rows: list[dict], a: dict | None = None) -> dict | None:
-    """Idea row for one follow-up Short (same hook pattern, new subtopic), or None at the series cap."""
+def followup_row(winner: dict, all_rows: list[dict], a: dict | None = None,
+                 default_format: str | None = None) -> dict | None:
+    """Idea row for one follow-up video (same hook pattern, new subtopic, the winner's format; a Short cut
+    from a film -> a new film), or None at the series cap."""
     a = a or DEFAULTS
     root = series_root(winner)
     made = [r for r in all_rows if (r.get("Series") or "").strip() == root and r.get("Source") == "follow-up"
@@ -351,8 +354,9 @@ def followup_row(winner: dict, all_rows: list[dict], a: dict | None = None) -> d
              f"Reuse its hook pattern ({pattern}), e.g. its opening line: \"{winner.get('Hook') or winner.get('Title')}\". "
              f"Pick a NEW, adjacent subtopic of '{topic}' (do not re-explain the original). "
              f"Series '{root}', part {part}.")
+    fmt = (default_format or "film") if winner.get("Source") == "film-cut" else (winner.get("Format") or "short")
     return {"Title": f"Follow-up ({part}): {topic}"[:90], "Topic": f"a new subtopic related to: {topic}",
-            "Idea Notes": notes, "Status": "Idea", "Source": "follow-up", "Format": "short", "Series": root}
+            "Idea Notes": notes, "Status": "Idea", "Source": "follow-up", "Format": fmt, "Series": root}
 
 
 # ---------------------------------------------------------------- What Works scoreboard
@@ -364,11 +368,18 @@ def scoreboard(rows: list[dict], a: dict | None = None) -> str:
     """Deterministic signals for the writer/analyst (the analyst's prose sits above this section)."""
     a = a or DEFAULTS
     pub = [r for r in rows if published_at(r) and r.get("Status") in ("Scheduled", "Live")]
-    v72 = [cp_views(r, "72h") for r in pub]
     lines = [BOARD_HEADING]
-    base = [v for v in v72 if v is not None][-a["baseline_n"]:]
-    lines.append(f"- Rolling median 72 h views (last {len(base)} Shorts): "
-                 f"{median(base):.0f}" if base else "- Rolling median 72 h views: no data yet")
+    kinds: dict[str, list[float]] = {}
+    for r in pub:   # one median per kind, like the verdicts (films vs films, film-cut Shorts vs those Shorts)
+        fmt, cut = _kind(r)
+        v = cp_views(r, "72h")
+        if v is not None:
+            kinds.setdefault(f"{fmt}{' (cut from films)' if cut else ''}", []).append(v)
+    if not kinds:
+        lines.append("- Rolling median 72 h views: no data yet")
+    for k, vs in sorted(kinds.items()):
+        base = vs[-a["baseline_n"]:]
+        lines.append(f"- Rolling median 72 h views, {k} (last {len(base)}): {median(base):.0f}")
     pats: dict[str, dict] = {}
     for r in pub:
         p = r.get("Hook Pattern") or "unknown"
@@ -402,6 +413,17 @@ def scoreboard(rows: list[dict], a: dict | None = None) -> str:
         lines += [f"- {r.get('Title')}: avg viewed {r.get('Avg View %')}%, engaged {r.get('Engaged Views')} "
                   f"of {r.get('Views')} views. The topic can return with a stronger first line." for r in weak]
     return "\n".join(lines) + "\n"
+
+
+def experiments_section(cfg: dict, rows: list[dict]) -> str:
+    """learn.py's arms by mean reward per format (part of the auto-updated scoreboard)."""
+    from . import learn
+    out = []
+    for fmt in sorted({(r.get("Format") or "short").lower() for r in rows}):
+        lines = learn.summary(cfg, rows, fmt)
+        if lines:
+            out.append(f"- {fmt}: " + " | ".join(lines))
+    return ("### Experiments (reward 0-1 within the format; higher is better)\n" + "\n".join(out) + "\n") if out else ""
 
 
 def split_board(page: str) -> tuple[str, str]:
@@ -465,7 +487,7 @@ def sweep(cfg: dict, nc, yt, now: datetime | None = None, due_only: bool = False
         issues = policy_issues(lv)
         tag = "policy:" + "|".join(sorted(issues))[:60] if issues else None
         if tag and tag not in _tags(r):
-            notify.send("yt-auto: YouTube flagged a video", f"{r.get('Title')}: {'; '.join(issues)}"[:400],
+            notify.event("yt-auto: YouTube flagged a video", f"{r.get('Title')}: {'; '.join(issues)}"[:400],
                         click=r.get("YouTube URL") or r.get("_url"), tags=["rotating_light"], priority=4)
             vals["Alerts"] = add_tag(r, tag)
             summary["alerts"] += 1
@@ -507,12 +529,12 @@ def sweep(cfg: dict, nc, yt, now: datetime | None = None, due_only: bool = False
         summary["classified"] += verdict != "no baseline"
         if verdict == "winner":
             every = every if every is not None else nc.query()
-            fu = followup_row(r, every, a)
+            fu = followup_row(r, every, a, cfg.get("default_format"))
             if fu:
                 every.append(nc.create_row(fu))
                 vals["Series"] = series_root(r)
                 summary["followups"] += 1
-                notify.send("Winner! Follow-up queued", f"{r.get('Title')}: {ratio}x the median at 72 h. "
+                notify.event("Winner! Follow-up queued", f"{r.get('Title')}: {ratio}x the median at 72 h. "
                             "Tonight's build makes a follow-up with the same hook.", click=r.get("_url"),
                             tags=["trophy"])
         updates.setdefault(r["_id"], {}).update(vals)
@@ -521,7 +543,7 @@ def sweep(cfg: dict, nc, yt, now: datetime | None = None, due_only: bool = False
     streak = drop_streak(list(pool.values()), a)
     if streak and not any("drop3" in _tags(r) for r in streak):
         newest = streak[-1]
-        notify.send("yt-auto: views dropped", f"The last {len(streak)} Shorts got <= {a['drop_ratio']:.0%} of the "
+        notify.event("yt-auto: views dropped", f"The last {len(streak)} Shorts got <= {a['drop_ratio']:.0%} of the "
                     "usual 72 h views: " + "; ".join(f"{r.get('Title')} ({r.get('Ratio 72h')}x)" for r in streak),
                     click=newest.get("_url"), tags=["chart_with_downwards_trend"], priority=4)
         updates.setdefault(newest["_id"], {})["Alerts"] = add_tag(newest, "drop3")
@@ -534,7 +556,8 @@ def sweep(cfg: dict, nc, yt, now: datetime | None = None, due_only: bool = False
     log.info("stats sweep: %s", summary)
 
     try:
-        board = scoreboard(sorted(byid.values(), key=lambda r: published_at(r) or now), a)
+        board = scoreboard(sorted(byid.values(), key=lambda r: published_at(r) or now), a) + \
+            experiments_section(cfg, list(byid.values()))
         page = nc.read_page_text()
         new = merge_board(page, board)
         if new.strip() != page.strip():

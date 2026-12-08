@@ -36,8 +36,13 @@ the narrator says, with "pause" = seconds of silence after it (0.4-0.5 normal, 0
 
 Also return:
 - subject: what the video explains, 1-5 words, title case, the way a viewer would search it
-  ("The Enigma Machine", "The Morris Worm", "The Y2K Bug"). The title is built in code as
-  "<subject> Explained in Under <N> Minutes", so do NOT write a title.
+  ("The Enigma Machine", "The Morris Worm", "The Y2K Bug"). One title style is
+  "<subject> Explained in Under <N> Minutes", built in code from the subject.
+- titles: three alternative titles of the same video, each max 70 characters, true to the story, with the
+  words people search near the start: curiosity = a curiosity gap that teases the outcome without giving it
+  away ("The moth that stopped a Harvard computer"); stakes = the concrete stakes or one striking number
+  ("The 125 million dollar unit mistake"); question = one direct question ("How did a teenager hack the CIA
+  director?"). The channel tests title styles and keeps what earns views (see THIS VIDEO'S EXPERIMENT).
 - slug: one lowercase word for file names ("enigma", "morrisworm").
 - summary: 1-2 plain sentences for the description: what happened and why it matters. No hype.
 - title_card: word = the film's one big closing word (e.g. "BROKEN."), line = one white sentence

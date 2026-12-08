@@ -234,7 +234,8 @@ jobs:
         run: |
           uv run yt-auto research || true
           uv run yt-auto stats || true
-          uv run yt-auto analyze
+          uv run yt-auto analyze || true
+          uv run yt-auto report || true   # the ONLY phone push: weekly metrics summary (report.py)
 
       # previews whose YouTube upload failed are kept here for 7 days (see pipeline._fallback)
       - name: Video artifacts

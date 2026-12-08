@@ -1,5 +1,9 @@
 """Phone push notifications via ntfy.sh (free, no account). Topic lives in ~/.config/yt-auto/ntfy.json
-(or $YT_AUTO_CONFIG_DIR/ntfy.json); env NTFY_TOPIC overrides the topic."""
+(or $YT_AUTO_CONFIG_DIR/ntfy.json); env NTFY_TOPIC overrides the topic.
+
+Policy (user, 2026-12-07): the phone gets ONE push a week, the metrics summary (report.py). Everything
+else the pipeline wants to say goes through event(): logged (and kept in Notion by the caller), never
+pushed. Only report.py and `ntfy-topic --test` call send()."""
 
 from __future__ import annotations
 
@@ -68,6 +72,12 @@ def send(title: str, message: str, click: str | None = None, tags: list[str] | N
     except Exception as e:  # notifications must never break the pipeline
         log.warning("ntfy push failed: %s", e)
         return False
+
+
+def event(title: str, message: str = "", **_kw) -> None:
+    """Something worth knowing that is NOT worth a phone push: written to the run log only.
+    The weekly report (report.py) summarises these from the Notion board."""
+    log.info("event: %s | %s", title, " ".join(str(message).split())[:500])
 
 
 def cmd_topic(_args=None, _cfg=None) -> int:

@@ -109,7 +109,7 @@ def test_publish_upload_error_keeps_row(cfg, fake_notion, fake_module, no_push):
     fake_module("youtube", is_configured=lambda: True, upload=boom)
     nc = fake_notion([{"Title": "A", "Status": "Needs Approval", "Approve": True, "Job": make_job(cfg, "a")}])
     s = pipeline.publish(cfg, nc, now=at(2026, 11, 19, 9, 0))
-    assert s["errors"] == 1 and nc.rows[0]["Status"] == "Needs Approval" and no_push
+    assert s["errors"] == 1 and nc.rows[0]["Status"] == "Needs Approval" and not no_push
 
 
 # ---------------- nightly
@@ -145,7 +145,8 @@ def test_nightly_flow(cfg, fake_notion, fake_module, no_push):
     assert a["Approve"] is False
     statuses = [v.get("Status") for op, rid, v in nc.log if op == "update" and rid == a["_id"] and "Status" in v]
     assert statuses == ["Scripted", "Rendered", "Needs Approval"]
-    assert any("approve?" in call[0][0] for call in no_push)
+    assert no_push == []   # only the weekly report pushes
+    assert "qa:" in nc.rows[2]["Alerts"]   # the failed one is tagged for the heal pass
 
 
 def test_nightly_auto_approve_and_exception(cfg, fake_notion, fake_module, youtube):
@@ -230,12 +231,24 @@ def test_produce_transient_goes_back_to_idea(cfg, fake_notion, monkeypatch):
     assert nc.rows[0]["Status"] == "Idea" and "requeue:1" in nc.rows[0]["Alerts"]
 
 
-def test_produce_gives_up_after_max_requeues(cfg, fake_notion, monkeypatch):
-    monkeypatch.delenv("GITHUB_RUN_ID", raising=False)
-    nc, row = _idea(fake_notion, Alerts=f"requeue:{pipeline.MAX_REQUEUES}")
+def test_produce_transient_never_gives_up_or_calls_the_doctor(cfg, fake_notion, monkeypatch):
+    monkeypatch.setenv("GITHUB_RUN_ID", "77")
+    nc, row = _idea(fake_notion, Alerts="requeue:9")
     res = pipeline.produce(cfg, nc, row, "", [], build=lambda *a, **k: (_ for _ in ()).throw(TimeoutError("t")),
                            sleep=lambda s: None)
-    assert res["_error"] == "bug" and nc.rows[0]["Status"] == "Failed"
+    assert res["_error"] == "transient" and nc.rows[0]["Status"] == "Idea"
+    assert "requeue:10" in nc.rows[0]["Alerts"] and "run:77" not in nc.rows[0]["Alerts"]
+
+
+def test_produce_timeout_is_resumable_not_a_bug(cfg, fake_notion, monkeypatch):
+    import subprocess
+    monkeypatch.setenv("GITHUB_RUN_ID", "77")
+    nc, row = _idea(fake_notion)
+    res = pipeline.produce(cfg, nc, row, "", [], sleep=lambda s: None, build=lambda *a, **k: (_ for _ in ()).throw(
+        subprocess.TimeoutExpired(["npx", "remotion", "render"], 14400)))
+    assert res["_error"] == "timeout" and nc.rows[0]["Status"] == "Failed"
+    assert "err:timeout" in nc.rows[0]["Alerts"] and "run:" not in nc.rows[0]["Alerts"]
+    assert pipeline.nightly_status([res]) is None
 
 
 def test_produce_bug_goes_failed(cfg, fake_notion, monkeypatch):
@@ -257,7 +270,7 @@ def test_nightly_status():
     ok = {"Title": "c", "Status": "Needs Approval"}
     assert pipeline.nightly_status([]) is None
     assert "failed with an error" in pipeline.nightly_status([ok, bug])
-    assert "all 2" in pipeline.nightly_status([tr, dict(tr)])
+    assert pipeline.nightly_status([tr, dict(tr)]) is None   # heals itself; only code bugs make the run red
     assert pipeline.nightly_status([ok, tr]) is None
 
 
@@ -326,3 +339,122 @@ def test_auto_approve_publishes_warn_but_not_fail(cfg, fake_notion, fake_module,
     warn, fail = nc.rows
     assert warn["Approve"] is True and warn["Status"] == "Scheduled"
     assert not fail.get("Approve") and fail["Status"] == "Failed"
+
+
+# ---------------- self-healing: QA fail -> repair -> publish; heal pass; publish fixes
+
+def _qa_seq(fake_module, *verdicts, notes="[fail] frame_03.jpg @ 4.0s: label clipped by the left edge"):
+    it = iter(verdicts)
+    seen = []
+
+    def qa_review(c, j, force=False):
+        seen.append(force)
+        v = next(it)
+        return {"verdict": v, "notes": notes if v == "fail" else "ok"}
+    fake_module("agents", qa_review=qa_review)
+    return seen
+
+
+def test_finish_repairs_a_qa_fail_in_the_same_night(cfg, fake_notion, fake_module, monkeypatch):
+    fake_build.calls = []
+    seen = _qa_seq(fake_module, "fail", "pass")
+    fake_module("youtube", is_configured=lambda: False)
+    repaired = []
+    monkeypatch.setattr(pipeline, "repairer_for", lambda fmt, src=None: lambda c, job, notes: repaired.append(notes) or job)
+    nc, row = _idea(fake_notion, Format="film")
+    res = pipeline.produce(cfg, nc, row, "", [], build=fake_build, sleep=lambda s: None)
+    assert res["Status"] == "Needs Approval" and len(repaired) == 1 and "clipped" in repaired[0]
+    assert seen == [False, True]   # the re-check after the repair ignores the cached qa.json
+
+
+def test_finish_without_time_leaves_it_for_the_heal_pass(cfg, fake_notion, fake_module, monkeypatch):
+    fake_build.calls = []
+    _qa_seq(fake_module, "fail")
+    monkeypatch.setattr(pipeline, "repairer_for", lambda fmt, src=None: lambda c, job, notes: job)
+    nc, row = _idea(fake_notion, Format="film")
+    res = pipeline.produce(cfg, nc, row, "", [], build=fake_build, sleep=lambda s: None, deadline=0)
+    assert res["Status"] == "Failed" and "qa:visual" in nc.rows[0]["Alerts"]
+
+
+def test_heal_pass_repairs_then_publishes_and_tags_healed(cfg, fake_notion, fake_module, monkeypatch):
+    _qa_seq(fake_module, "pass")
+    fake_module("youtube", is_configured=lambda: False)
+    job = cfg["_root"] / "out" / "20261207-tanstack-film"
+    job.mkdir(parents=True)
+    (job / "script.json").write_text("{}")
+    (job / "video.mp4").write_bytes(b"x")
+    (job / "metadata.json").write_text(json.dumps({"title": "T", "duration_s": 150}))
+    calls = []
+    monkeypatch.setattr(pipeline, "repairer_for", lambda fmt, src=None: lambda c, j, notes: calls.append(j) or j)
+    cfg["default_format"] = "film"
+    nc = fake_notion([
+        {"Title": "T", "Status": "Failed", "Format": "film", "Job": "out/20261207-tanstack-film",
+         "QA Notes": "[fail] frame_02.jpg: two labels overlap", "Alerts": "qa:visual"},
+        {"Title": "Baymax old", "Status": "Failed", "Format": "short", "Source": "researcher"},   # retired format
+    ])
+    res = pipeline.heal_pass(cfg, nc, "", [])
+    assert len(res) == 1 and res[0]["Status"] == "Needs Approval" and calls == [job]
+    assert "heal:1" in nc.rows[0]["Alerts"] and "healed" in nc.rows[0]["Alerts"]
+    assert nc.rows[1]["Status"] == "Failed"
+
+
+def test_heal_pass_rebuilds_fresh_after_repeated_repair_failures(cfg, fake_notion, fake_module, monkeypatch):
+    fake_build.calls = []
+    _qa_seq(fake_module, "pass")
+    fake_module("youtube", is_configured=lambda: False)
+    monkeypatch.setattr(pipeline, "builder_for", lambda fmt: fake_build)
+    monkeypatch.setattr(pipeline, "repairer_for", lambda fmt, src=None: None)
+    cfg["default_format"] = "film"
+    nc = fake_notion([{"Title": "T", "Topic": "the moth", "Status": "Failed", "Format": "film",
+                       "QA Notes": "[fail] script: wrong name", "Alerts": "qa:script, heal:2"}])
+    res = pipeline.heal_pass(cfg, nc, "", ["old: too fast"])
+    assert res[0]["Status"] == "Needs Approval" and "heal:3" in nc.rows[0]["Alerts"]
+    assert fake_build.calls[0]["topic"] == "the moth"
+    assert "wrong name" in fake_build.calls[0]["feedback"][-1] and fake_build.calls[0]["feedback"][0] == "old: too fast"
+
+
+def test_heal_pass_respects_budget_and_max_nights(cfg, fake_notion):
+    cfg["default_format"] = "film"
+    nc = fake_notion([{"Title": "T", "Status": "Failed", "Format": "film", "Alerts": "heal:5"}])
+    assert pipeline.heal_pass(cfg, nc, "", [], deadline=0) == []
+    cfg["heal"] = {"max_nights": 5}
+    assert pipeline.heal_pass(cfg, nc, "", []) == []
+
+
+def test_nightly_passes_learning_picks_to_the_builder(cfg, fake_notion, fake_module):
+    fake_build.calls = []
+    seen = []
+
+    def build(cfg_, topic, job, levers=None, **kw):
+        seen.append(levers)
+        return fake_build(cfg_, topic, job, **kw)
+    fake_module("agents", qa_review=lambda c, j: {"verdict": "pass", "notes": ""})
+    fake_module("youtube", is_configured=lambda: False)
+    nc = fake_notion([{"Title": "a", "Status": "Idea", "Format": "film"}])
+    pipeline.nightly(cfg, nc, count=1, build=build)
+    assert set(seen[0]) == {"title_style", "hook_style", "length"}
+    assert "THIS VIDEO'S EXPERIMENT" in fake_build.calls[0]["guidance"]
+    assert json.loads(nc.rows[0]["Levers"])["picks"] == seen[0]
+
+
+def test_short_of_a_rejected_film_publishes_standalone(cfg, fake_notion, youtube):
+    now = at(2026, 11, 19, 9, 0)
+    cfg["publish"]["slots"] = ["12:00"]
+    nc = fake_notion([
+        {"Title": "Film X", "Status": "Rejected", "Format": "film"},
+        {"Title": "Short of X", "Status": "Needs Approval", "Approve": True, "Source": "film-cut", "Series": "Film X",
+         "Format": "short", "Video ID": "s1"},
+        {"Title": "Short of Y", "Status": "Needs Approval", "Approve": True, "Source": "film-cut", "Series": "Film Y",
+         "Format": "short", "Video ID": "s2"},
+        {"Title": "Film Y", "Status": "Failed", "Format": "film"},   # being healed: its Short waits
+    ])
+    pipeline.publish(cfg, nc, now=now)
+    by = {r["Title"]: r for r in nc.rows}
+    assert by["Short of X"]["Status"] == "Scheduled" and by["Short of Y"]["Status"] == "Needs Approval"
+
+
+def test_failed_compilation_from_last_month_does_not_block_this_month(cfg, fake_notion):
+    rows = [{"Title": f"F{i}", "Status": "Live", "Format": "film", "Job": f"out/2026110{i}-s{i}-film"} for i in range(8)]
+    rows.append({"Title": "comp", "Status": "Failed", "Format": "compilation", "Topic": "comp:202611:s0,s1,s2,s3"})
+    films = pipeline.compilation_due(cfg, fake_notion(rows), now=at(2026, 12, 2, 9, 0))
+    assert [f["slug"] for f in films] == ["s4", "s5", "s6", "s7"]   # the failed one's films stay with it (healing)

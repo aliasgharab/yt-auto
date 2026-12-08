@@ -58,7 +58,7 @@ export const ShortCut: React.FC<ShortProps> = ({src, from, to, hook, lines}) => 
           <div style={{textAlign: 'center', fontFamily: LOOK.display, fontSize: 104, lineHeight: 1.05, color: C.white, letterSpacing: 2, textTransform: 'uppercase'}}>{hook}</div>
           <div style={{marginTop: 26, width: 400 * hookIn, height: 8, background: C.accent, boxShadow: `0 0 12px ${C.accent}`}} />
         </div>
-        {/* the film, 1.25x, centre-cropped */}
+        {/* the film at full width (no crop: a 1.25x centre crop cut text at the film's edges, e.g. "$570,000,(") */}
         <div style={{position: 'absolute', top: 620, left: 0, width: 1080, height: 760, overflow: 'hidden'}}>
           <Sequence durationInFrames={len} layout="none">
             <Video
@@ -66,7 +66,7 @@ export const ShortCut: React.FC<ShortProps> = ({src, from, to, hook, lines}) => 
               trimBefore={from}
               trimAfter={to}
               volume={(v) => interpolate(v, [len - 12, len], [1, 0], CL)}
-              style={{position: 'absolute', width: 1350, height: 760, left: -135, top: 0}}
+              style={{position: 'absolute', width: 1080, height: 608, left: 0, top: 76}}
             />
           </Sequence>
         </div>

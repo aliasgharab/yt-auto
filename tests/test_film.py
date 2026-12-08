@@ -214,7 +214,6 @@ def test_speech_coverage_ignores_spelled_out_numbers():
 
 
 def test_nightly_retries_next_idea_after_a_failed_build(monkeypatch):
-    import types
     ideas = [{"_id": "i1", "Title": "A", "Status": "Idea"}, {"_id": "i2", "Title": "B", "Status": "Idea"}]
 
     class NC:
@@ -285,3 +284,27 @@ def test_film_description_has_chapters_between_summary_and_sources():
     d = film.make_description("S.", [{"title": "W", "url": "https://w"}], ["A"], [("0:00", "Intro"), ("0:40", "B"), ("1:30", "C")])
     parts = d.split("\n\n")
     assert parts[1].startswith("0:00 Intro") and parts[2].startswith("Sources:")
+
+
+def test_film_title_follows_the_learned_style():
+    from yt_auto.film import film_title
+    sc = {"subject": "The Moth", "titles": {"curiosity": "The moth that stopped a computer", "stakes": "s", "question": "q"}}
+    assert film_title(sc, 3) == "The Moth Explained in Under 3 Minutes"
+    assert film_title({**sc, "title_style": "curiosity"}, 3) == "The moth that stopped a computer"
+    assert film_title({"subject": "X", "title_style": "stakes"}, 2) == "X Explained in Under 2 Minutes"   # old script
+
+
+def test_master_audio_also_enforces_the_peak(tmp_path, monkeypatch):
+    from yt_auto import film
+    calls, limits = [], []
+    readings = iter([(-20.0, -3.0), (-14.2, 0.5), (-14.3, -1.4)])
+    monkeypatch.setattr(film, "_loudness", lambda p: next(readings))
+
+    def run(cmd, check=True):
+        af = cmd[cmd.index("-af") + 1]
+        limits.append(float(af.split("limit=")[1].split(":")[0]))
+        (tmp_path / "out.tmp.mp4").write_bytes(b"x")
+        calls.append(cmd)
+    monkeypatch.setattr(film.subprocess, "run", run)
+    lufs, peak = film.master_audio(tmp_path / "raw.mp4", tmp_path / "out.mp4")
+    assert len(calls) == 2 and peak == -1.4 and limits[1] < limits[0]
