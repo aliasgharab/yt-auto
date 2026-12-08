@@ -79,7 +79,7 @@ and expects a **job dir** back (contract in §4). Today's builders:
 
 | Builder | Style | Steps |
 |---|---|---|
-| `build_short` → `duo.py` | Hiro asks / Baymax explains over Minecraft parkour, ≤ 29 s, 9:16 | Claude writes dialogue JSON (`prompts/duo_writer.md`), helper LLM edits it (`duo_editor.md`), similarity guard. Voices are Chatterbox zero-shot clones (RVC/Kokoro behind a flag), tempo, max-seconds cap. `cards.py` makes animated emoji pop-up cards. `captions.py` aligns words with faster-whisper. ffmpeg composites over a random gameplay segment |
+| `build_short` → `duo.py` (**RETIRED 2026-12-07**, `duo.enabled: false`: other people's copyrighted characters, cloned voices and gameplay; rows of Format `short` are closed as Rejected by `produce()`, never built. Film-cut Shorts are unaffected) | Hiro asks / Baymax explains over Minecraft parkour, ≤ 29 s, 9:16 | Claude writes dialogue JSON (`prompts/duo_writer.md`), helper LLM edits it (`duo_editor.md`), similarity guard. Voices are Chatterbox zero-shot clones (RVC/Kokoro behind a flag), tempo, max-seconds cap. `cards.py` makes animated emoji pop-up cards. `captions.py` aligns words with faster-whisper. ffmpeg composites over a random gameplay segment |
 | `build(cfg, "long")` | Old slide explainer, 16:9, 6–9 min | `script.py` makes scenes, `render.py` (Pillow, Ayu dark) makes keyframes, `tts.py` (Kokoro) narrates, then captions, then `assemble.py` (ffmpeg xfade), plus `thumbnail.py` |
 | `tools/story_test.py` | Single-narrator story / "what if" world, 60–150 s | Test only. Not wired into the nightly |
 
@@ -118,7 +118,9 @@ and expects a **job dir** back (contract in §4). Today's builders:
 ### 3.6c Notifications: `notify.py`, `report.py`
 - The phone gets **one push a week**: `yt-auto report` (weekly job) with subscribers, the week's views, watch
   time and avg % viewed, videos published, best video of 28 days, pipeline health (new / healed / still being
-  fixed / ideas queued) and what the experiments lead with.
+  fixed / ideas queued), what the experiments lead with, and the **format trial**: "N/25 <format> videos
+  published (judge it at 25)" until a format has `report.trial_videos` (default 25) videos, then that
+  format's median 72 h views and avg % viewed over its last 25. Don't switch formats on fewer.
 - Everything else (done, failed, alerts, preflight, thumbnail results, doctor) is `notify.event` = run log only.
 
 ### 3.7 Self-healing: `heal.py`, `pipeline.heal_pass`, `doctor.yml` (retry until it publishes)
@@ -195,10 +197,9 @@ Everything after the job dir (QA, healing, upload, schedule, analytics, learning
   (renders are slower, and fewer uploads a day suits long-form).
 
 **Code: the spots where "short" is currently hardcoded (generalise these)**
-- `pipeline.produce()`: default `build = build_short`, and `"Format": "short"` in `on_script`, `youtube_url(…, "short")`.
-  → Choose the builder from the row's `Format` (or `cfg["default_format"]`) through a registry
-  `BUILDERS = {"short": build_short, "long": build_long, "film": build_film}`.
-- `pipeline.nightly()` and `research()`: new Idea rows get `"Format": "short"`. Use the configured default instead.
+- Done: `pipeline.builder_for(fmt)` / `repairer_for(fmt, source)` pick the builder and repairer from the row's
+  `Format`; new Idea rows and follow-ups get `default_format` (or the winner's format). Add the new style there.
+- `pipeline.retired(cfg, fmt)`: formats that must never be built (today: the duo `short`).
 - `build_short` adds `#shorts` to the description. Only the Shorts builder should do that.
 - `youtube.THUMBNAIL_FOR_SHORTS` / `format != "short"`. Already works for long-form (thumbnail uploads).
 - `analytics`: the baseline already filters by Format. Rename user-facing "Shorts" text, and widen the

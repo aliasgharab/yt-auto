@@ -167,6 +167,13 @@ def builder_for(fmt: str):
     return build_short
 
 
+def retired(cfg: dict, fmt: str) -> bool:
+    """A Format whose builder is switched off (the duo Short: copyrighted characters). Film-cut Shorts are
+    made inside the film build and never come through here."""
+    from . import duo_enabled
+    return fmt == "short" and not duo_enabled(cfg)
+
+
 def per_night(cfg: dict) -> int:
     p = cfg.get("publish") or {}
     return int(p.get("videos_per_night") or p.get("shorts_per_night") or pcfg(cfg)["shorts_per_night"])
@@ -448,6 +455,12 @@ def produce(cfg: dict, nc, row: dict, guidance: str, feedback: list[str], build=
     from .analytics import hook_pattern, script_text
     fmt = (row.get("Format") or default_format(cfg)).strip().lower()
     label = LABELS.get(fmt, "Video")
+    if build is None and retired(cfg, fmt):
+        from . import DUO_RETIRED
+        vals = {"Status": "Rejected", "QA Notes": f"Not built: {DUO_RETIRED}"[:1900]}
+        nc.update_row(row["_id"], vals)
+        log.info("%r: format %s is retired, row closed", row.get("Title"), fmt)
+        return {**row, **vals}
     if build is None:
         build = builder_for(fmt)
     topic = (row.get("Topic") or "").strip() or None

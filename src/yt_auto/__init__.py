@@ -130,6 +130,19 @@ def write_unique_script(cfg: dict, topic, past, guidance: str = "", feedback: li
                        f"(last: {hit[1]!r}, {hit[0]:.2f})")
 
 
+DUO_RETIRED = ("the Hiro/Baymax duo Short format is retired: its characters, voice clones and gameplay "
+               "background are other people's copyrighted work (claims, strikes, no monetisation). "
+               "Set duo.enabled: true in config.yaml only if you own the rights.")
+
+
+class DuoRetired(RuntimeError):
+    pass
+
+
+def duo_enabled(cfg: dict) -> bool:
+    return bool((cfg.get("duo") or {}).get("enabled", False))
+
+
 def build_short(cfg: dict, topic: str | None = None, job: Path | None = None, guidance: str = "",
                 feedback: list[str] | None = None, on_script=None, past: list[str] | None = None,
                 recent: list[dict] | None = None) -> Path:
@@ -138,6 +151,8 @@ def build_short(cfg: dict, topic: str | None = None, job: Path | None = None, gu
     recent: [{"title", "text"}] of recent videos for the similarity guard (merged with out/)."""
     from . import duo
 
+    if not duo_enabled(cfg):
+        raise DuoRetired(DUO_RETIRED)
     out_root = cfg["_root"] / cfg["output_dir"]
     out_root.mkdir(exist_ok=True)
     if job and (job / "script.json").exists():

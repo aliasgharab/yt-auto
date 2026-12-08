@@ -308,3 +308,20 @@ def test_master_audio_also_enforces_the_peak(tmp_path, monkeypatch):
     monkeypatch.setattr(film.subprocess, "run", run)
     lufs, peak = film.master_audio(tmp_path / "raw.mp4", tmp_path / "out.mp4")
     assert len(calls) == 2 and peak == -1.4 and limits[1] < limits[0]
+
+
+def test_persist_film_commits_shared_components(tmp_path, monkeypatch):
+    """A pose the director adds to src/components on CI must survive the run (5 tsc errors otherwise)."""
+    from yt_auto import cuts
+    monkeypatch.setenv("GITHUB_ACTIONS", "true")
+    for p in ("film/src/films/moth", "film/src/components", "film/src/Root.tsx", "film/src/theme.ts"):
+        (tmp_path / p).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / p).mkdir() if "." not in p.rsplit("/", 1)[-1] else (tmp_path / p).write_text("x")
+    calls = []
+
+    class R:
+        returncode = 0
+    monkeypatch.setattr(cuts.subprocess, "run", lambda cmd, **kw: calls.append(cmd) or R())
+    cuts.persist_film({"_root": tmp_path}, tmp_path / "job", {"slug": "moth", "subject": "The Moth"})
+    added = next(c for c in calls if c[:2] == ["git", "add"])
+    assert "film/src/components" in added and "film/src/films/moth" in added and "film/src/theme.ts" in added

@@ -458,3 +458,19 @@ def test_failed_compilation_from_last_month_does_not_block_this_month(cfg, fake_
     rows.append({"Title": "comp", "Status": "Failed", "Format": "compilation", "Topic": "comp:202611:s0,s1,s2,s3"})
     films = pipeline.compilation_due(cfg, fake_notion(rows), now=at(2026, 12, 2, 9, 0))
     assert [f["slug"] for f in films] == ["s4", "s5", "s6", "s7"]   # the failed one's films stay with it (healing)
+
+
+def test_retired_duo_rows_are_closed_not_built(cfg, fake_notion, monkeypatch):
+    monkeypatch.setattr(pipeline, "builder_for", lambda fmt: (_ for _ in ()).throw(AssertionError("built")))
+    nc, row = _idea(fake_notion, Format="short", Source="researcher")
+    res = pipeline.produce(cfg, nc, row, "", [])
+    assert res["Status"] == "Rejected" and "_error" not in res and "retired" in nc.rows[0]["QA Notes"]
+    cfg["duo"] = {"enabled": True}
+    assert not pipeline.retired(cfg, "short") and not pipeline.retired({}, "film")
+
+
+def test_build_short_refuses_while_retired(cfg):
+    import pytest
+    from yt_auto import DuoRetired, build_short
+    with pytest.raises(DuoRetired):
+        build_short(cfg, "x")

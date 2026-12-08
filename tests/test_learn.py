@@ -110,3 +110,11 @@ def test_weekly_report(fake_notion):
 def test_send_weekly_is_the_push(fake_notion, no_push):
     report.send_weekly({}, fake_notion([]), None)
     assert len(no_push) == 1 and no_push[0][0][0].startswith("Weekly:")
+
+
+def test_weekly_report_shows_format_trial_progress(fake_notion):
+    rows = [pub(i, 10 * i, days=i + 1) for i in range(1, 4)]
+    _, body = report.build({"default_format": "film"}, fake_notion(rows), None, now=NOW)
+    assert "Format trial: 3/25 film videos published (judge it at 25)" in body
+    _, body = report.build({"default_format": "film", "report": {"trial_videos": 3}}, fake_notion(rows), None, now=NOW)
+    assert "Format film: 3 published, last 3: median 72 h views 20" in body

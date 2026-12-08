@@ -3,7 +3,7 @@ import {useCurrentFrame} from 'remotion';
 import {C, LOOK} from '../theme';
 import {Pt} from './lib';
 
-export type Pose = 'stand' | 'sit' | 'type' | 'run' | 'walk' | 'slump' | 'cheer';
+export type Pose = 'stand' | 'sit' | 'type' | 'run' | 'walk' | 'slump' | 'cheer' | 'offer';
 
 export type HeroProps = {
   x: number; // ground point under the hips
@@ -30,6 +30,8 @@ export type HeroProps = {
   variant?: 'hero' | 'shadow';
   eyeGlow?: number; // shadow eye intensity
   seed?: number;
+  phone?: number; // 0..1: raises the front hand to the ear with a phone (ease it in the scene)
+  sleep?: boolean; // eyes closed, slow breathing (lying down: rotate the figure in the scene)
 };
 
 // ---- body proportions (stick figure) ----
@@ -153,6 +155,14 @@ const rig = (pose: Pose, t: number, breath: number, runPhase: number, typeSpeed:
     const hand = (p: number): Pt => [-Math.sin(p) * 26 + 4, 108];
     handRel = [hand(runPhase), hand(runPhase + Math.PI)];
     elbowBend = [1, 1];
+  } else if (pose === 'offer') {
+    // holding something out to someone: front arm reaches forward at chest height, slight lean in
+    lean = 4;
+    handRel = [
+      [-40, 104 + breath * 2],
+      [104, 46 + breath],
+    ];
+    elbowBend = [1, 1];
   } else if (pose === 'cheer') {
     const w = Math.sin(t * 0.12) * 3;
     handRel = [
@@ -210,13 +220,15 @@ export const Hero: React.FC<HeroProps> = ({
   variant = 'hero',
   eyeGlow = 1,
   seed = 0,
+  phone = 0,
+  sleep = false,
 }) => {
   const t = useCurrentFrame() + seed * 37;
   const gradId = useId().replace(/:/g, '');
   const shadow = variant === 'shadow';
   const LIMB = LOOK.heroLimb; // limb thickness (set by the current look)
   const line = LOOK.heroLine && !shadow; // line-art figure
-  const breath = Math.sin(t / 16);
+  const breath = Math.sin(t / (sleep ? 34 : 16));
 
   // ---- skeleton: computed for each pose, then blended so poses never snap ----
   const A = rig(pose, t, breath, runPhase, typeSpeed);
@@ -229,10 +241,20 @@ export const Hero: React.FC<HeroProps> = ({
   const headC = lp(A.headC, B.headC);
   const tilt = headTilt + A.tilt + (B.tilt - A.tilt) * m;
   const legs = [0, 1].map((i) => [lp(A.legs[i][0], B.legs[i][0]), lp(A.legs[i][1], B.legs[i][1])] as [Pt, Pt]);
-  const arms = [0, 1].map((i) => [lp(A.arms[i][0], B.arms[i][0]), lp(A.arms[i][1], B.arms[i][1])] as [Pt, Pt]);
+  let arms = [0, 1].map((i) => [lp(A.arms[i][0], B.arms[i][0]), lp(A.arms[i][1], B.arms[i][1])] as [Pt, Pt]);
+  // phone call: the front hand travels to the cheek, the elbow points forward and down
+  const ph = Math.max(0, Math.min(1, phone));
+  // the ear is on the back of the head (the face looks toward +x). The hand goes just outside the head's
+  // outline there with the elbow down and back, so the arm and phone read in silhouette (an elbow in front
+  // of the face would land inside the big head and the whole arm would vanish)
+  const ear: Pt = add(headC, [-HEAD_R - 2, 6]);
+  if (ph > 0) {
+    const h = arms[1][1];
+    arms = [arms[0], ik(shoulder, [h[0] + (ear[0] - h[0]) * ph, h[1] + (ear[1] - h[1]) * ph], UPPER_ARM, FOREARM, -1)];
+  }
 
   // ---- face ----
-  const blink = t % 113 < 4 ? 0.12 : 1;
+  const blink = sleep ? 0 : t % 113 < 4 ? 0.12 : 1;
   const eyeF: Pt = add(headC, [26, -6]);
   const eyeB: Pt = add(headC, [-4, -6]);
   const browBase = -22 - browLift;
@@ -319,8 +341,17 @@ export const Hero: React.FC<HeroProps> = ({
           </g>
         ) : (
           <g>
-            <ellipse cx={eyeF[0]} cy={eyeF[1]} rx={6.5} ry={6.5 * blink} fill={C.heroFace} />
-            <ellipse cx={eyeB[0]} cy={eyeB[1]} rx={6} ry={6 * blink} fill={C.heroFace} />
+            {sleep ? (
+              <g stroke={C.heroFace} strokeWidth={4} fill="none" strokeLinecap="round">
+                <path d={`M${eyeF[0] - 8},${eyeF[1]} Q${eyeF[0]},${eyeF[1] + 6} ${eyeF[0] + 8},${eyeF[1]}`} />
+                <path d={`M${eyeB[0] - 7},${eyeB[1]} Q${eyeB[0]},${eyeB[1] + 5} ${eyeB[0] + 7},${eyeB[1]}`} />
+              </g>
+            ) : (
+              <>
+                <ellipse cx={eyeF[0]} cy={eyeF[1]} rx={6.5} ry={6.5 * blink} fill={C.heroFace} />
+                <ellipse cx={eyeB[0]} cy={eyeB[1]} rx={6} ry={6 * blink} fill={C.heroFace} />
+              </>
+            )}
             <path d={browLine(eyeF, true)} stroke={C.heroFace} strokeWidth={5.5} strokeLinecap="round" />
             <path d={browLine(eyeB, false)} stroke={C.heroFace} strokeWidth={5.5} strokeLinecap="round" />
             {mouthOpen > 0.05 ? (
@@ -349,6 +380,13 @@ export const Hero: React.FC<HeroProps> = ({
             <path d={`M${headC[0] - 60},${headC[1] - 34} Q${headC[0] - 10},${headC[1] - 96} ${headC[0] + 48},${headC[1] - 50} L${headC[0] + 40},${headC[1] - 28} Z`} fill="#2E2E33" />
             <path d={`M${headC[0] + 26},${headC[1] - 30} L${headC[0] + 82},${headC[1] - 22}`} stroke="#1A1A1D" strokeWidth={9} strokeLinecap="round" />
             <circle cx={headC[0] + 4} cy={headC[1] - 50} r={6} fill="#8A8A90" />
+          </g>
+        ) : null}
+        {ph > 0.02 && !shadow ? (
+          // the phone sits on the cheek, in front of the head (the hand itself is behind it)
+          <g opacity={Math.min(1, ph * 1.6)} transform={`rotate(-12 ${ear[0]} ${ear[1]})`}>
+            <rect x={ear[0] - 11} y={ear[1] - 30} width={22} height={46} rx={5} fill="#1C1C20" stroke={border} strokeWidth={2} />
+            <rect x={ear[0] - 7} y={ear[1] - 25} width={14} height={34} rx={3} fill="#2E2E34" />
           </g>
         ) : null}
         {headphones ? (

@@ -77,6 +77,16 @@ def build(cfg: dict, nc, yt=None, now: datetime | None = None) -> tuple[str, str
     lines.append(f"Pipeline: {len(made)} new rows, {healed} healed, {fixing} still being fixed, {ideas} ideas queued")
 
     fmt = cfg.get("default_format") or "short"
+    trial = int((cfg.get("report") or {}).get("trial_videos", 25))
+    mine = [r for r in pub if (r.get("Format") or "short") == fmt and r.get("Source") != "film-cut"]
+    if len(mine) < trial:   # don't judge a format on noise: about 25 videos before deciding
+        lines.append(f"Format trial: {len(mine)}/{trial} {fmt} videos published (judge it at {trial})")
+    else:
+        from .analytics import cp_views, median
+        m72 = median(cp_views(r, "72h") for r in mine[-trial:])
+        ret = median(r.get("Avg View %") for r in mine[-trial:])
+        lines.append(f"Format {fmt}: {len(mine)} published, last {trial}: median 72 h views {_n(m72)}"
+                     + (f", avg viewed {ret:.0f}%" if ret is not None else ""))
     leads = []
     for ln in learn.summary(cfg, rows, fmt)[:3]:
         lever, _, rest = ln.partition(": ")
