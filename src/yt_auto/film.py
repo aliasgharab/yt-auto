@@ -390,8 +390,25 @@ def stage_render(cfg: dict, comp: str, job: Path) -> Path:
 
 
 def stage_thumbnail(cfg: dict, film: dict, sc: dict, job: Path) -> list[Path]:
-    """Three thumbnails for YouTube's Test & Compare: thumbnail.jpg (A, circled word, set on upload),
-    thumbnail_b.jpg (big face) and thumbnail_c.jpg (case-file stamp) from the writer's alternative angles."""
+    """Three thumbnails for the A/B/C test (thumbnail.jpg is set on upload). First choice: topic thumbnails
+    made from the film's own frames (thumbs.py: object / face / stakes, designed and reviewed by Claude).
+    If that fails, or `film.topic_thumbnails: false`: the templates below."""
+    if fcfg(cfg).get("topic_thumbnails", True) and film.get("composition") and (Path(job) / "video.mp4").exists():
+        import time
+        from .thumbs import make
+        try:
+            t0 = time.monotonic()
+            files = make(cfg, sc, job, film["composition"], "film")
+            print(f"  topic thumbnails: {', '.join(f.name for f in files)} ({time.monotonic() - t0:.0f} s)", flush=True)
+            return files
+        except Exception as e:  # noqa: BLE001 - never lose a film over its thumbnail
+            print(f"  topic thumbnails failed, using the templates: {e}", flush=True)
+    return template_thumbnails(cfg, film, sc, job)
+
+
+def template_thumbnails(cfg: dict, film: dict, sc: dict, job: Path) -> list[Path]:
+    """Template thumbnails: thumbnail.jpg (A, circled word), thumbnail_b.jpg (big face) and
+    thumbnail_c.jpg (case-file stamp) from the writer's alternative angles."""
     from PIL import Image
     root = film_root(cfg)
     job = Path(job).resolve()   # remotion runs in film/, so paths must be absolute

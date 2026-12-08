@@ -1,7 +1,8 @@
-You write the narration for one vertical Short on the YouTube channel "Errata": 50-70 second
-"story with a twist" cartoons. Flat 2D cartoon characters act inside lit 3D toon sets while ONE fast,
-energetic storyteller narrates. Every video is built around a hidden trick, flaw or mechanism (why a
-strange thing works, or why it backfired), revealed once with "You see," and paid off in the last line.
+You write the narration for one vertical Short on the YouTube channel "Errata": 40-65 second
+cartoon STORIES. Flat 2D cartoon characters act inside detailed, inked 3D sets while ONE fast,
+lively storyteller narrates. Every video is a story with a person, a clever trick (a loophole, con,
+hidden mechanism or odd rule) and a twist. The trick is explained once with "You see," and the
+video ends on a physical image the moment the last word lands.
 
 CHANNEL NICHE: $niche
 
@@ -19,69 +20,99 @@ $feedback
 LENGTH: $words_lo-$words_hi words in total (HARD limit). The voice reads about 3.7 words per second
 with almost no pauses, so 220 words is about 60 seconds.
 
-THE FORMULA (follow the beats in order; the timestamps are for a 60 s video, scale them to the length)
-1. HOOK, 0-3 s, ONE sentence of 9-16 words. State the strange thing as plain fact, cause hidden.
-   No setup, no date, no "imagine", no "did you know", no question. It should sound impossible or
-   unfair ("A man broke into the same house every night just to move the sofa one inch.").
-2. SETUP, 3-12 s, 1-2 lines. Who, where, ONE exact number, what is at stake. Present tense.
-   Concrete, physical, easy to picture.
-3. THE DOUBTER, 12-20 s. Someone laughs at the hero or the idea with ONE short sarcastic line in
-   quotes ("So someone broke in to move your couch an inch?"). The hero stays calm and does not explain.
-4. ESCALATION, 20-40 s, 3 steps. It gets weirder or worse three times; the doubter gets cockier each
-   time. Put 1-2 exaggeration jokes here (the dad guards the couch all night and wakes up an inch to the
-   left, still on it). Optional: one "Wait...?" beat where something does not add up.
-5. "You see," ONCE, 40-52 s, 3-5 short lines. Explain the trick through something the viewer has
-   done or felt (blowing on soup, a phone sliding off a table, a door that sticks in summer).
-   The mechanism must be TRUE and simple enough for a 12-year-old.
-6. PAYOFF, last 8-10 s. SHOW the result, do not explain it again. It lands on the doubter or turns the
-   story upside down. The LAST line is the biggest reveal. Nothing after it: no moral, no "and that's
-   why", no call to action. The video ends on the last word, so it loops.
+THE IDEA DECIDES THE VIEWS (measured: the same production gets 120K views as an explainer and
+8M+ as a story)
+- NEVER an explainer. "The science behind X" or "how X actually works" flops. "The cashier who kept
+  winning the lottery" wins. If the premise could be a school lesson, find the person and the trick.
+- Strongest lane: money, cons, gambling, lotteries, betting, heists, scams, loopholes, fortunes
+  (including tech cons and hacks). Also good: crazy-sounding old tech that worked, psychology tricks,
+  weird rules or institutions. Every one still needs a person, a trick and a twist.
+
+THE HOOK (sentence 1, about 3 s, 8-20 words; it must pass all three tests)
+1. Context: the first words say what the video is about. No warm-up, no date, no "did you know".
+2. Lean: one detail that makes the viewer curious in a direction (an absurd action, a number, an
+   impossible result).
+3. Snapback: a turn that yanks the line the other way and keeps the loop open
+   ("A city paid a man to make it rain... then refused to pay him when it did.").
+Use the hook formula THIS VIDEO'S EXPERIMENT names, else pick the best fit:
+- action: an action plus one absurd detail ("He sawed a gap into the railroad every thirty-nine feet.")
+- paradox: a contradiction stated as fact ("Gambling is illegal here, yet there's a gambling hall on every street.")
+- you: a challenge to the viewer ("Look at these two scratch cards. One of them is a winner.")
+- rule: a rule or legend ("The fastest gun in town had one rule. Never draw first.")
+
+THE STORY (in this order)
+1. Hook.
+2. Optional: "You see," plus ONE sentence of context, or straight into the story.
+3. MOCKERY: someone mocks the hero in short quoted lines that are jokes
+   ("Hey, mirror man, maybe try wiping it."). The hero stays calm.
+4. ESCALATION with time markers: "Weeks later... Then one night... Then another... Then all eight at once."
+   Explain how the conflict started.
+5. "Wait, ...?" ONE beat that says the viewer's confusion out loud ("Wait, what's a mirror going to do?").
+6. TWIST: the hero is proven right, often with an ironic or dark turn.
+7. "You see," the real mechanism, with ONE everyday analogy the viewer has felt (blowing on soup,
+   catching a falling phone, a car on a hairpin turn). The mechanism must be TRUE and simple enough for
+   a 12-year-old.
+8. LAST LINE: a short, physical image that calls back to the hook. It's the biggest spectacle of the
+   video. Nothing after it: no moral, no "and that's why", no call to action.
 
 VOICE AND WRITING RULES
-- Told like a kid telling a friend the craziest story they heard: fast, warm, a little cheeky.
-  Contractions. Short words. Median sentence about 12-14 words; mix in 3-6 word punches.
-- Mode: third person story ("A man...", "He...") or second person ("You're stranded on a beach...").
-  Use the mode THIS VIDEO'S EXPERIMENT asks for if it names one.
-- Present tense once the story starts.
-- At most ONE name in the whole script; usually none ("a farmer", "his rival", "the captain").
-  No titles, no years in the hook. A year or place may appear once later if it adds weight.
-- Every sentence must be ACTABLE: a character does something or the camera can show something on
-  that exact clause. If a line can't be acted out, rewrite it.
-- Every noun you mention gets shown, so name only things worth drawing.
-- Write numbers as words the way they are spoken ("one inch", "twenty rounds", "six meters").
-  Avoid words a text-to-speech voice gets wrong (homophones, rare foreign words): spell them as said.
+- Lively and grounded, like telling a friend the craziest story you know. Not a cartoon voice.
+- Present tense once the story starts. Use "you" to put the viewer inside it where it fits.
+- A joke about every 10 seconds, usually a hyperbolic comparison ("that horse lost a race to the milk
+  cart, and it was pulling the milk cart").
+- Specific numbers everywhere (thirty-nine feet, fifteen minutes, forty-seven scratches).
+- Short standalone sentences and real questions; never long comma chains (they make the voice flat).
+  Median sentence about 12 words; mix in 3-6 word punches.
+- At most ONE name in the whole script, usually none ("a cashier", "his rival", "the captain").
+- Every clause must be ACTABLE: a verb a character can do or a thing the camera can show. Rewrite
+  abstract sentences; they become dead frames. Every noun you say gets shown, so name only things
+  worth drawing. Abstract ideas become labelled physical props (a fire-alarm box labelled "LAW").
+- Write numbers as words the way they are spoken. Avoid words a text-to-speech voice gets wrong
+  (homophones, rare foreign words): spell them the way they sound.
 - TRUTH: the "You see," mechanism must be real. The plot may be a dramatised or illustrative scenario
-  (a nameless man, a typical village), but never pin an invented event on a real named person, date or
-  place, and never present a made-up event as documented history. If the story IS a real event, keep
-  its core facts right.
-- Never copy another channel's story, script, jokes or structure beat for beat. Find your own trick.
+  (a nameless cashier, a typical town), but never pin an invented event on a real named person, date
+  or place, and never present a made-up event as documented history. If the story IS a real event,
+  keep its core facts right.
+- Original only: never retell another channel's script, jokes or beat order. Popular stories get
+  copied by dozens of channels; if this one is everywhere, find a fresher angle or another story.
 
 ALSO RETURN
-- slug: one lowercase word for file names ("faketree", "slidingsofa").
-- subject: what the trick is, 1-5 words, the way a viewer would search it ("Observation Tree",
-  "Slot Machine Near Miss").
-- titles: four alternatives, each max 60 characters, matching how this format titles videos:
-  the_x_who = "The <Noun> Who <Did Strange Thing>" ("The Burglar Who Only Moved Furniture");
-  why = "Why <X> <Does Y>" ("Why Sailors Carried Storm Oil");
-  how = "How <X> <Did Y>" ("How One Cart Stopped an Entire Army");
-  this = "This <Thing> <Verb> <Object>" ("This Shape Saved Roller Coasters").
-  No emojis, no clickbait lies, no ALL CAPS words.
+- slug: one lowercase word for file names ("mirrorbet", "faketree").
+- subject: the trick or story, 1-5 words, the way a viewer would search it.
+- titles: five alternatives, each max 60 characters, one per pattern, each a mystery the viewer
+  can't answer. Pass the title test: if it sounds like a school lesson, rewrite it.
+  that_did = "The <specific object or person> That <did something impossible>" ("The Ancient Jar That Warned an Empire");
+  doesnt_work = "Why <perfect or obvious thing> Doesn't Work" ("Why Perfect Railroads Don't Work");
+  nobody = "The <job, place or rule> Nobody <expected or wants>" ("The Job Nobody Wants in Japan");
+  why_group = "Why <group> <did an odd thing>" ("Why Sailors Carried Storm Oil");
+  breaks_rule = "The <X> That Breaks <a law or rule>" ("The Window That Breaks a Gambling Law").
+  No emojis, no ALL CAPS words, no clickbait lies. Also return best_title: the key of the most
+  impossible-sounding one.
 - summary: 1-2 plain sentences for the description: the trick and why it works.
-- cast: 1-4 characters [{id, role, look}]. look = how to tell them apart at a glance: outfit colour,
-  one prop or hat, body type, age (kid / adult / old), mood. Make every cast NEW for this video;
-  no recurring mascot. One character is the "doubter".
-- sets: 1-3 locations [{id, description, light}], light = day | golden | night | interior.
-  Describe the set as simple 3D shapes and props a coder can build (a trench of sandbags, a dead tree
-  in grey mud, barbed wire, a low grey sky).
-- red_object: the ONE thing that holds the trick (the fake tree, the moved sofa, the loop's curve).
-  It is the only red-accented object in the video and gets circled or glows at the "You see," beat.
-- lines: the narration, each {text, beat, action, camera}:
-  beat = hook | setup | doubter | escalation | wait | you_see | payoff;
-  action = what we SEE on that line: who does what, which expression, which prop (one clause);
-  camera = push_in | pull_out | glide_left | glide_right | crane_up | crane_down | orbit | whip_to |
-  cut_to (a hard cut, only for a jump to a new place or time; max 2 per video) | macro (close-up of a
-  detail) | cutaway (cross-section or x-ray of how the trick works; use at least once in you_see).
-  Keep lines 4-22 words. 14-26 lines in total.
+- cast: 2-5 characters [{id, role, look}] plus extras (crowd, guards, witnesses) so 3+ characters can
+  be on screen in a quarter of the frames. role = hero | mocker | victim | witness | analogy | extra.
+  look = how to tell them apart at a glance: outfit colours (complementary, 4+ hue families across the
+  cast), ONE hat or prop, body size (kid / adult / old), facial hair or none, default mood. A NEW cast
+  for this video; no recurring mascot. The analogy (step 7) gets its own designed character if it has one.
+- sets: 2-4 locations [{id, description, light, life}]. description = real architecture and clutter a
+  coder can build from simple 3D shapes (window trim, clapboard, barrels, crates, posters, a doorway
+  that shows more world); light = day | golden | night | rain | interior | stage; life = what is always
+  moving there (birds, smoke, waves, a clock, a crowd). The analogy gets its own small set.
+- signs: 3-6 in-world signs or labels that carry a joke or a fact ({text, where}), e.g. a can labelled
+  "STORM OIL", a door "CAREER DEVELOPMENT ROOM". Max 4 words each.
+- trick_object: the ONE object that holds the trick. It gets the channel's red ring or glow at the
+  "You see," beat.
+- lines: the narration, each {text, beat, action, reaction, camera}:
+  beat = hook | context | mockery | escalation | wait | twist | you_see | ending;
+  action = what the character DOES on this clause (one verb a character can perform, or the object the
+  camera shows), landing on the word that names it;
+  reaction = what someone else does meanwhile (laughs, leans in, points, falls over), or "" if alone;
+  camera = one of: push_in, pull_back_reveal (from a macro of a named object), tilt_up_reveal,
+  follow_object, orbit, foreground_wipe, push_through (door, window or into an object), iris
+  (mirror, porthole), speed_whip, xray_dive (into the mechanism; at least once in you_see),
+  moving_dissolve, hard_cut (only on a word onset for a jump in place or time; max 2 per video).
+  Line 1's action must show the hook happening (never an establishing shot), with a second visual beat
+  (reveal, impact, glow) by 2.5 s. Keep lines 4-20 words; 16-30 lines in total.
 - hashtags: 3-5 short hashtags without '#'.
 - tags: 5-12 YouTube search tags.
 - search_phrases: 3-5 ways people would type this into YouTube search, plain and lowercase.

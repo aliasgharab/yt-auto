@@ -1,126 +1,138 @@
-# Toon Bible: vertical "story with a twist" Shorts
+# Toon Bible: vertical cartoon story Shorts
 
-The rules for the `toon` format: 50-70 s vertical Shorts where flat 2D cartoon characters act inside lit
-3D toon sets while one fast storyteller narrates a true trick with a twist. **For toon Shorts this file
-overrides `CLAUDE.md`** wherever the two differ. These carry over from `CLAUDE.md` unchanged: SOUND
-(every sound made in code by `scripts/make_sounds.py`), "no downloads / stock / AI images or audio /
-other channels' characters", and the Remotion rules (`interpolate`, `spring`, `Easing`, never CSS
-animation).
+The rules for the `toon` format: 40-65 s vertical Shorts where flat 2D cartoon characters act inside
+detailed, inked 3D sets while one fast storyteller narrates a story with a trick and a twist.
+**For toon Shorts this file overrides `CLAUDE.md`** wherever the two differ. These carry over from
+`CLAUDE.md` unchanged: SOUND (code-made audio by `scripts/make_sounds.py`), TEXT's safe-area and
+`<FitText>` rules (9:16 margins), "no downloads / stock / AI images or audio / other channels'
+characters", and the Remotion rules (`interpolate`, `spring`, `Easing`, never CSS animation).
 
-The format (2D cards in 3D sets, a fast narrator, a "You see," reveal) is a genre anyone can use. The
-**cast, sets, scripts and sound are our own.** Never trace, copy or closely imitate another channel's
-characters, frames or stories.
+Numbers marked (m) are measured medians from a frame-by-frame study of 19 videos of the reference
+format (~33,000 frames; MIT-licensed study kit by @caesarscales, notes in `docs/toon-format.md`).
+We match the craft bar; the cast, sets, stories and sound are always our own.
 
 ## FORMAT
-- 1080x1920, 30 fps, no letterbox. 50-70 s. Frame 0 is already the hook: no intro, no title card, no
-  logo. The video ends 8-14 frames after the last word, so it loops.
-- Stack: Remotion + `@remotion/three` (`<ThreeCanvas>`), plain three.js geometry and materials. Shared
-  kit in `src/toon/`. Each Short is a folder `src/toons/<slug>/`.
-- Render: `--gl=swangle` on CI (no GPU), `--gl=angle` on a desktop.
+- 1080x1920, 30 fps, no letterbox. 40-65 s (m 60.5 s). Frame 0 is already the hook happening:
+  no intro, no title card, no logo. The video ends 0.3 s after the last word (m 0.27 s).
+- Stack: Remotion + `@remotion/three` (`<ThreeCanvas>`) with three.js. Shared kit in `src/toon/`.
+  Each Short is a folder `src/toons/<slug>/`.
+- Render: on a GPU (Kaggle T4, `--gl=angle-egl` or `vulkan`) when available, else `--gl=swangle` on CPU.
 
-## THE LOOK
-**Two layers, never mixed:** characters are flat 2D cards; everything else is real 3D geometry.
+## CHARACTERS: 2D cards, our own "Errata toons"
+- Drawn with Canvas2D on a 600x1000 card (soles at y = 975, card height 2.25 m) and shown as a
+  camera-facing plane in the 3D world, depth-sorted, with a soft contact shadow.
+- **Faces stay PURE WHITE in every scene** (m): cards are rendered UNLIT, white base plus a fixed soft
+  shade on one side. Scene lights, tints, fog and the colour grade never touch characters.
+- **Head**: one big white disc, slightly wider than tall, no nose. **Outline**: thick dark brush
+  stroke `#1B1822`, about 6% of head width, heavier at the bottom. Thin lines vanish at 9:16.
+- **Body**: the channel's stick skeleton (`Hero.tsx` proportions, two-bone IK, real elbows and knees)
+  with a thick torso stroke in the outfit colour (the "shirt") and chunky ink limbs, small round hands,
+  oval shoes. Clothes are painted on (collar, pockets, buttons, belt).
+- **Face** (emotion lives in the brows): eyes = tall ovals (default), thick dashes (bored, sleepy,
+  blink), white rings with a dot pupil (shock), flat-lidded halves (angry, smug), `><` (laugh).
+  Brows thick, arched, high on the forehead and ALWAYS visible (hats sit on the crown, brows show under
+  the brim). Mouth = wide dark D-grin with a tooth row, or a heavy frown. Moustaches sit under where a
+  nose would be, beards start below the mouth.
+- Faces: neutral, grin, beam, smile, smug, smirk, sly, bored, sleepy, stern, angry, shock, nervous,
+  think, laugh, wink. Arm poses: hang, hip, wave, up, point, hold, holdUp, chin, mouth, cross, thumb.
+  Blend two poses with `pose` + `pose2` + `mix`; never quantise a blend coarser than 0.02.
+- A NEW cast every Short, told apart by outfit colours, ONE hat or prop, body size and facial hair.
+- Slight face glow in post: screen blend at 0.4 opacity (0.16 is invisible).
 
-### Sets (3D)
-- Simple primitives (boxes, cylinders, lathe shapes, extruded paths) with `MeshToonMaterial` and a
-  3-step gradient map. Hand-painted detail (wood grain, wallpaper, bark) is drawn on Canvas2D textures,
-  never loaded from files.
-- **Ink outline on everything** via the inverted-hull method (back-face mesh, scaled out, ink colour),
-  thicker near the camera and thinner far away (about 5 px near, 3 px far at 1080 wide). No outline on
-  floor/wall joins or the horizon.
-- Lighting presets in `src/toon/lights.ts`. Use one per set:
-  - `day`: warm white key from high side (az 75°, el 48°), cool blue-violet shade, blue sky gradient.
-  - `golden`: low warm sun from behind (az ~6°, el ~7°), key toward `#FFB36B`, violet-blue shade,
-    peach fog past 50 m.
-  - `night`: cool moonlight key, deep blue sky, warm practical lights (lamps, windows, lanterns) with
-    soft glows.
-  - `interior`: warm ceiling/lamp key, a window as fill, saturated wallpaper and floor colours.
-- **Shadows are never black**: shade is violet-blue. Warm light against cool shade in every shot.
-  Green is never the main colour of a frame.
-- Contact shadows are soft dark-violet ellipse decals under feet and props (no real-time shadow maps).
-- The world is always alive: drifting clouds, smoke, dust, birds, a flag, flickering lamp, water.
-  At least one moving background element in every shot.
-- Foreground props (a sandbag, a lamp, a railing) pass in front of the lens in about a third of shots.
+## WORLD: everything except characters is real 3D
+- **Only characters are 2D.** Coins, paper, smoke, dust, sparkles, sweat drops, "!" marks, signs,
+  lamps, bugs, confetti: all real 3D geometry with the ink outline. Never flat 2D stickers.
+- **The sets are the main attraction.** Real architecture, not boxes: window trim and mullions,
+  clapboard, brick, panelled doors, porches, overhangs (6-10 parts per building). Painted Canvas2D
+  textures (wood, wallpaper, brick, velvet). Ground is never a flat colour: ruts, tufts, pebbles,
+  puddles plus 3D clutter. Clutter in every corner (barrels, crates, sacks, posters on posters,
+  bunting, lanterns). Something alive in every set (birds, chickens, a dog, flies, a crowd). Every
+  interior has a window or doorway showing more world; every exterior has 4+ depth layers.
+- **Ink outline on the world too**: inverted hull, about 5 px near and 3 px far at 1080 wide.
+- **Light presets** (`src/toon/lights.ts`): day, golden (warm low sun, violet shade), night (saturated
+  readable blue, never dark grey), rain, interior (warm practicals), stage. Light changes with the story.
+- Bright overall (m brightness 0.64), **4+ distinct hue families in every frame** (m 3.8):
+  complementary costume and prop accents, never a one-colour grade or heavy orange tint.
+- Haze fades distance; depth of field softens backgrounds on dialogue (never a dark void).
+- **3-6 in-world signs or labels** per Short carrying a joke or a fact (from the script's `signs`),
+  in period-appropriate lettering, auto-fit to their board.
+- **The trick object** gets the channel accent `#FF2A2A`: a hand-drawn red ring or glow at the
+  "You see," beat. Avoid that exact red anywhere else.
+- **The analogy** ("it's like...") is shown literally as its own designed character and small set.
+- White flashes: 0-1 per Short, only for a literal light (explosion, lightning, camera flash).
 
-### Characters (2D cards)
-Our own cast design, "Errata toons": the channel's stick-figure skeleton (`Hero.tsx` proportions and
-two-bone IK) drawn in colour.
-- Drawn with Canvas2D on a 600x1000 card (soles at y = 975) and shown as a camera-facing plane in the
-  3D scene. Cards sit on the floor, are depth-sorted with the set, and get a contact shadow.
-- **Head**: one big disc, slightly wider than tall, cream `#F6F1E7`, about 1/3 of standing height.
-  It stays cream in every light: card material is unlit or lightly tinted (key light can warm it at
-  most 8%). Never orange, blue or dark faces.
-- **Face**: two dot eyes (vertical ovals), one line per eyebrow, one line for the mouth. **Emotion
-  lives in the eyebrows** (angle, height, curve); the mouth supports it. 14 expressions in
-  `src/toon/faces.ts` (neutral, smug, shocked, worried, angry, laughing, scheming, sleepy, proud,
-  confused, terrified, deadpan, relieved, wince).
-- **Body**: a thick torso stroke in the character's outfit colour (the "shirt"), ink noodle limbs with
-  real elbows and knees (IK), round ink-dot hands. Back limbs slightly darker.
-- **Ink**: `#1B1822`, about 7 px on the card, slightly heavier on the shadow side.
-- **Each character is told apart by**: outfit colour, ONE hat or prop (helmet, cap, headlamp, beanie,
-  glasses), body size (kid / adult / old), hair tuft or none. Every Short gets a new cast; no recurring
-  mascot.
-- Poses in `src/toon/poses.ts` (stand, walk, run, point, shrug, sit, crouch, hold, carry, sneak,
-  fall, cower, laugh, arms-crossed). Blend with `pose` + `pose2` + `mix`, never snap.
-- Alive at all times: blink every 0.5-2.3 s (4 frames), breathe, small weight shifts. Walks have a
-  3-7% bob, planted feet and a 1-7° lean.
+## MOTION: something happens every frame
+Targets (m): any motion on 96.6% of frames, local motion 94.6%, dead frames 3.4%, longest still moment
+under 0.5 s, a third of the pixels moving on an average frame, a new action starting about every
+0.8 s (1.2 per second). Motion is NOT pulsed on syllables: no beat nods or hops.
+Every shot stacks **at least 4 of these 7 layers, always A or D, plus F and G**:
+- **A. Story action**: the character does exactly what the narrator says, ON that word (0-3 frames before).
+- **B. Face**: expression changes every 0.3-0.8 s by meaning; eyes dart; blinks; mouth flaps on quotes.
+- **C. Body**: sway, weight shifts, fidgets, held props move, hats wobble.
+- **D. Reactors**: others laugh, lean in, walk in, point, fall over.
+- **E. Props/FX**: sparks, glints, pours, smoke puffs, steam, glow-ups, paper flutter, impacts.
+- **F. Living environment** (always on): water, weather, flames, clocks, birds and bugs, crowds.
+- **G. Parallax**: foreground objects pass close to the lens while the camera glides.
+Every noun and verb in the narration gets a visual. 3+ characters on screen in at least 25% of frames.
 
-### The red object
-One object per Short holds the trick (`red_object` in the script). It is the only thing with the
-channel accent `#FF2A2A`: a red detail, glow or hand-drawn red ring, revealed at the "You see," beat
-and visible in the payoff. Nothing else on screen is that red.
+## CAMERA: one continuous flight
+- The camera moves on ~83% of frames (m) and never parks. Two speeds: a **fast eased move (0.3-0.6 s)**
+  into each new composition, then a **slow drift with ±1-3° roll** under the line (roll changing on
+  35-45% of frames), plus 1-2 px handheld noise and a real shake on impacts.
+- **New composition every 2.2 s or less** (m 2.1 s), made by camera moves, not cuts.
+  **Hard cuts: 0-2 per Short, only on a word onset.**
+- Transition toolkit (rotate them): moving dissolve (6-10 frames, both shots moving the same way; the
+  most common), pull-back reveal from a macro of a named object, tilt-up reveal (object → face), follow
+  the object, orbit (90-180°), foreground wipe, push through a door or window or INTO an object,
+  look-through iris (mirror, porthole), speed whip with motion blur, x-ray/cutaway dive.
+- Alternate scale: macro → wide → face. Never two medium shots in a row. Head size is usually small
+  (m 7% of frame width); close-ups (20-45%) are for reactions and punchlines; a face never fills more
+  than 60% of the width.
+- **No body-part-only frames** (feet, legs, torso without a face), no hat-only or cropped-face frames, no
+  over-zoom, no slow straight-line moves, never an empty set. About 40% of frames may show no face, but
+  only as a macro of a named object doing something, inside a move that returns to a character.
+- 9:16 framing: visible half-width = d · tan(hfov/2), hfov = 2·atan(tan(vfov/2) · 0.5625): only
+  ±0.4-0.9 m at 2-4 m. Keep two-shots within ±0.5-0.7 m of the look point. Aim at the face
+  (standing ≈ 1.55-1.6 m, seated ≈ 1.35-1.4 m).
+- **Every camera key stays inside the set** (clamp to walls and ceiling; never fly through a wall).
+- Shorts UI: faces and key action stay inside the 9:16 safe area (72 px sides, 180 px top, 360 px bottom).
 
-## CAMERA: always moving, almost never cutting
-- Measured on the reference format: something moves in ~97% of frames, the camera moves in ~85%, the
-  framing changes about every 2 s, something new appears about every 1 s, and most videos have 0-2
-  hard cuts.
-- Default: a low camera (character eye height) with a wide lens (vertical FOV 55-65°).
-- **Every hold creeps**: a slow dolly or drift so the subject grows 0.15-0.35% per frame (0.6% on punch
-  words). Never 4+ frames of a static camera.
-- **Moves between framings are glides**: smootherstep over 18-40 frames, at most 25 px/frame of
-  apparent motion. Types: push_in, pull_out, glide_left/right, crane_up/down, orbit, whip_to (fast
-  8-10 frame ease-out with motion blur smear), macro, cutaway.
-- **Hard cuts** (`cut_to`) only for a jump in place or time. Max 2 per Short.
-- Punch words get a 6-8 frame push plus a 4-5° roll. Impacts get a 7-frame decaying shake.
-- **Cutaway**: at least once in the "You see," beat, a cross-section or x-ray view of how the trick
-  works (the hollow steel tree, the curve of the loop), with the red object glowing.
-- Shorts UI: keep faces and key action out of the bottom 22% and the right 14% (YouTube buttons and
-  title). Faces live in the 25-62% height band.
-
-## TIMING
-- Word-level timings are in `public/voice/<slug>.words.json`. **Every visual reaction lands 0-3 frames
-  BEFORE its word.** The character does exactly what the narrator says, on that word.
-- Expressions change every 0.3-0.8 s on whoever the line is about. Quoted lines (the doubter) get a
-  big close-up and a flapping mouth for the quote's words only.
-- 3+ characters on screen in at least a quarter of the frames (extras count: crowds, soldiers,
-  townspeople).
-- Every noun in the narration is visible when it is said.
+## STRUCTURE ON SCREEN
+- **Hook**: frame 0 shows the hook sentence happening, the camera already moving fast, and a second
+  visual beat (reveal, impact, glow, follow-the-object) by 2.5 s. Never an establishing shot.
+- **Mockery quotes**: the speaker's mouth flaps with a gesture; the hero gets a calm reaction face.
+- **"You see," stays physical**: a tour of the mechanism, the hero demonstrating, a metaphor prop, a
+  flashback in a new set, or the camera diving into what's described (x-ray dive at least once).
+- **Ending**: the biggest spectacle of the Short, then reaction faces or an ironic sign, then cut.
 
 ## CAPTIONS
-- 1-2 words at a time (max 14 characters), hard swaps on word timings, no fades.
-- `Baloo 2` ExtraBold from `@remotion/google-fonts`, about 92 px, white fill, 10 px ink stroke
-  (`paint-order: stroke`), soft drop shadow. Centre at 66% of the height.
-- The red object's noun is captioned in `#FF2A2A`.
-- Captions never cover a face: if a close-up puts a face there, frame it higher.
+- 1-2 words at a time (keep short phrases together: "a million", "him by"), hard swaps on word
+  timings with an 88→100% pop. **Lilita One** (SIL OFL), white fill, black outline, centred at
+  y ≈ 1250-1350 of 1920, inside the safe area via `<FitText>`. Never over a face.
 
 ## SOUND (code-made, see CLAUDE.md SOUND)
-- About 6-8 effects per 10 seconds, all under the voice: whoosh on glides and whips, soft pop on
-  expression flips, thud on impacts, footstep ticks on walks, a rising tick-tick into "You see,",
-  a bright chime or sparkle on the reveal, a low hit on the last word.
-- Music: a light, bouncy pizzicato or march-style loop in a major key, ducked about 14 dB under the
-  voice. It thins out 0.5 s before the last line and ends on one hit with the final word.
-- Mix: voice untouched, SFX about -6 dB, then two-pass `loudnorm` to -14 LUFS, true peak -1.
+- Voice: compressed about 3:1 (5-6 dB loudness range) so every word is equally present; never
+  time-stretched (it smears; write a shorter script instead); trimmed on silence only (below -58 dB,
+  90 ms guards), never clipping a word. About 3.7 words/s, at most ~6 pauses over 0.3 s.
+- Music: one continuous light, playful bed (pizzicato, ukulele-like plucks, light swing), never silent,
+  mood shift at the twist, sitting **~20 dB under the voice** (m 19.8 dB). A new score every Short.
+- SFX: **~8 hits per 10 s** (m 7.7) peaking ~12 dB under the voice: whooshes on fast camera moves,
+  chimes/glock/kalimba notes on reveals, cartoon foley locked to actions (squeaks, bloops, drops,
+  scrapes, thuds, register dings). About 1 in 3 scene changes gets a hit, not every one.
+- Master: -14 LUFS integrated, true peak -2 dBTP.
 
-## PERFORMANCE: it must render on a CPU-only runner
-- `swangle` (SwiftShader) is slow, so keep scenes cheap: pixel ratio 1, at most ~40k triangles and
-  ~120 meshes per shot, no shadow maps, no post-processing passes, textures at most 1024 px.
-- Character canvases redraw only when their pose, expression or blink changes (memoise by state key).
-- Budget: a 70 s Short renders in 25 minutes or less on 4 vCPUs. Time frames 0-59 first and fix
-  slow scenes before anything else.
+## PERFORMANCE
+- GPU render (Kaggle) is the default; CPU `swangle` is the fallback, about 3.5 s/frame for a heavy scene
+  (a 60 s Short ≈ 1.75 h), so keep scenes reasonable either way: pixel ratio 1, shadows only from the
+  key light, textures at most 2048 px, character canvases redrawn only when pose, face or blink changes.
+- Stills for review render on CPU; time frames 0-59 once and fix any scene that is far slower than the rest.
 
-## REVIEW (before calling a Short done)
-- Render stills of every shot at `--scale=0.25` plus every punch word, tile them into a contact sheet
-  and LOOK at it. Check: faces cream (not tinted), red used only on the red object, captions clear of
-  faces, Shorts UI zones clear, no empty or frozen frame, no floating characters (feet on the
-  floor), set reads at a glance, each noun visible on its word.
-- Two review passes minimum. Fix, then re-check.
+## QA GATE (before the full render)
+- Render a low-res proxy of the WHOLE Short (`--scale=0.25`) and run `python3 scripts/qa_motion.py
+  <proxy.mp4>`. It must PASS: anything moving ≥ 95%, local motion ≥ 91%, dead frames ≤ 4.5%, longest dead
+  stretch ≤ 0.7 s, moving area ≥ 30%, composition change ≤ 2.2 s, hard cuts ≤ 2. If it fails, add story
+  actions, reactors, background life and parallax. Never just add camera wiggle.
+- Stills from the middle of EVERY shot plus every punch word, tiled into a contact sheet and LOOKED at:
+  white faces, brows visible, no hat-only, cropped-face or body-part-only frames, no empty set, captions
+  clear of faces, 4+ hue families, signs readable, the trick object's red ring placed right, no camera
+  inside a wall. Two review passes minimum.
