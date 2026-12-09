@@ -1,6 +1,7 @@
 # yt-auto channel config
 channel:
-  name: Errata               # handle @ErrataStories; branding: tools/branding.py (avatar, banner, description, keywords)
+  name: Errata               # branding: tools/branding.py (avatar, banner, description, keywords)
+  handle: ErrataStories      # YouTube handle; cross-post captions point here (social.py)
   niche: >
     True tech stories told as 2-3 minute animated dark documentaries: famous machines, bugs, hacks,
     outages, engineering disasters and the people behind them, each built around the flaw, trick or
@@ -17,6 +18,24 @@ default_format: film
 compilation:
   enabled: true
   films: 4
+
+# Cross-posting (src/yt_auto/social.py, setup in docs/social.md): every vertical video (film-cut Shorts, toon
+# Shorts, up to max_seconds) goes to TikTok + Instagram Reels through Zernio once it's live on YouTube.
+# Off until the ZERNIO_API_KEY secret exists. Zernio: first 2 connected accounts free, then $6/account/month.
+crosspost:
+  enabled: true
+  delay_hours: 1             # post this long after the YouTube video goes public
+  max_age_days: 7            # never posts a backlog: older videos are skipped
+  per_run: 2                 # videos per publish run (every 30 min)
+  retry_hours: 3             # a failed platform is retried this often...
+  max_tries: 8               # ...this many times, then given up (log only)
+  max_seconds: 180
+  hashtags: ["#techhistory", "#errata"]   # after the video's own tags; Instagram allows 5 in total
+  ai_label: true             # AI voice + AI-written script: TikTok/Instagram "made with AI" label
+  platforms:
+    tiktok: {enabled: true}
+    instagram: {enabled: true}
+    snapchat: {enabled: false}   # Zernio's Snapchat is still beta-restricted; also the 3rd account = $6/month
 
 # Films: 2-3 min narrated documentaries made in film/ (Remotion; rules in film/CLAUDE.md)
 film:

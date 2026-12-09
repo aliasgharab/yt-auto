@@ -555,6 +555,7 @@ def finish(cfg: dict, nc, row: dict, job: Path, fmt: str, deadline: float | None
     if ok:
         pv = preview(cfg, job)
         vals["QA Notes"] = f"{qa['notes']}\n\n{pv['note']}".strip()
+        vals.update(_stash(cfg, nc, job))   # vertical render -> queued for TikTok/Instagram (social.py)
         if pv.get("video_id"):
             vals["Video ID"] = pv["video_id"]
             vals["YouTube URL"] = youtube_url(pv["video_id"], fmt)
@@ -729,6 +730,7 @@ def _film_extras(cfg: dict, nc, job: Path, title: str, film_vals: dict, pv: dict
         if ok:
             spv = preview(cfg, short)
             vals["QA Notes"] = f"{qa['notes']}\n\n{spv['note']}".strip()
+            vals.update(_stash(cfg, nc, short))
             if spv.get("video_id"):
                 vals.update({"Video ID": spv["video_id"], "YouTube URL": youtube_url(spv["video_id"], "short")})
             if film_vals.get("Approve"):
@@ -737,6 +739,19 @@ def _film_extras(cfg: dict, nc, job: Path, title: str, film_vals: dict, pv: dict
         log.info("short for %r -> %s (QA %s)", title, vals["Status"], qa["verdict"])
     except Exception as e:  # noqa: BLE001 - the film is fine without its Short
         log.error("short for %r failed: %s", title, e)
+
+
+def _stash(cfg: dict, nc, job: Path) -> dict:
+    """{"Crosspost": state} when this render will be cross-posted once it's live (social.stash), else {}."""
+    from . import social
+    try:
+        st = social.stash(cfg, job)
+        if st:
+            social.ensure_schema(nc)
+            return {social.COLUMN: st}
+    except Exception as e:  # noqa: BLE001 - YouTube publishing never waits on cross-posting
+        log.warning("crosspost stash failed for %s: %s", Path(job).name, e)
+    return {}
 
 
 def _ensure_schema(nc) -> None:

@@ -95,6 +95,7 @@ jobs:
       NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
       CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
       GH_TOKEN: ${{ github.token }}   # gh release create/upload/download for films
+      ZERNIO_API_KEY: ${{ secrets.ZERNIO_API_KEY }}   # TikTok/Instagram cross-posting (social.py); unset = off
     steps:
       - uses: actions/checkout@v4
 
@@ -223,6 +224,11 @@ jobs:
       - name: publish
         if: env.TASK == 'publish'
         run: uv run yt-auto publish
+
+      - name: crosspost (TikTok / Instagram via Zernio; no-op without ZERNIO_API_KEY)
+        if: env.TASK == 'publish'
+        continue-on-error: true
+        run: uv run yt-auto crosspost
 
       - name: stats sweep (only when a checkpoint is due or every ~6 h; ~1 quota unit per 50 videos)
         if: env.TASK == 'publish'
