@@ -1,0 +1,102 @@
+# Errata on TikTok, Instagram and Snapchat
+
+Every **vertical** video the pipeline publishes on YouTube (the Short cut from each film, and later the toon
+Shorts) is also posted to **TikTok** and **Instagram Reels**, about an hour after it goes public on YouTube.
+Full 16:9 films stay on YouTube only. Code: `src/yt_auto/social.py`. Settings: `crosspost:` in `config.yaml`.
+
+It posts through **[Zernio](https://zernio.com)**, one API for both apps:
+
+- **TikTok:** TikTok only lets audited apps post publicly, and a personal tool won't pass the audit. Zernio is
+  audited, so its posts are public.
+- **Instagram:** the direct Instagram API needs a Meta developer account, which needs a Facebook account.
+  Zernio uses Instagram's own login instead.
+- **Cost:** your first 2 connected Zernio accounts are free (TikTok + Instagram). There is no card and no post cap.
+  Each further account is $6/month.
+- **Snapchat:** Snap's posting API is only open to allowlisted partners, and Zernio's Snapchat is still in
+  closed beta. Make the account now. Posting stays off (`crosspost.platforms.snapchat.enabled: false`) until
+  Zernio opens it, and turning it on then means a 3rd Zernio account ($6/month).
+
+Nothing posts, and nothing is queued, until the `ZERNIO_API_KEY` secret exists.
+
+---
+
+## 1. Profile kit (use the same everywhere)
+
+| | |
+|---|---|
+| Handle | **erratastories** (free on all three on 2026-12-08) |
+| Name | **Errata** |
+| Picture | `assets/branding/avatar.png` (800×800). Send it to your phone with LocalSend |
+| Link | `https://youtube.com/@ErrataStories` |
+| Bio, Instagram and Snapchat (150 max) | `True tech stories, explained in minutes. Hacks, bugs and engineering disasters, animated. Full films on YouTube.` |
+| Bio, TikTok (80 max) | `True tech stories, explained in minutes. Full films on YouTube: @ErrataStories` |
+| Category (Instagram) | Education (or Digital creator) |
+
+Sign up with an email you control. Keep each password in your password manager, and turn on two-factor login in
+each app's security settings.
+
+## 2. Create the accounts (on your phone, ~5 minutes each)
+
+**Instagram**
+1. Install Instagram. Sign up with your email, then choose the username `erratastories` and the name `Errata`.
+2. Add the picture, bio and link (Edit profile).
+3. Switch to a professional account: Settings → *Account type and tools* → *Switch to professional account* →
+   **Creator** → category Education. Zernio needs a Creator or Business account. Personal accounts can't be posted to.
+
+**TikTok**
+1. Install TikTok. Sign up with your email, then set the username `erratastories` and the name `Errata`.
+2. Add the picture and the 80-character bio.
+3. Optional: Settings → *Account* → *Switch to Business Account*. It adds analytics, and in most regions a website
+   link without the 1,000-follower minimum. Business accounts can't use TikTok's music library, but our videos
+   carry their own code-made sound, so nothing is lost.
+
+**Snapchat**
+1. Install Snapchat. Sign up, then set the username `erratastories` and the display name `Errata`.
+2. Profile → *Create Public Profile*, then add the picture and bio. Snapchat may want the account to be a day old
+   first.
+3. That's all for now: auto-posting starts once Zernio's Snapchat support opens (see the top of this page).
+
+## 3. Connect them to the pipeline (on the laptop)
+
+1. Sign up at <https://zernio.com>. It's free and needs no card.
+2. Create a profile called **Errata**. Then connect **TikTok** and **Instagram**: log in to each one and approve
+   Zernio. For Instagram, pick *Instagram login*, the default, which needs no Facebook Page.
+3. Create an API key in Zernio's dashboard (Settings → API keys). Save it as a GitHub secret yourself, so it never
+   passes through chat. The command prompts for it, and you paste it there:
+   ```bash
+   gh secret set ZERNIO_API_KEY -R aliasgharab/yt-auto
+   ```
+4. Check that both accounts show up (this reads the key without echoing it):
+   ```bash
+   read -rs ZERNIO_API_KEY && export ZERNIO_API_KEY && uv run yt-auto crosspost --accounts
+   ```
+   You should see a `tiktok` and an `instagram` line with `@erratastories`.
+
+The pipeline is paused (2026-12-07), so cross-posting starts with the first vertical video published after you
+re-enable the workflows.
+
+## 4. How it runs
+
+- **Build:** when a vertical render passes QA, it's uploaded to the GitHub release `crosspost`, because CI runners
+  are wiped after each run. The row's **Crosspost** column in Notion gets its title, summary and hashtags.
+- **Post:** the 30-minute publish run calls `yt-auto crosspost`. A Live row is posted at least `delay_hours` (1) after
+  its YouTube time and at most `max_age_days` (7) after it, so no backlog is ever dumped. At most `per_run` (2) videos
+  go out per run.
+- **Caption:** the title, a one-line summary, "Full story on YouTube: @ErrataStories", and up to 5 hashtags (the
+  video's own plus `#techhistory #errata`). Snapchat gets one 160-character line.
+- **Labels:** posts are marked "made with AI" (`ai_label: true`), because the narrator voice and the scripts are
+  AI-made. This matches the synthetic-media flag on the YouTube uploads.
+- **Consent:** TikTok requires each post to be previewed and agreed to. Here that's your **Approve** in Notion: only
+  approved videos that went live on YouTube are cross-posted.
+- **Retries:** a failed platform is retried every `retry_hours` (3), up to `max_tries` (8), using Zernio's retry so
+  nothing is posted twice. A post Zernio is still processing is checked again on the next run. Failures are
+  log-only, with no phone pushes.
+- **Tidy:** once a video is on every platform (or has given up), or its row is rejected, its file is deleted from
+  the release.
+- **Weekly report:** the Sunday push gets a line like `Elsewhere: 3 Instagram, 3 TikTok this week`.
+- **Dry run:** `uv run yt-auto crosspost --dry-run` lists what's due and prints the captions, without posting.
+
+The **Crosspost** column holds JSON like
+`{"asset": "...mp4", "p": {"tiktok": {"status": "published", "url": "...", "tries": 0}}}`.
+To re-post a platform, delete its entry from `p` and the `gone` flag. It goes out again on the next run, as
+long as the video is under `max_age_days` old and its file is still in the release or on the laptop.

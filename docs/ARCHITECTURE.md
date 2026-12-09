@@ -94,6 +94,16 @@ and expects a **job dir** back (contract in §4). Today's builders:
   with `videos.update publishAt`. Rejected rows stay private. Scheduled rows go to Live once their time has passed.
 - Quota is 10k units/day, about 1,650 per video (upload plus schedule), so the hard max is about 5 videos/day.
 
+### 3.5b Cross-posting: `social.py` (TikTok + Instagram Reels via Zernio)
+- Every vertical render up to 3 min (film-cut Shorts, later toon Shorts) that passes QA is uploaded to the GitHub
+  release `crosspost`, and the row's **Crosspost** column (JSON) gets its caption parts (`social.stash`, from `finish`
+  and `_film_extras`).
+- The publish cron runs `yt-auto crosspost`: Live rows 1 h to 7 days after their YouTube time go to TikTok + Instagram
+  through Zernio (2 accounts free). Failures retry every 3 h, up to 8 tries, through Zernio's retry. Files are
+  deleted once posted.
+- Off until the `ZERNIO_API_KEY` secret exists. Snapchat is wired but off: Zernio's Snapchat is in beta. Account setup
+  and details: `docs/social.md`.
+
 ### 3.6 Feedback loop: `analytics.py`, `agents.analyze`
 - `stats --due` runs on the 30-min tick and records checkpoints at 1h, 6h, 24h, 72h and 7d.
   From day 4 to day 28 it adds deeper Analytics API metrics (retention, engaged views).
@@ -310,6 +320,7 @@ src/yt_auto/
   agents.py     researcher, QA, analyst             helper.py    free LLM first, Claude fallback
   heal.py       retry / diagnose / preflight        notify.py    ntfy.sh (send) + event (log only)
   learn.py      levers (Thompson) + live retitles   report.py    weekly metrics push
+  social.py     TikTok/Instagram cross-posts (Zernio)
   prompts/      duo_writer, duo_editor, story_*, qa_vision, research, analyze
 tools/          story_test.py, branding.py, make_ref.py, clean_voice.py, rvc/, clone/ (Chatterbox venv)
 deploy/         ci/*.sh (assets, fonts, rvc), systemd/*.timer, install.sh

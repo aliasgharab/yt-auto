@@ -87,6 +87,11 @@ def build(cfg: dict, nc, yt=None, now: datetime | None = None) -> tuple[str, str
         ret = median(r.get("Avg View %") for r in mine[-trial:])
         lines.append(f"Format {fmt}: {len(mine)} published, last {trial}: median 72 h views {_n(m72)}"
                      + (f", avg viewed {ret:.0f}%" if ret is not None else ""))
+    try:   # TikTok / Instagram cross-posts (social.py)
+        from . import social
+        lines += social.week_lines(cfg, rows, now)
+    except Exception as e:  # noqa: BLE001
+        log.warning("crosspost summary unavailable: %s", e)
     leads = []
     for ln in learn.summary(cfg, rows, fmt)[:3]:
         lever, _, rest = ln.partition(": ")
