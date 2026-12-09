@@ -22,7 +22,8 @@ Make THREE thumbnails, each a different angle (YouTube tests them against each o
 
 RULES (what makes a thumbnail work)
 - One focal point. If you have to explain the frame, pick another. Prefer frames without on-screen
-  text, and never one where a caption or label would fight the headline.
+  text, and never one where a caption or label would fight the headline. If an in-world sign already says
+  the headline's words (a price tag reading "$12 → $0"), don't stack the headline on it: pick another frame.
 - Crop hard: zoom 1.2-2.5 on the subject so it is big at phone size (a thumbnail is seen ~160 px wide).
   crop.cx / crop.cy = the subject's centre in the frame, 0-1 from the top-left.
 - headline: 1-3 words, ALL the punch, readable at a glance. It ADDS to the title; never repeat the title's

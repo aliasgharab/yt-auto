@@ -144,7 +144,7 @@ const SHOTS: Shot[] = [
   // "the whistle came free in a box of cereal": macro on the box through the side glass
   {f: B.whistle2 - 5, pos: [0.95, 1.36, 1.05], look: [0.36, 1.2, 0.1], fov: 30, roll: 3, move: 11, drift: {pos: [0.04, 0.03, -0.08], roll: -3}},
   // "So people call him Captain Crunch": back out, the label gains the nickname
-  {f: B.so - 3, ...aim(DR, {X: 330, Y: 820, R: 108, fov: 40, az: 4, el: 3, roll: 2}), move: 12, drift: {pos: [0.25, 0.05, -0.25], roll: -2}},
+  {f: B.so - 3, ...aim(DR, {X: 250, Y: 820, R: 96, fov: 40, az: 4, el: 3, roll: 2}), move: 12, drift: {pos: [0.25, 0.05, -0.25], roll: -2}},
   // "Anyone walking by would laugh": wide, three walk up laughing
   {f: B.anyone - 4, ...aim(GROUP, {Y: 900, R: 64, fov: 46, az: 0, el: 6, roll: -2}), move: 13, drift: {pos: [0.15, -0.1, -0.3], roll: 2}},
   // "Bro, you're whistling at a phone": bro close, face high, the others behind him or out of frame
@@ -290,8 +290,8 @@ function notesAt(f: number, cam: Cam): NoteFx[] {
   if (f < B.click + 2) puff([MOUTH[0] + 0.16, MOUTH[1] + 0.02, MOUTH[2] + 0.05], B.long - 3, B.dead - 2, 5, 40, [0.95, 0.5, 0.2], [0, 5, 0], B.dead);
   // the vault: the horns sing to each other ("talked to itself in musical tones")
   if (f >= DIVE0 && f < B.that11) {
-    for (let k = 0; k < 8; k++) {
-      const per = 34, b = DIVE0 + 4 + k * 9, a = ((f - b) % per + per) % per, t = a / per;
+    for (let k = 0; k < 12; k++) {
+      const per = 34, b = DIVE0 + 4 + k * 6, a = ((f - b) % per + per) % per, t = a / per;
       if (f < b) continue;
       const lr = k % 2 === 0;
       out.push({pos: noteAt(lr ? HORN_L : HORN_R, lr ? HORN_R : HORN_L, t, 1.1 + (k % 3) * 0.3), s: 1.1 * Math.sin(Math.PI * t) ** 0.4, c: [1, 2, 3, 4][k % 4], spin: Math.sin(f * 0.2 + k) * 0.5});
@@ -444,6 +444,13 @@ function updateWorld(f: number) {
     show(t, f >= t0 && f < B.build + 2);
     const at2 = i === 0 ? SW : SJ, h = headOf(CAST[i === 0 ? 'stevew' : 'stevej'].size);
     t.position.set(at2[0], at2[1] + h.dy + 0.48, at2[2] + 0.1); t.lookAt(camV); t.scale.setScalar(Math.max(0.001, s));
+  });
+  // the campus outside the dorm window: trees sway, the curtains wave
+  w.trees.forEach((t, i) => { const b0 = t.userData.base as THREE.Vector3; t.position.set(b0.x + 0.16 * Math.sin(f * 0.21 + i * 1.3), b0.y + 0.04 * Math.sin(f * 0.17 + i), b0.z); t.rotation.z = 0.12 * Math.sin(f * 0.19 + i); });
+  w.curtains.forEach((c, k) => {
+    const pa2 = c.geometry.attributes.position, b0 = c.userData.base as Float32Array;
+    for (let i = 0; i < pa2.count; i++) { const x = b0[i * 3], y = b0[i * 3 + 1], hang = 0.5 - y / 2.2; pa2.setZ(i, Math.sin(f * 0.28 + x * 6 + y * 2.5 + k * 2) * 0.09 * Math.max(0, hang + 0.3)); pa2.setX(i, x + Math.sin(f * 0.2 + y * 2 + k) * 0.04 * Math.max(0, hang)); }
+    pa2.needsUpdate = true;
   });
   // the blue box builds itself from parts on "build"
   const bb = ramp(f, B.build - 2, B.boxes + 4);

@@ -120,9 +120,18 @@ $150 blue boxes, and a 1960s Bell System ad offering three minutes "almost anywh
 - Voice: `film/narration/phreak.json` → `toon_voice.py` (Chatterbox, CPU, 2-4 takes per line, Whisper-checked):
   186 words, 54.4 s of speech, 3.42 words/s, no pause over 0.3 s. Line 9 was reworded ("dial long" came out
   as "die a long" in every take).
-- Render: `--gl=swangle` on the CPU only (the laptop GPU is off limits): RENDER_STATS.
-- Motion gate: GATE_STATS.
-- Final mix: LOUD_STATS.
+- Render: `--gl=swangle` on the CPU only (the laptop GPU is off limits): 1658 frames in 41.5 min at
+  `--concurrency=8` (~1.5 s/frame wall on the 12-thread laptop CPU). A framing fix to one shot was re-rendered
+  alone (`--frames=340-425`, 3.3 min) and spliced in. Master: `film/scripts/toon_master.py` (RGB face glow,
+  two-pass loudnorm, libopenh264 here because Fedora's ffmpeg has no libx264).
+- Motion gate (`qa_motion.py` on the final mp4): PASS. 99.9% of frames moving, 99.5% local motion, 0.06% dead
+  frames, 36.8% moving area, a composition change every 2.13 s, 2 hard cuts (globe → street on "Back", street →
+  dorm on "But"; the duct dive and rise are soft). Before the shots' drifts orbited their subjects the moving
+  area was 26.6% (FAIL): slow push-ins add almost nothing once the camera motion is fitted out, orbits add parallax.
+- Final mix: -14.0 LUFS integrated, true peak -3.4 dBTP, loudness range 1.6 LU; music ~20.7 dB under the voice
+  (bed at `volume={0.28}`); Whisper hears 99.4% of the script words in the finished mix.
+- Thumbnails (`thumbs.make`, CPU stills): A "TOY WHISTLE" (red ring on the whistle), B "HE KNEW", C "$12 → $0"
+  re-made on the globe frame (on the booth frame the headline sat on top of the in-world "$12 → $0" tag).
 - v1 (21.6 s, 2026-12-08) was rendered with `--gl=angle-egl` on the laptop's MX550 (0.18 s/frame; `--gl=angle`
   fails to get a WebGL context there, `vulkan` works). The user has since ruled the laptop GPU out: render on
   the CPU (`swangle`) or on Kaggle. Kaggle GPU probe: `kernelkids/yt-auto-gpu-probe` (`kaggle kernels status

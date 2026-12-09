@@ -38,7 +38,7 @@ export type World = {
   copCar: THREE.Group; copLights: THREE.Mesh[]; copBlue: THREE.Material; copDim: THREE.Material; magazine: THREE.Group; stamp: THREE.Group;
   // dorm
   blueBox: THREE.Group; boxParts: THREE.Object3D[]; priceCard: THREE.Group; bills: THREE.Mesh[]; apple: THREE.Group; dust: THREE.Mesh[];
-  steveTags: THREE.Group[]; magazine2: THREE.Group; dormLamp: THREE.Mesh;
+  steveTags: THREE.Group[]; magazine2: THREE.Group; dormLamp: THREE.Mesh; trees: THREE.Mesh[]; curtains: THREE.Mesh[];
 };
 
 export function buildWorld(e: ToonEngine): World {
@@ -482,11 +482,21 @@ function buildDorm(e: ToonEngine, T: TFn, M: Record<string, THREE.Material>, sig
   e.add(e.tbox(8.4, 0.2, 10.4, 2), M.trim, 0, H + 0.1, 1.3, g, false);
   // outside the window: a campus lawn, trees, a brick hall with a clock (more world)
   e.add(new THREE.PlaneGeometry(40, 30), T('#7fbf5a'), 0, 0.02, -18, g, false).rotation.x = -Math.PI / 2;
+  const trees: THREE.Mesh[] = [], curtains: THREE.Mesh[] = [];
   for (let i = 0; i < 6; i++) {
     const tx = -6 + i * 2.6, tz = -6 - (i % 3) * 2.2;
     e.add(new THREE.CylinderGeometry(0.12, 0.16, 1.6, 8), M.pole, tx, 0.8, tz, g);
-    e.add(new THREE.SphereGeometry(0.9 + (i % 2) * 0.3, 14, 10), T(['#4f9e4a', '#62b04f', '#3f8a46'][i % 3]), tx, 2.1, tz, g);
+    const crown = e.add(new THREE.SphereGeometry(0.9 + (i % 2) * 0.3, 14, 10), T(['#4f9e4a', '#62b04f', '#3f8a46'][i % 3]), tx, 2.1, tz, g);
+    crown.userData.base = crown.position.clone(); trees.push(crown);
   }
+  // curtains either side of the window (they wave in the draught)
+  const fabric = (() => { const [c, gg] = P.canvas(256, 256); for (let x = 0; x < 256; x += 32) { const gr = gg.createLinearGradient(x, 0, x + 32, 0); gr.addColorStop(0, '#2f6fb8'); gr.addColorStop(0.5, '#5a9be0'); gr.addColorStop(1, '#2f6fb8'); gg.fillStyle = gr; gg.fillRect(x, 0, 32, 256); } return c; })();
+  const curtainMat = e.toon({map: P.tex(fabric, 1, 1), side: THREE.DoubleSide});
+  for (const x of [wx0 - 0.3, wx1 + 0.3]) {
+    const c = e.add(new THREE.PlaneGeometry(0.55, wy1 - wy0 + 0.7, 6, 10), curtainMat, x, (wy0 + wy1) / 2 + 0.1, bz + 0.16, g, false);
+    c.userData.base = (c.geometry.attributes.position.array as Float32Array).slice(); curtains.push(c);
+  }
+  e.add(new THREE.CylinderGeometry(0.025, 0.025, wx1 - wx0 + 1.4, 8), M.trimDark, (wx0 + wx1) / 2, wy1 + 0.42, bz + 0.18, g, false).rotation.z = Math.PI / 2;
   const hall = new THREE.Group(); hall.position.set(1.5, 0, -16); g.add(hall);
   e.add(e.tbox(12, 6, 3, 2), M.brick2, 0, 3, 0, hall);
   e.add(e.tbox(3, 3, 3, 2), M.brick2, 0, 7.5, 0, hall);
@@ -543,5 +553,5 @@ function buildDorm(e: ToonEngine, T: TFn, M: Record<string, THREE.Material>, sig
     n.visible = false; return n;
   });
   const magazine2 = magazine3D(e, T); S.add(magazine2);
-  return {blueBox, boxParts, priceCard, bills, apple, dust, steveTags, magazine2, dormLamp};
+  return {blueBox, boxParts, priceCard, bills, apple, dust, steveTags, magazine2, dormLamp, trees, curtains};
 }

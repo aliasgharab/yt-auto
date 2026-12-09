@@ -127,7 +127,7 @@ Every noun and verb in the narration gets a visual. 3+ characters on screen in a
 
 ## PERFORMANCE
 - GPU render (Kaggle) is the default; CPU `swangle` is the fallback, about 3.5 s/frame for a heavy scene
-  (a 60 s Short ≈ 1.75 h; measured on the 12-thread laptop: phreak v2, 1658 frames in 46 min at `--concurrency=8`), so keep scenes reasonable either way: pixel ratio 1, shadows only from the
+  (a 60 s Short ≈ 1.75 h; measured on the 12-thread laptop: phreak v2, 1658 frames in 41.5 min at `--concurrency=8`), so keep scenes reasonable either way: pixel ratio 1, shadows only from the
   key light, textures at most 2048 px, character canvases redrawn only when pose, face or blink changes.
 - Stills for review render on CPU; time frames 0-59 once and fix any scene that is far slower than the rest.
 
