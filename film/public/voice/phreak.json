@@ -1,54 +1,157 @@
 {
- "duration": 21.305,
+ "duration": 54.4,
  "lines": [
   {
-   "text": "He blows a cereal box whistle into a pay phone, and calls the other side of the world for free.",
+   "text": "This guy blows a toy whistle into a pay phone, and the phone company stops charging him.",
    "start": 0.0,
-   "end": 5.412,
+   "end": 4.36,
    "startFrame": 0,
-   "endFrame": 162
+   "endFrame": 131,
+   "take": 1
   },
   {
-   "text": "You see, one call across the ocean costs more than a week of groceries.",
-   "start": 5.532,
-   "end": 9.145,
-   "startFrame": 166,
-   "endFrame": 274
+   "text": "Back then, a three-minute call overseas could cost twelve dollars.",
+   "start": 4.43,
+   "end": 7.96,
+   "startFrame": 133,
+   "endFrame": 239,
+   "take": 0
   },
   {
-   "text": "His friends crowd around the booth.",
-   "start": 9.245,
-   "end": 11.039,
-   "startFrame": 277,
-   "endFrame": 331
+   "text": "His name is John Draper, and the whistle came free in a box of cereal.",
+   "start": 8.03,
+   "end": 11.55,
+   "startFrame": 241,
+   "endFrame": 346,
+   "take": 1
   },
   {
-   "text": "\"Bro, you're whistling at a dial tone.\"",
-   "start": 11.119,
-   "end": 13.455,
-   "startFrame": 334,
-   "endFrame": 404
+   "text": "So people call him Captain Crunch.",
+   "start": 11.62,
+   "end": 13.64,
+   "startFrame": 349,
+   "endFrame": 409,
+   "take": 1
   },
   {
-   "text": "He blows one more note, and the line goes dead quiet.",
-   "start": 13.635,
-   "end": 16.698,
-   "startFrame": 409,
-   "endFrame": 501
+   "text": "Anyone walking by would laugh.",
+   "start": 13.71,
+   "end": 15.27,
+   "startFrame": 411,
+   "endFrame": 458,
+   "take": 3
+  },
+  {
+   "text": "\"Bro, you're whistling at a phone.\"",
+   "start": 15.33,
+   "end": 16.98,
+   "startFrame": 460,
+   "endFrame": 509,
+   "take": 1
+  },
+  {
+   "text": "But he blows one long note, and the line goes dead quiet.",
+   "start": 17.05,
+   "end": 20.28,
+   "startFrame": 512,
+   "endFrame": 608,
+   "take": 0
   },
   {
    "text": "Then, a click.",
-   "start": 16.898,
-   "end": 18.033,
-   "startFrame": 507,
-   "endFrame": 541
+   "start": 20.35,
+   "end": 21.64,
+   "startFrame": 610,
+   "endFrame": 649,
+   "take": 0
   },
   {
-   "text": "A brand new line, and nobody's charging him a cent.",
-   "start": 18.133,
-   "end": 21.005,
-   "startFrame": 544,
-   "endFrame": 630
+   "text": "Now he calls long distance, and he doesn't pay a cent.",
+   "start": 21.71,
+   "end": 24.42,
+   "startFrame": 651,
+   "endFrame": 733,
+   "take": 3
+  },
+  {
+   "text": "You see, the phone network talked to itself in musical tones.",
+   "start": 24.56,
+   "end": 27.88,
+   "startFrame": 737,
+   "endFrame": 836,
+   "take": 0
+  },
+  {
+   "text": "And one tone, twenty-six hundred hertz, meant this line is free.",
+   "start": 27.95,
+   "end": 31.55,
+   "startFrame": 839,
+   "endFrame": 947,
+   "take": 0
+  },
+  {
+   "text": "That toy whistle hit twenty-six hundred, exactly.",
+   "start": 31.62,
+   "end": 34.09,
+   "startFrame": 949,
+   "endFrame": 1023,
+   "take": 1
+  },
+  {
+   "text": "So the network thought the call was over, and handed him the line.",
+   "start": 34.16,
+   "end": 37.26,
+   "startFrame": 1025,
+   "endFrame": 1118,
+   "take": 3
+  },
+  {
+   "text": "Then a magazine tells his story, and the cops read it too.",
+   "start": 37.4,
+   "end": 40.58,
+   "startFrame": 1122,
+   "endFrame": 1217,
+   "take": 0
+  },
+  {
+   "text": "Captain Crunch gets arrested for toll fraud.",
+   "start": 40.65,
+   "end": 42.82,
+   "startFrame": 1220,
+   "endFrame": 1285,
+   "take": 0
+  },
+  {
+   "text": "But two other readers loved that story.",
+   "start": 42.96,
+   "end": 45.07,
+   "startFrame": 1289,
+   "endFrame": 1352,
+   "take": 1
+  },
+  {
+   "text": "Two students, both named Steve.",
+   "start": 45.13,
+   "end": 47.13,
+   "startFrame": 1354,
+   "endFrame": 1414,
+   "take": 3
+  },
+  {
+   "text": "They build their own blue boxes, and sell them for a hundred and fifty bucks each.",
+   "start": 47.2,
+   "end": 51.04,
+   "startFrame": 1416,
+   "endFrame": 1531,
+   "take": 0
+  },
+  {
+   "text": "A few years later, those two start a little company called Apple.",
+   "start": 51.11,
+   "end": 54.4,
+   "startFrame": 1533,
+   "endFrame": 1632,
+   "take": 0
   }
  ]
 }

@@ -128,16 +128,22 @@ def hit():
 
 # ---------- the bed ----------
 NOTE = {n: 440 * 2 ** ((i - 9) / 12) for i, n in enumerate('C C# D D# E F F# G G# A A# B'.split())}
-CHORDS = {'C': ['C', 'E', 'G'], 'Am': ['A', 'C', 'E'], 'F': ['F', 'A', 'C'], 'G': ['G', 'B', 'D'], 'Dm': ['D', 'F', 'A'], 'E7': ['E', 'G#', 'D']}
+CHORDS = {'C': ['C', 'E', 'G'], 'Am': ['A', 'C', 'E'], 'F': ['F', 'A', 'C'], 'G': ['G', 'B', 'D'], 'Dm': ['D', 'F', 'A'], 'E7': ['E', 'G#', 'D'],
+          'D': ['D', 'F#', 'A'], 'Em': ['E', 'G', 'B']}
 
 
-def bed(total, bpm, prog, quiet=(), bright_from=None):
-    """Light pizzicato loop: bass on beats, plucked chord arpeggio on eighths, shaker. quiet = [(t0, t1)] near-silences."""
+def bed(total, bpm, prog, quiet=(), bright_from=None, sections=()):
+    """Light pizzicato loop: bass on beats, plucked chord arpeggio on eighths, shaker. quiet = [(t0, t1)] near-silences.
+    sections = [(t0, prog), ...] switches the chord progression from t0 on (a mood shift at the twist)."""
     buf = np.zeros(int(total * SR))
     beat = 60 / bpm
     for b in range(int(total / beat) + 1):
         t0 = b * beat
-        ch = CHORDS[prog[(b // 4) % len(prog)]]
+        pr = prog
+        for ts, p2 in sections:
+            if t0 >= ts:
+                pr = p2
+        ch = CHORDS[pr[(b // 4) % len(pr)]]
         bright = bright_from is not None and t0 >= bright_from
         add(buf, bass(NOTE[ch[0]] / 4, beat * 0.9), t0, 0.55)
         for e in range(2):
@@ -157,31 +163,114 @@ def bed(total, bpm, prog, quiet=(), bright_from=None):
     return reverb(buf, 1.0, 0.5, 0.18)
 
 
+def ratchet(n=7, gap=0.045):
+    """A rotary dial running back: a row of small clicks."""
+    out = np.zeros(int((n * gap + 0.1) * SR))
+    for k in range(n):
+        add(out, click() * 0.5, k * gap, 1.0)
+    return out
+
+
+def siren(dur=0.7):
+    """Two short police "whoop" chirps (rising sine sweeps)."""
+    t = secs(dur / 2)
+    sw = np.sin(2 * np.pi * np.cumsum(500 + 700 * (t / t[-1]) ** 1.5) / SR) * env(len(t), 0.01, 0.06)
+    return np.concatenate([sw, sw])
+
+
+def register():
+    """A cash-register ding: bell + a drawer thunk."""
+    return chime() * 0.7 + np.pad(hit()[: int(0.3 * SR)] * 0.4, (0, int(1.1 * SR)))[: len(chime())]
+
+
+# ---------- per-Short scores, timed from the narration's word timings ----------
+VOICE = os.path.join(os.path.dirname(__file__), '..', 'public', 'voice')
+
+
+def cues(slug):
+    """cue(line, word, n) -> frame of the n-th word in line starting with `word` (same rule as story.ts)."""
+    import json
+    import re
+    words = json.load(open(os.path.join(VOICE, f'{slug}.words.json')))
+    lines = json.load(open(os.path.join(VOICE, f'{slug}.json')))['lines']
+    norm = lambda x: re.sub(r'[^a-z0-9$]', '', x.lower())  # noqa: E731
+
+    def cue(i, q, n=0):
+        ln = lines[i]
+        ws = [w for w in words if ln['start'] - 0.02 <= w['s'] < ln['end'] and norm(w['w']).startswith(norm(q))]
+        return ws[min(n, len(ws) - 1)]['f']
+    return cue, lines
+
+
 def phreak():
-    total = 648 / FPS + 0.3
-    music = bed(total, 112, ['C', 'Am', 'F', 'G'], quiet=[(473 / FPS, 529 / FPS)], bright_from=548 / FPS)
-    fx = np.zeros_like(music)
+    cue, lines = cues('phreak')
     F = lambda fr: fr / FPS  # noqa: E731
-    for fr, d in [(6, 0.35), (20, 0.3), (36, 0.45), (55, 0.4)]:
-        add(fx, whistle(d), F(fr), 0.16)
-    add(fx, whistle(1.2), F(415), 0.22)
-    for fr in (16, 48, 218, 292, 345, 430, 464, 516, 560, 622):
-        add(fx, whoosh(0.4), F(fr) - 0.15, 0.5)
-    add(fx, whoosh(1.4), F(98), 0.7)                       # the note races down the wire
-    add(fx, chime(), F(141), 0.55)                         # FREE
-    add(fx, boing(), F(240), 0.45)
-    add(fx, boing(0.5, 220, 120), F(252), 0.4)             # the groceries wobble
-    for fr in range(262, 322, 7):
-        add(fx, step(), F(fr), 0.35)
-    add(fx, glock(1318.5, 0.5), F(334), 0.25)              # "Bro"
-    add(fx, pizz(196, 0.5), F(386), 0.5)                   # "dial tone" sting
-    add(fx, glock(2093, 0.8), F(473), 0.12)                # dead quiet: one tiny tink
-    add(fx, click(), F(529), 0.9)
-    add(fx, chime(), F(531), 0.35)
-    for k in range(26):                                    # coins
-        add(fx, coin(2400 + rng.uniform(-500, 600)), F(615) + k * 0.025 + rng.uniform(0, 0.02), 0.22)
-    add(fx, hit(), F(617), 0.6)
+    end = lines[-1]['endFrame'] + 26
+    total = end / FPS + 0.3
+    twist, dorm = F(lines[13]['startFrame'] - 8), F(cue(15, 'but'))
+    music = bed(total, 112, ['C', 'Am', 'F', 'G'], quiet=[(F(cue(6, 'dead')), F(cue(7, 'click')))],
+                bright_from=dorm, sections=[(F(lines[9]['startFrame']), ['F', 'G', 'Em', 'Am']),     # "You see,": curious
+                                            (twist, ['Am', 'F', 'E7', 'Am']),                        # the cops: minor
+                                            (dorm, ['C', 'G', 'Am', 'F'])])                           # the twist: bright
+    fx = np.zeros_like(music)
+    hit_ = lambda fr, sig, v: add(fx, sig, F(fr), v)  # noqa: E731
+    # hook: the whistle's notes (short 2600 Hz toots), the flight, the tag flips
+    for fr in (2, 10, 18, 26):
+        hit_(fr, whistle(0.28), 0.14)
+    for fr, d in [(cue(0, 'toy') - 6, 0.35), (cue(0, 'pay') - 4, 0.4)]:
+        add(fx, whoosh(d), F(fr) - 0.1, 0.45)
+    add(fx, whoosh(1.0), F(cue(0, 'and')) - 0.1, 0.7)                     # the note races down the wire
+    hit_(cue(0, 'charging'), chime(), 0.5)                                 # $12.00 -> $0.00
+    hit_(cue(1, 'back'), pizz(196, 0.4), 0.5)                              # cut back to the street
+    for k in range(30):                                                    # quarters pour ("twelve dollars")
+        add(fx, coin(2300 + rng.uniform(-500, 600)), F(cue(1, '$12') - 6 + k * 0.9 + 14) + rng.uniform(0, 0.02), 0.16)
+    hit_(cue(2, 'john') - 2, glock(1568, 0.6), 0.3)                        # name label pops
+    add(fx, whoosh(0.35), F(cue(2, 'whistle') - 5) - 0.1, 0.4)
+    hit_(cue(2, 'free') - 3, boing(0.55, 300, 150), 0.4)                   # whistle springs out of the box
+    hit_(cue(3, 'captain') - 1, glock(2093, 0.6), 0.3)                     # nickname on the label
+    for fr in range(cue(3, 'so'), cue(4, 'laugh'), 7):
+        hit_(fr, step(), 0.3)
+    add(fx, whoosh(0.4), F(cue(4, 'anyone') - 4) - 0.1, 0.4)
+    hit_(cue(5, 'bro'), glock(1318.5, 0.5), 0.22)
+    hit_(cue(5, 'phone'), pizz(196, 0.5), 0.5)                             # "...at a phone" sting
+    hit_(cue(6, 'long') - 2, whistle(1.5), 0.2)                            # the long note
+    hit_(cue(6, 'dead'), glock(2093, 0.8), 0.1)                            # dead quiet: one tiny tink
+    hit_(cue(7, 'click'), click(), 0.9)
+    hit_(cue(7, 'click') + 2, chime(), 0.3)
+    hit_(cue(8, 'calls') - 2, ratchet(), 0.5)
+    hit_(cue(8, 'pay'), register(), 0.4)                                   # the plate flips to $0.00
+    add(fx, whoosh(0.6, up=False), F(cue(9, 'you')) - 0.2, 0.8)            # the dive into the vault
+    for k in range(10):                                                    # the network sings: kalimba notes
+        fr = cue(9, 'you') + 4 + k * 9
+        if fr < cue(11, 'that'):
+            hit_(fr, glock([523.25, 659.25, 783.99, 880.0][k % 4], 0.4), 0.1)
+    hit_(cue(10, '2600'), chime(), 0.35)                                   # the 2600 Hz sign lights
+    hit_(cue(10, 'free'), glock(1760, 0.6), 0.3)                           # lamp goes green
+    hit_(cue(11, 'whistle') - 2, whistle(0.7), 0.16)
+    hit_(cue(11, 'exactly'), boing(0.5, 240, 180), 0.35)                   # the needle lands
+    hit_(cue(11, 'exactly') + 3, glock(2093, 0.7), 0.3)
+    add(fx, whoosh(0.4), F(cue(11, 'exactly') - 6) - 0.1, 0.4)
+    hit_(cue(12, 'over'), pizz(262, 0.4), 0.4)
+    hit_(cue(12, 'handed'), boing(0.5, 150, 260), 0.35)                    # the barrier lifts
+    add(fx, whoosh(0.6), F(lines[13]['startFrame'] - 8) - 0.1, 0.8)        # back up to the street
+    add(fx, whoosh(0.3), F(cue(13, 'magazine') - 10), 0.35)                # the magazine flies in
+    hit_(cue(13, 'read'), siren(), 0.18)
+    hit_(cue(14, 'toll'), hit(), 0.7)                                      # TOLL FRAUD slams in
+    hit_(cue(15, 'but'), pizz(523.25, 0.5), 0.4)                           # cut to the dorm
+    hit_(cue(16, 'both') - 3, glock(1568, 0.5), 0.3)
+    hit_(cue(16, 'steve') - 3, glock(2093, 0.5), 0.3)
+    for k in range(3):
+        hit_(cue(17, 'build') + k * 7, click(), 0.6)                       # parts snap together
+    hit_(cue(17, '$150') - 2, register(), 0.35)
+    for fr in range(cue(17, 'sell') - 20, cue(17, 'sell'), 8):
+        hit_(fr, step(), 0.25)
+    add(fx, whoosh(0.5), F(cue(18, 'few') - 4) - 0.1, 0.5)
+    hit_(cue(18, 'apple') - 9, whoosh(0.3, up=False), 0.4)                # the apple falls...
+    hit_(cue(18, 'apple'), hit(), 0.9)                                     # ...and lands
+    hit_(cue(18, 'apple') + 1, boing(0.6, 200, 110), 0.4)
+    hit_(cue(18, 'apple') + 3, chime(), 0.5)
     mix = music * 0.5 + fx
+    mix = mix[: int(total * SR)]
     mix /= np.max(np.abs(mix)) + 1e-9
     return mix * 0.9
 

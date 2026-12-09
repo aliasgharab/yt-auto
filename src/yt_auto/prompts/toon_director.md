@@ -14,7 +14,7 @@ THE SHORT
 - slug: `$slug`  folder: `src/toons/$slug/`  composition id: `$comp` (1080x1920, 30 fps)
 - narration: `public/voice/$slug.wav`, line timings `public/voice/$slug.json`, word timings
   `public/voice/$slug.words.json` (already generated; $duration_s s). The voice starts at frame 0
-  (the hook is the first frame). Duration = last word's end frame + 9 (0.3 s).
+  (the hook is the first frame). Duration = last word's end frame + 15-30 (the punchline holds 0.5-1 s).
 - Trick object (gets the red ring/glow at the "You see," beat): $trick_object
 - Cast (a NEW look for this Short; paint each with the kit's card painter; extras included):
 $cast
@@ -46,10 +46,18 @@ DO
    `public/voice/$slug.words.json`, and call them from main. Run `python3 scripts/make_sounds.py`.
    Cue about 8 SFX per 10 s in Sound.tsx (whooshes on fast moves, chimes on reveals, foley on actions);
    the bed sits about 20 dB under the voice, SFX peak about 12 dB under it.
-6. `npx tsc --noEmit -p .` must pass.
-7. STILLS: render one still from the middle of EVERY shot and every punch word
-   (`npx remotion still $comp out/review/f<N>.png --frame=<N> --scale=0.25 --gl=swangle`), tile them
-   into a contact sheet with ffmpeg and LOOK at it with the Read tool. Check the QA GATE still list in
+6. `npx tsc --noEmit -p .` must pass. Then the FACE CHECK: export `camAt(f)`, `heads(f)` and `DURATION`
+   from your story module (see the reference) and run `node scripts/toon_faces.mjs $slug`. It must print
+   OK: no caption over a face anywhere (captions sit at y ~1250-1350), no face accidentally cut by a frame
+   edge, no face wider than 60% of the frame. Frame shots by intent with the reference's `aim()` helper
+   (which face, where on screen, how big) instead of guessing camera positions, and keep every camera
+   inside its set (rooms are rooms: clamp the keys).
+7. STILLS: render one still from the middle of EVERY shot and every punch word in one browser session
+   (`node scripts/toon_stills.mjs $comp out/review/beats.jpg --frames=<N>,<N>,... --scale=0.4`, or
+   `--every=30` for one frame per second); it tiles a labelled contact sheet. LOOK at it with the Read tool.
+   Only ONE red (#FF2A2A) ring in the whole Short, on the trick object at the "You see," beat; nothing
+   else glows in rings. The last word lands on a clean, held punchline (0.5-1 s, nothing flying over a
+   face). Frame 0 shows the stakes (a price, a count) in the world, because it is the Shorts thumbnail. Check the QA GATE still list in
    TOON.md. Fix and re-check; at least two passes. Also time one still: a frame that takes far longer
    than the others needs simplifying.
 8. MOTION GATE: render a proxy of the whole Short

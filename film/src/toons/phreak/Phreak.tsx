@@ -14,9 +14,9 @@ export const ToonPhreak: React.FC<{thumb?: boolean}> = ({thumb = false}) => (
     <ToonCanvas short={PHREAK} />
     {thumb ? null : (
       <>
-        <ToonCaptions words={words as Word[]} accent={['free', 'whistle']} />
+        <ToonCaptions words={words as Word[]} accent={['2600']} />
         <Audio src={staticFile('voice/phreak.wav')} />
-        <Audio src={staticFile('sfx/phreak_bed.wav')} volume={0.35} />
+        <Audio src={staticFile('sfx/phreak_bed.wav')} volume={0.28} />
       </>
     )}
   </AbsoluteFill>
