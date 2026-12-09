@@ -51,7 +51,8 @@ THE STORY (in this order)
 6. TWIST: the hero is proven right, often with an ironic or dark turn.
 7. "You see," the real mechanism, with ONE everyday analogy the viewer has felt (blowing on soup,
    catching a falling phone, a car on a hairpin turn). The mechanism must be TRUE and simple enough for
-   a 12-year-old.
+   a 12-year-old. "You see," always explains HOW the trick works; stakes such as a price or a count
+   belong in the setup (beat 2), never in the "You see," line.
 8. LAST LINE: a short, physical image that calls back to the hook. It's the biggest spectacle of the
    video. Nothing after it: no moral, no "and that's why", no call to action.
 
@@ -63,7 +64,9 @@ VOICE AND WRITING RULES
 - Specific numbers everywhere (thirty-nine feet, fifteen minutes, forty-seven scratches).
 - Short standalone sentences and real questions; never long comma chains (they make the voice flat).
   Median sentence about 12 words; mix in 3-6 word punches.
-- At most ONE name in the whole script, usually none ("a cashier", "his rival", "the captain").
+- At most ONE name in the whole script, usually none ("a cashier", "his rival", "the captain"). A REAL
+  story names its real person once (our own cast character plays them, with a name label; never their
+  likeness), and a real twist may name the people it lands on.
 - Every clause must be ACTABLE: a verb a character can do or a thing the camera can show. Rewrite
   abstract sentences; they become dead frames. Every noun you say gets shown, so name only things
   worth drawing. Abstract ideas become labelled physical props (a fire-alarm box labelled "LAW").

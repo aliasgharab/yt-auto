@@ -13,7 +13,9 @@ We match the craft bar; the cast, sets, stories and sound are always our own.
 
 ## FORMAT
 - 1080x1920, 30 fps, no letterbox. 40-65 s (m 60.5 s). Frame 0 is already the hook happening:
-  no intro, no title card, no logo. The video ends 0.3 s after the last word (m 0.27 s).
+  no intro, no title card, no logo. Frame 0 also shows the stakes in the world (a price tag, a count): in the
+  Shorts feed it does a thumbnail's job. The video ends on a clean punchline held 0.5-1 s after the last word
+  (the reference cuts at 0.27 s, but a cut mid-action reads as an accident), or loops into the first line.
 - Stack: Remotion + `@remotion/three` (`<ThreeCanvas>`) with three.js. Shared kit in `src/toon/`.
   Each Short is a folder `src/toons/<slug>/`.
 - Render: on a GPU (Kaggle T4, `--gl=angle-egl` or `vulkan`) when available, else `--gl=swangle` on CPU.
@@ -56,8 +58,8 @@ We match the craft bar; the cast, sets, stories and sound are always our own.
 - Haze fades distance; depth of field softens backgrounds on dialogue (never a dark void).
 - **3-6 in-world signs or labels** per Short carrying a joke or a fact (from the script's `signs`),
   in period-appropriate lettering, auto-fit to their board.
-- **The trick object** gets the channel accent `#FF2A2A`: a hand-drawn red ring or glow at the
-  "You see," beat. Avoid that exact red anywhere else.
+- **The trick object** gets the channel accent `#FF2A2A`: ONE hand-drawn red ring at the "You see," beat.
+  Avoid that exact red anywhere else, and never use other rings as FX (sound is drawn as 3D notes).
 - **The analogy** ("it's like...") is shown literally as its own designed character and small set.
 - White flashes: 0-1 per Short, only for a literal light (explosion, lightning, camera flash).
 
@@ -108,7 +110,9 @@ Every noun and verb in the narration gets a visual. 3+ characters on screen in a
 ## CAPTIONS
 - 1-2 words at a time (keep short phrases together: "a million", "him by"), hard swaps on word
   timings with an 88→100% pop. **Lilita One** (SIL OFL), white fill, black outline, centred at
-  y ≈ 1250-1350 of 1920, inside the safe area via `<FitText>`. Never over a face.
+  y ≈ 1250-1350 of 1920, inside the safe area via `<FitText>`. Never over a face: close-ups keep faces
+  above y ≈ 1150 (`node scripts/toon_faces.mjs <slug>` checks every frame). Numbers show as numbers
+  ("2600", "$12") via the voice script's caption merges.
 
 ## SOUND (code-made, see CLAUDE.md SOUND)
 - Voice: compressed about 3:1 (5-6 dB loudness range) so every word is equally present; never
@@ -123,7 +127,7 @@ Every noun and verb in the narration gets a visual. 3+ characters on screen in a
 
 ## PERFORMANCE
 - GPU render (Kaggle) is the default; CPU `swangle` is the fallback, about 3.5 s/frame for a heavy scene
-  (a 60 s Short ≈ 1.75 h), so keep scenes reasonable either way: pixel ratio 1, shadows only from the
+  (a 60 s Short ≈ 1.75 h; measured on the 12-thread laptop: phreak v2, 1658 frames in 41.5 min at `--concurrency=8`), so keep scenes reasonable either way: pixel ratio 1, shadows only from the
   key light, textures at most 2048 px, character canvases redrawn only when pose, face or blink changes.
 - Stills for review render on CPU; time frames 0-59 once and fix any scene that is far slower than the rest.
 
@@ -132,7 +136,10 @@ Every noun and verb in the narration gets a visual. 3+ characters on screen in a
   <proxy.mp4>`. It must PASS: anything moving ≥ 95%, local motion ≥ 91%, dead frames ≤ 4.5%, longest dead
   stretch ≤ 0.7 s, moving area ≥ 30%, composition change ≤ 2.2 s, hard cuts ≤ 2. If it fails, add story
   actions, reactors, background life and parallax. Never just add camera wiggle.
-- Stills from the middle of EVERY shot plus every punch word, tiled into a contact sheet and LOOKED at:
+- Face check: `node scripts/toon_faces.mjs <slug>` prints OK (no caption over a face, no accidental edge
+  crop, no face wider than 60%). The story exports `camAt`, `heads`, `DURATION`; frame shots with `aim()`.
+- Stills from the middle of EVERY shot plus every punch word (`node scripts/toon_stills.mjs <Comp> sheet.jpg
+  --frames=...` or `--every=30`), tiled into a contact sheet and LOOKED at:
   white faces, brows visible, no hat-only, cropped-face or body-part-only frames, no empty set, captions
   clear of faces, 4+ hue families, signs readable, the trick object's red ring placed right, no camera
   inside a wall. Two review passes minimum.

@@ -35,4 +35,6 @@ Every video gets three thumbnails made from **its own frames**, so each one show
 - Cost: two `claude -p` calls (design + review) and 3-6 Remotion stills, about 1.5-2 minutes per video.
 
 Test run (2026-12-08, toon test Short): object "ONE NOTE" with the ring on the whistle, face "IT WORKED?!",
-stakes "$12 → $0" on the price sign.
+stakes "$12 → $0" on the price sign. Re-run on phreak v2 (2026-12-09): object "TOY WHISTLE", face "HE KNEW",
+stakes "$12 → $0" moved by hand to the globe frame, because the designer put the headline on top of an in-world
+sign that says the same thing (when a frame already shows the headline's words, pick another frame).

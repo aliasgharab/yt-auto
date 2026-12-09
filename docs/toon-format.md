@@ -1,6 +1,6 @@
 # Toon format: cartoon story Shorts (research + wiring plan)
 
-Started 2026-12-07. Status: **kit built and a 21.6 s test Short rendered (2026-12-08); not wired into the nightly yet.**
+Started 2026-12-07. Status: **kit built and the 55 s reference Short "phreak" (v2) rendered (2026-12-08); not wired into the nightly yet.**
 
 | File | Role |
 |---|---|
@@ -10,7 +10,12 @@ Started 2026-12-07. Status: **kit built and a 21.6 s test Short rendered (2026-1
 | `film/scripts/qa_motion.py` | Motion gate (optical flow): PASS/FAIL against the measured targets |
 | `film/src/toon/` | The kit: `engine.ts` (three.js world + cards + ink/grade/DOF passes), `cast.ts` (our characters), `motion.ts` (camera keys, creep, roll, kicks, walk, blink), `paint.ts` (painted textures, signs), `lights.ts`, `ToonCanvas.tsx` (Remotion host), `ToonCaptions.tsx` |
 | `film/src/toons/phreak/` | The reference Short (test): "the cereal-box whistle", world + story + composition `ToonPhreak` |
-| `film/scripts/toon_sounds.py` | Code-made music bed + SFX per Short (`python3 scripts/toon_sounds.py phreak`) |
+| `film/scripts/toon_sounds.py` | Code-made music bed + SFX per Short, cued from the word timings (`python3 scripts/toon_sounds.py phreak`) |
+| `film/scripts/toon_voice.py` | Storyteller narration: Chatterbox on CPU from `film/narration/<slug>.json`, takes checked by Whisper, silence-only trims, word timings + caption merges (`uv run python film/scripts/toon_voice.py phreak`) |
+| `film/tools/voice/refs/storyteller.wav` | The original storyteller reference (Kokoro `am_eric`, +2 semitones; `toon_voice.py --make-ref`) |
+| `film/scripts/toon_faces.mjs` | Face QA on every frame without rendering: captions over faces, accidental edge crops, faces over 60% wide (`node scripts/toon_faces.mjs phreak`) |
+| `film/scripts/toon_stills.mjs` | Review stills in one CPU browser session, tiled into a labelled contact sheet |
+| `film/scripts/toon_master.py` | Face glow + two-pass loudnorm (-14 LUFS, -2 dBTP) with a CPU encoder |
 
 ## 1. The reference channel (@RicksClips3000, studied 2026-12-07)
 
@@ -95,23 +100,45 @@ GPU probe results: see section 6.
   channel rule is code-made audio for Content ID safety. Revisit only with a licence-logged CC0 library.
 - **Truth:** the mechanism must be real; invented plots never get pinned on real named people or dates.
 
-## 6. The test Short (2026-12-08)
-`ToonPhreak`, 648 frames: 1960s street at golden hour, phone booth, grocery, diner, poles and wires with birds,
-the globe; 7 characters (3 friends, hero, grocer, 2 passers-by); ~17 compositions; Chatterbox voice from an
-original Kokoro reference (am_eric +2 semitones, exaggeration 0.72); code-made bed and SFX.
-- Motion gate: PASS (100% moving, 44% moving area, composition change every 1.54 s, 0 hard cuts detected).
-- Final mix: -14.0 LUFS, peak -2.5 dB; whisper hears 100% of the script words over the music.
-- Render: `--gl=angle-egl` on the laptop's MX550 = 0.18 s/frame (648 frames in ~2 min at full size).
-  `--gl=angle` fails to create a WebGL context on this machine; `vulkan` also works; `swangle` (CPU) works
-  but the kit measured ~3.5 s/frame for heavy scenes.
-- Local recipe: `npx remotion render src/index.ts ToonPhreak out/phreak_raw.mp4 --gl=angle-egl`, then ffmpeg face
-  glow (screen blend 0.4) + two-pass loudnorm to -14 LUFS / -2 dBTP (h264_nvenc, libopenh264 fallback).
-- Kaggle GPU probe (`kernelkids/yt-auto-gpu-probe`, renders a 90-frame three.js scene with each `--gl` mode):
-  pushed 2026-12-08, still queued for a GPU at the time of writing. Check with
-  `kaggle kernels status kernelkids/yt-auto-gpu-probe`; results land in `results.json` of its output.
+## 6. The reference Short "phreak" (v2, 2026-12-08)
+`ToonPhreak`, 1658 frames (55.3 s). Person + trick + twist: John Draper ("Captain Crunch", played by our own cast
+character with a name label) blows a cereal-box toy whistle into a pay phone; "You see," the network signalled
+"this line is free" with a 2600 Hz tone and the whistle hit it exactly; the twist: a magazine story gets him
+arrested for toll fraud (1972), and two students named Steve read it too, build and sell blue boxes, and later
+start Apple. Facts checked: the whistle's 2600 Hz, the 1971 magazine story and 1972 toll-fraud arrest, the
+$150 blue boxes, and a 1960s Bell System ad offering three minutes "almost anywhere in the world" for $12
+(the script says "could cost").
+- Sets: the golden-hour street (booth, grocery, bank, diner, poles, wires, birds, the floating globe), the phone
+  exchange vault under the booth (switch racks with blinking lamps, singing horns, the 2600 Hz sign, a
+  frequency meter, the TRUNK LINE gate, a tunnel) reached by a dive down a cable duct in the sidewalk, a police
+  car that drives in for the twist, and a college dorm room (window onto a campus) for the ending. 11 characters.
+- Review fixes (v1 → v2): a named person and a twist; "You see," now explains the 2600 Hz mechanism and the $12
+  price moved to the setup; frame 0 shows the stakes ("$12 → $0" tag + the booth's $12.00 rate plate); the globe
+  and price tag read at ~3.5 s; ONE red ring (on the whistle, at "That toy whistle hit 2600"), all yellow rings
+  replaced by 3D music notes; every frame checked by `toon_faces.mjs` (no caption over a face, no accidental
+  edge crop); the ending holds 0.85 s on the punchline; music bed at `volume={0.28}`.
+- Voice: `film/narration/phreak.json` → `toon_voice.py` (Chatterbox, CPU, 2-4 takes per line, Whisper-checked):
+  186 words, 54.4 s of speech, 3.42 words/s, no pause over 0.3 s. Line 9 was reworded ("dial long" came out
+  as "die a long" in every take).
+- Render: `--gl=swangle` on the CPU only (the laptop GPU is off limits): 1658 frames in 41.5 min at
+  `--concurrency=8` (~1.5 s/frame wall on the 12-thread laptop CPU). A framing fix to one shot was re-rendered
+  alone (`--frames=340-425`, 3.3 min) and spliced in. Master: `film/scripts/toon_master.py` (RGB face glow,
+  two-pass loudnorm, libopenh264 here because Fedora's ffmpeg has no libx264).
+- Motion gate (`qa_motion.py` on the final mp4): PASS. 99.9% of frames moving, 99.5% local motion, 0.06% dead
+  frames, 36.8% moving area, a composition change every 2.13 s, 2 hard cuts (globe → street on "Back", street →
+  dorm on "But"; the duct dive and rise are soft). Before the shots' drifts orbited their subjects the moving
+  area was 26.6% (FAIL): slow push-ins add almost nothing once the camera motion is fitted out, orbits add parallax.
+- Final mix: -14.0 LUFS integrated, true peak -3.4 dBTP, loudness range 1.6 LU; music ~20.7 dB under the voice
+  (bed at `volume={0.28}`); Whisper hears 99.4% of the script words in the finished mix.
+- Thumbnails (`thumbs.make`, CPU stills): A "TOY WHISTLE" (red ring on the whistle), B "HE KNEW", C "$12 → $0"
+  re-made on the globe frame (on the booth frame the headline sat on top of the in-world "$12 → $0" tag).
+- v1 (21.6 s, 2026-12-08) was rendered with `--gl=angle-egl` on the laptop's MX550 (0.18 s/frame; `--gl=angle`
+  fails to get a WebGL context there, `vulkan` works). The user has since ruled the laptop GPU out: render on
+  the CPU (`swangle`) or on Kaggle. Kaggle GPU probe: `kernelkids/yt-auto-gpu-probe` (`kaggle kernels status
+  kernelkids/yt-auto-gpu-probe`; results in `results.json` of its output).
 
-Known gaps in the test: narration 3.3 words/s (target 3.7: write a slightly longer script rather than speeding
-up the voice); characters walk front-on (no side view yet); only one set style (golden street).
+Known gaps: characters still walk front-on (no side view); one Short is not yet a style range (one street,
+one vault, one room).
 
 ## 7. Thumbnails
 Topic thumbnails (`src/yt_auto/thumbs.py`, `docs/thumbnails.md`) work for both formats: `fmt="toon"` makes

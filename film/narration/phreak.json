@@ -1,0 +1,98 @@
+{
+  "voice": {
+    "ref": "tools/voice/refs/storyteller.wav",
+    "exaggeration": 0.72,
+    "cfg_weight": 0.32
+  },
+  "captions": {
+    "merge": {
+      "twenty-six hundred": "2600",
+      "twelve dollars.": "$12.",
+      "a hundred and fifty bucks": "$150"
+    }
+  },
+  "lines": [
+    {
+      "text": "This guy blows a toy whistle into a pay phone, and the phone company stops charging him.",
+      "pause": 0.07
+    },
+    {
+      "text": "Back then, a three-minute call overseas could cost twelve dollars.",
+      "pause": 0.07,
+      "takes": 4
+    },
+    {
+      "text": "His name is John Draper, and the whistle came free in a box of cereal.",
+      "pause": 0.07
+    },
+    {
+      "text": "So people call him Captain Crunch.",
+      "pause": 0.07
+    },
+    {
+      "text": "Anyone walking by would laugh.",
+      "pause": 0.06,
+      "takes": 4
+    },
+    {
+      "text": "\"Bro, you're whistling at a phone.\"",
+      "pause": 0.07,
+      "takes": 4
+    },
+    {
+      "text": "But he blows one long note, and the line goes dead quiet.",
+      "pause": 0.07
+    },
+    {
+      "text": "Then, a click.",
+      "pause": 0.07
+    },
+    {
+      "text": "Now he calls long distance, and he doesn't pay a cent.",
+      "pause": 0.14,
+      "takes": 4
+    },
+    {
+      "text": "You see, the phone network talked to itself in musical tones.",
+      "pause": 0.07
+    },
+    {
+      "text": "And one tone, twenty-six hundred hertz, meant this line is free.",
+      "pause": 0.07
+    },
+    {
+      "text": "That toy whistle hit twenty-six hundred, exactly.",
+      "pause": 0.07
+    },
+    {
+      "text": "So the network thought the call was over, and handed him the line.",
+      "pause": 0.14,
+      "takes": 4
+    },
+    {
+      "text": "Then a magazine tells his story, and the cops read it too.",
+      "pause": 0.07
+    },
+    {
+      "text": "Captain Crunch gets arrested for toll fraud.",
+      "pause": 0.14
+    },
+    {
+      "text": "But two other readers loved that story.",
+      "pause": 0.06
+    },
+    {
+      "text": "Two students, both named Steve.",
+      "pause": 0.07,
+      "takes": 4
+    },
+    {
+      "text": "They build their own blue boxes, and sell them for a hundred and fifty bucks each.",
+      "pause": 0.07
+    },
+    {
+      "text": "A few years later, those two start a little company called Apple.",
+      "pause": 0.0
+    }
+  ]
+}
