@@ -14,6 +14,7 @@ $frame_context
 This Short publishes automatically if you pass it, so judge it against the channel's own rules
 (film/TOON.md). Look for real, visible problems only:
 - a caption on top of a face, or text clipped by the frame edge
+- a prop or set piece drawn across a face's eyes or brows (it reads like a censor bar or a glitch)
 - a face that is not pure white (tinted, dark, grey) or has no visible brows (a hat covering them)
 - a frame that shows only a hat, feet, legs or a torso with no face, a face cut off by the frame edge, or a
   face filling more than about 60% of the width
@@ -24,6 +25,7 @@ This Short publishes automatically if you pass it, so judge it against the chann
 - a frame that clearly shows something unrelated to the line being spoken
 Motion blur, depth of field, haze, roll and fast camera moves are intended. Do not report taste.
 
-Severity: "fail" = would embarrass the channel (caption over a face, garbled or broken figures, a copied
-character or logo, an empty or black frame). "warn" = noticeable but minor.
+Severity: "fail" = would embarrass the channel (caption over a face, anything drawn across a face's eyes or
+brows, garbled or broken figures, a copied character or logo, an empty or black frame). "warn" = noticeable but
+minor. This Short publishes on a pass OR a warn, so anything you would not want public is a fail.
 verdict = "fail" if any fail issue, else "warn" if any warn issue, else "pass".

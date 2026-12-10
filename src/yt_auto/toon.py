@@ -243,11 +243,31 @@ def taken_slugs(cfg: dict) -> set[str]:
     return names | {"np", "os", "sys", "wave", "rng", "sr", "fps", "out", "voice"}
 
 
+QUESTION_WORDS = ("how", "why", "what", "who", "when", "where", "did", "does", "do", "can", "is", "was")
+FILLER = set("how why what who when where did does do can is was the a an to of in on for and with by".split())
+
+
+def covers(text: str, phrase: str) -> bool:
+    """The text already says the phrase: at least 3/4 of its content words appear in it."""
+    words = [w for w in re.findall(r"[a-z0-9$]+", phrase.lower()) if w not in FILLER]
+    have = set(re.findall(r"[a-z0-9$]+", text.lower()))
+    return bool(words) and sum(w in have for w in words) >= 0.75 * len(words)
+
+
+def lead(summary: str, phrase: str) -> str:
+    """The description's first sentence carries the main search phrase (shown before 'more'), naturally."""
+    s = " ".join(summary.split())
+    p = " ".join(phrase.split()).strip(" ?.:")
+    if not p or covers(s[:160], p):
+        return s
+    p = p[:1].upper() + p[1:]
+    return f"{p}? {s}" if p.split()[0].lower() in QUESTION_WORDS else f"{p}: {s}"
+
+
 def describe(sc: dict) -> str:
-    """Summary led by the top search phrase (shown before 'more'), checked sources, disclosure, topic hashtags."""
-    from .seo import lead_with
+    """Summary led by the top search phrase, checked sources, disclosure, topic hashtags."""
     ph = phrases(sc)
-    summary = lead_with(sc["summary"], ph[0]) if ph else sc["summary"]
+    summary = lead(sc["summary"], ph[0]) if ph else " ".join(sc["summary"].split())
     return make_description(summary, sc.get("sources") or [], clean_hashtags(sc.get("hashtags") or []))
 
 

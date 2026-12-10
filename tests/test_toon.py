@@ -588,3 +588,12 @@ def test_bundle_keeps_source_maps(tmp_path, monkeypatch):
     monkeypatch.setattr(toon, "_run", fake_run)
     b = toon.stage_bundle(_cfg(tmp_path), "demo", tmp_path / "job")
     assert (b / "bundle.js.map").exists() and not (tmp_path / "job" / "bundle_public").exists()
+
+
+def test_description_lead_never_repeats_what_the_summary_says():
+    assert toon.lead("How MIT students beat the lottery: a roll-down made tickets pay.", "how did mit students beat the lottery") \
+        == "How MIT students beat the lottery: a roll-down made tickets pay."
+    assert toon.lead("A roll-down made every ticket pay.", "how did mit students beat the lottery") \
+        == "How did mit students beat the lottery? A roll-down made every ticket pay."
+    assert toon.lead("A roll-down made every ticket pay.", "cash winfall loophole") \
+        == "Cash winfall loophole: A roll-down made every ticket pay."
