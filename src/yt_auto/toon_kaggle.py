@@ -179,9 +179,13 @@ def push_dataset(u: str, job: str, folder: Path, note: str) -> None:
     raise KaggleError(f"dataset {did} never became ready")
 
 
-def run_job(job: str, files: dict[str, Path], spec: dict, out_dir: Path, timeout_min: float, poll_s: int = 30) -> dict:
+def run_job(job: str, files: dict[str, Path], spec: dict, out_dir: Path, timeout_min: float, poll_s: int = 30,
+            queue_timeout_min: float | None = None) -> dict:
     """Upload `files` (+ job.json = spec + nonce) as the job's dataset, run the T4 kernel, wait, download its
-    output into out_dir and return its results.json. Raises KaggleError on any failure."""
+    output into out_dir and return its results.json. Raises KaggleError on any failure, and also when the kernel
+    is still QUEUED (no T4 free) after queue_timeout_min, so the caller falls back to the CPU at once instead of
+    waiting out the whole timeout (2026-12-10: the account got no T4 all day). The pending note stays, so a
+    resumed build with the same inputs still picks that run up if it ever starts."""
     ok, why = available()
     if not ok:
         raise KaggleError(why)
@@ -228,6 +232,8 @@ def run_job(job: str, files: dict[str, Path], spec: dict, out_dir: Path, timeout
         if st != last or time.time() - said > 300:     # a T4 can sit in Kaggle's queue for a while: say so
             print(f"  kaggle {job}: {st} ({(time.time() - t0) / 60:.1f} min)", flush=True)
             last, said = st, time.time()
+        if st == "queued" and queue_timeout_min and time.time() - t0 > queue_timeout_min * 60:
+            raise KaggleError(f"kernel {kid} still queued after {queue_timeout_min:.0f} min: no T4 free")
         if st in ("complete", "error", "cancelled"):
             shutil.rmtree(got, ignore_errors=True)
             got.mkdir()
@@ -256,13 +262,13 @@ def run_job(job: str, files: dict[str, Path], spec: dict, out_dir: Path, timeout
 # ---------------------------------------------------------------- the two jobs
 
 def voice(slug: str, narration: Path, ref: Path, film_dir: Path, dest: Path, work: Path, *, takes: int = 3,
-          retake_rounds: int = 2, timeout_min: float = 60) -> dict:
+          retake_rounds: int = 2, timeout_min: float = 60, queue_timeout_min: float | None = None) -> dict:
     """Voice the narration on the T4; copies <slug>.wav/.json/.words.json into dest (film/public/voice)."""
     repo = film_dir.parent
     files = {"toon_voice.py": film_dir / "scripts/toon_voice.py", "clone_tts.py": repo / "tools/clone/clone_tts.py",
              "captions.py": repo / "src/yt_auto/captions.py", "narration.json": narration, "storyteller.wav": ref}
     spec = {"slug": slug, "ref": str(ref.resolve().relative_to(repo.resolve())), "takes": takes, "retake_rounds": retake_rounds}
-    res = run_job("voice", files, spec, work, timeout_min)
+    res = run_job("voice", files, spec, work, timeout_min, queue_timeout_min=queue_timeout_min)
     src = Path(res["_dir"])
     dest.mkdir(parents=True, exist_ok=True)
     for ext in ("wav", "json", "words.json"):
@@ -277,12 +283,12 @@ def voice(slug: str, narration: Path, ref: Path, film_dir: Path, dest: Path, wor
 
 
 def render(slug: str, comp: str, bundle: Path, out: Path, work: Path, *, remotion: str = "4.0.545", react: str = "19.3.1",
-           frames: str | None = None, timeout_min: float = 90) -> dict:
+           frames: str | None = None, timeout_min: float = 90, queue_timeout_min: float | None = None) -> dict:
     """Render `comp` from a Remotion bundle on the T4 (--gl=angle-egl after NVIDIA's GL library fix) into `out`.
     Asserts from the render log that every Chrome tab drew on the Tesla T4."""
     spec = {"slug": slug, "comp": comp, "remotion": remotion, "react": react,
             "timeout_s": int(max(600, timeout_min * 60 - 900)), **({"frames": frames} if frames else {})}
-    res = run_job("render", {"bundle": bundle}, spec, work, timeout_min)
+    res = run_job("render", {"bundle": bundle}, spec, work, timeout_min, queue_timeout_min=queue_timeout_min)
     src = Path(res["_dir"])
     log = "\n".join(p.read_text(errors="replace") for p in src.rglob("*.log"))
     rends = renderers(log)

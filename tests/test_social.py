@@ -266,11 +266,12 @@ def test_dump_stays_under_notion_limit():
     assert len(social.dump(st)) < 2000
 
 
-def test_week_lines(ccfg):
+def test_week_lines(ccfg, monkeypatch):
+    monkeypatch.delenv("ZERNIO_API_KEY", raising=False)
     rows = [{social.COLUMN: json.dumps({"p": {"tiktok": {"status": "published", "at": (NOW - timedelta(days=1)).isoformat()},
                                               "instagram": {"status": "failed", "at": (NOW - timedelta(days=2)).isoformat()}}})},
             {social.COLUMN: json.dumps({"p": {"tiktok": {"status": "published", "at": (NOW - timedelta(days=9)).isoformat()}}})}]
-    assert social.week_lines(ccfg, rows, NOW) == ["Elsewhere: 1 TikTok this week (1 failing)"]
+    assert social.week_lines(ccfg, rows, NOW) == ["TikTok: 1 post", "Instagram: 0 posts, 1 failing"]
     assert social.week_lines(ccfg, [], NOW) == []
 
 
@@ -280,3 +281,43 @@ def test_pipeline_stash_adds_the_column(cfg, fake_notion, monkeypatch):
     assert pipeline._stash(cfg, fake_notion([]), Path("x")) == {social.COLUMN: '{"asset":"a.mp4","p":{}}'}
     monkeypatch.setattr(social, "stash", lambda c, j: (_ for _ in ()).throw(RuntimeError("x")))
     assert pipeline._stash(cfg, fake_notion([]), Path("x")) == {}
+
+
+def test_sync_stats_keeps_latest_views_and_a_fair_72h_snapshot(ccfg, fake_notion):
+    def st(**p):
+        return json.dumps({"p": p})
+    first = lambda h: (NOW - timedelta(hours=h)).isoformat()   # noqa: E731
+    rows = [{"_id": "a", "Title": "A", "Status": "Live",
+             social.COLUMN: st(tiktok={"status": "published", "id": "t1", "first": first(80)},
+                               instagram={"status": "published", "id": "i1", "first": first(10)})},
+            {"_id": "b", "Title": "B", "Status": "Live", social.COLUMN: st(tiktok={"status": "published", "id": "t2", "first": first(200)})},
+            {"_id": "c", "Title": "C", "Status": "Live", social.COLUMN: st(tiktok={"status": "failed", "id": "t3"})}]
+
+    class Z:
+        def analytics(self, platform, since, until):
+            return {"tiktok": [{"_id": "t1", "analytics": {"views": 900}}, {"_id": "t2", "analytics": {"views": 5000}},
+                               {"_id": "t3", "analytics": {"views": 7}}],
+                    "instagram": [{"_id": "i1", "analytics": {"views": 40}}]}[platform]
+    nc = fake_notion(rows)
+    assert social.sync_stats(ccfg, nc, NOW, client=Z(), rows=nc.rows) == 2
+    a, b = social.parse(nc.rows[0])["p"], social.parse(nc.rows[1])["p"]
+    assert a["tiktok"]["v"] == 900 and a["tiktok"]["v72"] == 900      # 80 h old: inside the 72-96 h window
+    assert a["instagram"]["v"] == 40 and "v72" not in a["instagram"]  # 10 h old: too young for a score
+    assert b["tiktok"]["v"] == 5000 and "v72" not in b["tiktok"]      # 200 h old: too late for a fair snapshot
+    assert "v" not in social.parse(nc.rows[2])["p"]["tiktok"]          # a failed post has no views to track
+    assert social.views72(nc.rows[0]) == {"tiktok": 900.0} and social.views72({}) == {}
+
+
+def test_week_lines_add_followers_from_zernio(ccfg):
+    rows = [{social.COLUMN: json.dumps({"p": {"tiktok": {"status": "published", "id": "t1", "v": 1234,
+                                                         "first": (NOW - timedelta(days=1)).isoformat()}}})}]
+
+    class Z:
+        def accounts(self):
+            return {"tiktok": {"_id": "acc-t"}, "instagram": {"_id": "acc-i"}}
+
+        def account_insights(self, p, acc, since, until):
+            return {"tiktok": {"follower_count": 300, "followers_gained": 55},
+                    "instagram": {"follower_count": 80, "followers_gained": 0}}[p]
+    assert social.week_lines(ccfg, rows, NOW, client=Z()) == [
+        "TikTok: 1 post, 1,234 views, 300 followers (+55)", "Instagram: 0 posts, 80 followers"]

@@ -1,4 +1,4 @@
-"""Toon format: 40-65 s vertical cartoon story Shorts (rules: film/TOON.md; research + plan: docs/toon-format.md).
+"""Toon format: 90 s vertical cartoon story Shorts (rules: film/TOON.md; research + plan: docs/toon-format.md).
 
   build_toon(cfg, topic, job)   script (toon_writer) -> script check -> narration JSON -> voice (Kaggle T4, CPU
                                 fallback) -> scenes (headless Claude Code, toon_director) -> face check -> music + SFX
@@ -28,8 +28,8 @@ from .film import _run, check_sources, film_root, make_description, precheck_scr
 FPS = 30
 PAUSE = 0.07                 # between lines (phreak: 0.06-0.07 s; TOON.md: no pause over ~0.45 s)
 TITLE_STYLES = ("that_did", "doesnt_work", "nobody", "why_group", "breaks_rule")
-LENGTHS = {"s45": (135, 150), "s55": (165, 180), "s65": (190, 205)}   # words; the storyteller reads ~3.2-3.4 words/s
-SPEECH_S = (38.0, 64.0)      # narration length a toon may have (TOON.md: 40-65 s incl. the held punchline)
+SPEECH_S = (82.0, 95.0)      # narration length a toon may have: ~90 s Shorts, fixed (user, 2026-12-10)
+WANT_S = 89.0               # the narration length a rewrite aims for
 INTENTS = ("informational", "how-to", "comparison", "problem-solving")
 CAPTION_STYLES = ("curiosity", "direct", "relatable")
 GENERIC_TAGS = {"fyp", "foryou", "foryoupage", "fy", "viral", "viralvideo", "trending", "trend", "explore", "explorepage",
@@ -38,24 +38,29 @@ VOICE = {"ref": "tools/voice/refs/storyteller.wav", "exaggeration": 0.72, "cfg_w
 CPU_GL = "swangle"
 RUNNER_GL = "angle-egl"      # Mesa llvmpipe on a GPU-less runner
 DEFAULTS = {"director_model": "opus", "director_timeout_min": 150, "reference": "phreak", "takes": 3,
-            "retake_rounds": 2, "fallback_gl": "auto", "concurrency": None, "repairs": 1,
-            "kaggle": {"voice": True, "render": True, "voice_timeout_min": 60, "render_timeout_min": 90}}
+            "retake_rounds": 2, "cpu_takes": 1, "fallback_gl": "auto", "concurrency": None, "repairs": 1,
+            "kaggle": {"voice": True, "render": True, "voice_timeout_min": 60, "render_timeout_min": 90,
+                       "queue_timeout_min": 20}}
 
 
 def tcfg(cfg: dict) -> dict:
     user = cfg.get("toon") or {}
     out = {**DEFAULTS, **user, "kaggle": {**DEFAULTS["kaggle"], **(user.get("kaggle") or {})}}
-    out["words"] = list(((cfg.get("formats") or {}).get("toon") or {}).get("words") or [165, 195])
+    out["words"] = list(((cfg.get("formats") or {}).get("toon") or {}).get("words") or [285, 305])
     return out
 
 
 # ---------------------------------------------------------------- pure helpers (tested)
 
+def _queue_min(t: dict) -> float | None:
+    """How long a Kaggle kernel may sit QUEUED before the CPU fallback takes over (0 / None = wait the full timeout)."""
+    q = (t.get("kaggle") or {}).get("queue_timeout_min")
+    return float(q) if q else None
+
+
 def word_range(cfg: dict, levers: dict | None = None) -> tuple[int, int]:
-    """The writer's word budget: the `length` lever's arm, else formats.toon.words."""
-    arm = (levers or {}).get("length")
-    if arm in LENGTHS:
-        return LENGTHS[arm]
+    """The writer's word budget: formats.toon.words. Toons are a fixed ~90 s (user, 2026-12-10), so there is no
+    length lever any more; an old row's `length` pick is ignored."""
     lo, hi = tcfg(cfg)["words"]
     return int(lo), int(hi)
 
@@ -173,7 +178,7 @@ def social_meta(sc: dict) -> dict:
     return {"caption": best_caption(sc), "hashtags": clean_hashtags(sc.get("hashtags") or [])}
 
 
-def word_target(words: int, speech_s: float, want_s: float = 55.0) -> int:
+def word_target(words: int, speech_s: float, want_s: float = WANT_S) -> int:
     """Words that would voice to about want_s, given what this script measured."""
     return max(100, int(round(words * want_s / max(speech_s, 1.0) / 5.0) * 5))
 
@@ -365,7 +370,8 @@ def stage_voice(cfg: dict, sc: dict, job: Path) -> dict:
         if ok:
             try:
                 res = toon_kaggle.voice(slug, narr, root / VOICE["ref"], root, vdir, Path(job), takes=int(t["takes"]),
-                                        retake_rounds=int(t["retake_rounds"]), timeout_min=float(t["kaggle"]["voice_timeout_min"]))
+                                        retake_rounds=int(t["retake_rounds"]), timeout_min=float(t["kaggle"]["voice_timeout_min"]),
+                                        queue_timeout_min=_queue_min(t))
                 where = {"where": "kaggle-t4", "minutes": res.get("_minutes"), "report": res.get("report")}
             except Exception as e:  # noqa: BLE001 - the CPU voice is slower but always there
                 print(f"  kaggle voice failed, voicing on this machine's CPU: {type(e).__name__}: {e}", flush=True)
@@ -373,7 +379,10 @@ def stage_voice(cfg: dict, sc: dict, job: Path) -> dict:
             print(f"  kaggle unavailable ({why}): voicing on this machine's CPU", flush=True)
     if where is None:
         t0 = time.time()
-        _run([sys.executable, "scripts/toon_voice.py", slug, "--takes", str(t["takes"]), "--retake-rounds", str(t["retake_rounds"])],
+        # CPU: ~70 s a take, so ONE take per line first (a 90 s toon is ~35 lines) and retakes only for the lines
+        # Whisper didn't hear right; three takes each would not fit the CI job next to the director and the render
+        _run([sys.executable, "scripts/toon_voice.py", slug, "--takes", str(t.get("cpu_takes") or 1),
+              "--retake-rounds", str(t["retake_rounds"])],
              root, timeout=6 * 3600, what="toon_voice.py")
         rep = cfg["_root"] / "out/voice" / slug / "report.json"
         where = {"where": "cpu", "minutes": round((time.time() - t0) / 60, 1),
@@ -532,7 +541,8 @@ def stage_render(cfg: dict, sc: dict, job: Path) -> Path:
             try:
                 rv, react = _versions(root)
                 res = toon_kaggle.render(slug, comp, bundle, raw, job, remotion=rv, react=react,
-                                         timeout_min=float(t["kaggle"]["render_timeout_min"]))
+                                         timeout_min=float(t["kaggle"]["render_timeout_min"]),
+                                         queue_timeout_min=_queue_min(t))
                 info = {"where": "kaggle-t4", "gl": "angle-egl", "renderer": res.get("renderer"), "minutes": res.get("_minutes"),
                         "render_s": (res.get("render") or {}).get("seconds")}
             except Exception as e:  # noqa: BLE001 - render here instead
@@ -738,7 +748,7 @@ def fit_length(cfg: dict, sc: dict, job: Path, timings: dict) -> tuple[dict, dic
         print(f"  narration is {d:.1f} s ({words} words), outside {lo:.0f}-{hi:.0f} s: rewriting to ~{want} words", flush=True)
         new = write_script(cfg, sc["subject"], [], "", [
             f"LENGTH: the voiced narration of your last draft ran {d:.0f} seconds at {words} words. Keep the same story, "
-            f"hook and twist but write {want - 5}-{want + 5} words in total (it must voice to 45-60 seconds)."],
+            f"hook and twist but write {want - 5}-{want + 5} words in total (it must voice to {lo:.0f}-{hi:.0f} seconds)."],
             sc.get("levers") or {})
         new = gate_script(cfg, {**new, "slug": sc["slug"]}, sc.get("topic"), [], "", [], sc.get("levers") or {}, rewrites=1)
         new["slug"], new["levers"], new["topic"] = sc["slug"], sc.get("levers"), sc.get("topic", "")
@@ -747,7 +757,7 @@ def fit_length(cfg: dict, sc: dict, job: Path, timings: dict) -> tuple[dict, dic
         sc = new
         (Path(job) / "script.json").write_text(json.dumps(sc, indent=2, ensure_ascii=False))
         timings = stage_voice(cfg, sc, job)
-    raise RuntimeError(f"toon narration is {timings['duration']:.1f} s even after a shorter rewrite (want {lo:.0f}-{hi:.0f} s)")
+    raise RuntimeError(f"toon narration is {timings['duration']:.1f} s even after a rewrite to length (want {lo:.0f}-{hi:.0f} s)")
 
 
 def _build_toon(cfg: dict, topic, job, *, guidance, feedback, on_script, past, recent, levers, repair, box) -> Path:

@@ -4,7 +4,9 @@ Transient = worth retrying and NOT a bug: network drops, timeouts, 429/5xx, Hugg
 hiccups, Claude overload / usage-limit. A Short whose build still fails for a transient reason after
 the retries goes back to Idea (tried again next night) instead of Failed.
 
-  yt-auto preflight      Chatterbox loads, Notion + YouTube + Claude logins work; exit 1 if not (logged, no push)
+  yt-auto preflight      every login and key works (Notion, YouTube, Claude, Zernio, Kaggle; Chatterbox loads);
+                         a broken one pushes an alert to the phone at once; exit 1 if anything fails
+  yt-auto preflight --quick   the same without the Claude call and Chatterbox (the 6-hourly login check)
 """
 
 from __future__ import annotations
@@ -163,8 +165,66 @@ def _check_chatterbox(cfg):
     return "loaded"
 
 
+def _check_zernio(cfg):
+    from . import social
+    if not social.ccfg(cfg).get("enabled") or not social.platforms(cfg):
+        return "skipped (cross-posting off)"
+    key = social.api_key()
+    if not key:
+        return "skipped (no ZERNIO_API_KEY: cross-posting is off until it exists)"
+    accs = social.Zernio(key).accounts()      # 401 here = the key was revoked
+    missing = [p for p in social.platforms(cfg) if p not in accs]
+    if missing:
+        raise RuntimeError(f"not connected (or disconnected) in Zernio: {', '.join(missing)}")
+    return ", ".join(f"{p} @{accs[p].get('username')}" for p in social.platforms(cfg))
+
+
+KAGGLE_API = "https://www.kaggle.com/api/v1/kernels/list?user={user}&pageSize=1"   # 200 with the key, 401 without
+                                                                                 # (checked 2026-12-10)
+
+
+def _check_kaggle(cfg, opener=None):
+    """The Kaggle key still works (a 401/403 is a broken key; anything else is Kaggle's problem, not a login)."""
+    import base64
+    import json as _json
+    import os
+    import urllib.request
+    from pathlib import Path
+    k = (cfg.get("toon") or {}).get("kaggle") or {}
+    if (cfg.get("default_format") != "toon") or not (k.get("voice", True) or k.get("render", True)):
+        return "skipped (no Kaggle jobs)"
+    u, key = os.environ.get("KAGGLE_USERNAME"), os.environ.get("KAGGLE_KEY")
+    kj = Path.home() / ".kaggle/kaggle.json"
+    if not (u and key) and kj.exists():
+        d = _json.loads(kj.read_text())
+        u, key = d.get("username"), d.get("key")
+    if not (u and key):
+        return "skipped (no Kaggle login: voice and render run on the CPU)"
+    auth = base64.b64encode(f"{u}:{key}".encode()).decode()
+    req = urllib.request.Request(KAGGLE_API.format(user=u), headers={"Authorization": f"Basic {auth}"})
+    try:
+        with (opener or urllib.request.urlopen)(req, timeout=30) as r:
+            r.read()
+    except urllib.error.HTTPError as e:
+        if e.code in (401, 403):
+            raise RuntimeError(f"Kaggle rejected the key for {u} (HTTP {e.code})") from None
+        return f"unverified (Kaggle HTTP {e.code})"
+    return u
+
+
 CHECKS = {"notion": _check_notion, "youtube": _check_youtube, "claude": _check_claude,
-          "chatterbox": _check_chatterbox}
+          "chatterbox": _check_chatterbox, "zernio": _check_zernio, "kaggle": _check_kaggle}
+QUICK = ("notion", "youtube", "zernio", "kaggle")     # no model call, no model load: cheap enough every 6 h
+
+# what to do, in one line, for each broken login (shown in the phone alert)
+FIX = {
+    "notion": "the Notion token was revoked or the board isn't shared with the integration any more (docs/ci-setup.md)",
+    "youtube": "sign in to YouTube again and update the YOUTUBE_TOKEN secret (docs/youtube-setup.md)",
+    "claude": "run `claude setup-token` on the laptop and update the CLAUDE_CODE_OAUTH_TOKEN secret",
+    "chatterbox": "the CPU voice model failed to load (see the run log)",
+    "zernio": "reconnect TikTok/Instagram in Zernio (Connections), or save a new ZERNIO_API_KEY secret",
+    "kaggle": "save a new Kaggle key as the KAGGLE_KEY secret; voice and render use the CPU meanwhile",
+}
 
 
 def preflight(cfg: dict, checks: dict | None = None, sleep=time.sleep) -> dict:
@@ -179,18 +239,19 @@ def preflight(cfg: dict, checks: dict | None = None, sleep=time.sleep) -> dict:
     bad = {k: v[1] for k, v in out.items() if not v[0]}
     if bad:
         from .pipeline import ci_run_url
-        notify.event("yt-auto preflight: tonight's build will fail",
-                    "\n".join(f"{k}: {v}" for k, v in bad.items())[:700], click=ci_run_url(),
-                    tags=["warning"], priority=4)
+        notify.alert(f"yt-auto: {', '.join(bad)} login broken",
+                     "\n".join(f"{k}: {v}\nFix: {FIX.get(k, 'see the run log')}" for k, v in bad.items())[:1500],
+                     click=ci_run_url())
     return out
 
 
 def register(sub) -> None:
-    p = sub.add_parser("preflight", help="check Chatterbox, Notion, YouTube and Claude before the nightly")
+    p = sub.add_parser("preflight", help="check every login and key; a broken one pushes an alert at once")
     p.add_argument("--skip", action="append", default=[], choices=list(CHECKS), help="skip a check")
+    p.add_argument("--quick", action="store_true", help=f"only {', '.join(QUICK)} (no Claude call, no model load)")
 
     def run(a, cfg):
         logging.basicConfig(level=logging.INFO, format="%(message)s")
-        res = preflight(cfg, {k: v for k, v in CHECKS.items() if k not in a.skip})
+        res = preflight(cfg, {k: v for k, v in CHECKS.items() if k not in a.skip and (not a.quick or k in QUICK)})
         return 0 if all(ok for ok, _ in res.values()) else 1
     p.set_defaults(func=run)

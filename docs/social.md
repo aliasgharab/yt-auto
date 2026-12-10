@@ -80,21 +80,25 @@ re-enable the workflows.
 
 - **Build:** when a vertical render passes QA, it's uploaded to the GitHub release `crosspost`, because CI runners
   are wiped after each run. The row's **Crosspost** column in Notion gets its title, summary and hashtags.
-- **Post:** the 30-minute publish run calls `yt-auto crosspost`. A Live row is posted at least `delay_hours` (1) after
-  its YouTube time and at most `max_age_days` (7) after it, so no backlog is ever dumped. At most `per_run` (2) videos
+- **Post:** the 30-minute publish run calls `yt-auto crosspost`. A Live row is posted `delay_hours` (0) after its
+  YouTube time, so all three platforms go out within about 30 minutes of each other, and at most `max_age_days` (7) after it, so no backlog is ever dumped. At most `per_run` (2) videos
   go out per run.
-- **Caption:** the title, a one-line summary, "Full story on YouTube: @ErrataStories", and up to 5 hashtags (the
-  video's own plus `#techhistory #errata`).
+- **Caption:** for toons, the writer's best search-first caption plus 4-6 topic hashtags (`#truestory #errata` added,
+  generic tags like #fyp stripped; Instagram capped at 5). Older film-cut rows keep the title + summary +
+  "Full story on YouTube" caption.
 - **Labels:** posts are marked "made with AI" (`ai_label: true`), because the narrator voice and the scripts are
   AI-made. This matches the synthetic-media flag on the YouTube uploads.
-- **Consent:** TikTok requires each post to be previewed and agreed to. Here that's your **Approve** in Notion: only
-  approved videos that went live on YouTube are cross-posted.
+- **Consent:** TikTok requires each post to be agreed to. Publishing is fully automatic (`publish.auto_approve`):
+  a video that passed the story gate and QA and went live on YouTube counts as approved and is cross-posted.
 - **Retries:** a failed platform is retried every `retry_hours` (3), up to `max_tries` (8), using Zernio's retry so
   nothing is posted twice. A post Zernio is still processing is checked again on the next run. Failures are
   log-only, with no phone pushes.
 - **Tidy:** once a video is on every platform (or has given up), or its row is rejected, its file is deleted from
   the release.
-- **Weekly report:** the Sunday push gets a line like `Elsewhere: 3 Instagram, 3 TikTok this week`.
+- **Stats:** the 6-hourly stats sweep pulls each post's views from Zernio into the Crosspost column (`v`, plus a
+  `v72` snapshot taken 72-96 h after posting). The learning loop scores TikTok and Instagram on `v72`, next to
+  YouTube (`learning.platform_weights`: YouTube 0.6, TikTok 0.2, Instagram 0.2).
+- **Weekly report:** one line per platform, e.g. `TikTok: 7 posts, 8,900 views, 300 followers (+55)`.
 - **Dry run:** `uv run yt-auto crosspost --dry-run` lists what's due and prints the captions, without posting.
 
 The **Crosspost** column holds JSON like

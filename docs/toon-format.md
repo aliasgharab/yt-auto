@@ -331,6 +331,32 @@ story on YouTube" line: the toon is the whole story and both bios point to YouTu
   one face half out at the left edge at 22.9 s. Thumbnails: "THE $2M SACK" (the ring), "THEY KNEW", "MOUNTAIN of
   tickets". Not published (no Notion row); the mp4 and thumbnails are in the main checkout's `out/toon-test/`.
 
+## 10. Running it hands-off (decided 2026-12-10)
+The user's answers on how the pipeline should run, and what changed for them:
+- **Length:** every toon is ~90 s, fixed for now (`formats.toon.words` [285, 305], `toon.SPEECH_S` 82-95 s; the
+  `length` lever is gone). The extra half-minute goes on story beats, never slower shots.
+- **Volume:** one toon a day (`publish.build_days` = every day), public at 5 pm Toronto, auto-approved on a QA pass;
+  TikTok and Instagram follow within ~30 min (`crosspost.delay_hours: 0`).
+- **When it runs:** preflight 10:15 UTC, nightly 10:30 UTC (05:15 / 05:30 Toronto). The owner uses Claude mostly
+  5 pm-1 am Toronto (measured from session history, Nov-Dec 2026), so the build's Claude use starts after their
+  5-hour window has closed and is done long before the 5 pm slot.
+- **Kaggle:** a kernel still QUEUED after `toon.kaggle.queue_timeout_min` (20) falls back to the CPU at once (on
+  2026-12-10 the account got no T4 all day). The CPU voice does one take per line (`toon.cpu_takes`), retaking only
+  lines Whisper doesn't hear right, so voice + director + llvmpipe render fit the CI job. Free GPU backups were
+  checked: Modal's useful free tier needs a card on file and Colab can't be automated, so the free backup is the
+  GitHub runner's CPU.
+- **Alerts:** a broken login or key (YouTube, Notion, Claude, Zernio, Kaggle) pushes an ntfy alert at once
+  (daily full preflight + a `--quick` check every 6 h). Everything else stays in the weekly report.
+- **Weekly report:** one line per platform (YouTube, TikTok, Instagram).
+- **Learning:** the reward mixes YouTube, TikTok and Instagram (`learning.platform_weights` 0.6 / 0.2 / 0.2).
+  YouTube weighs most because its Partner Program is open in Canada (1,000 subscribers + 10M Shorts views in
+  90 days until 2027-01-31; double from 2027-02-01 for new applicants), while TikTok's Creator Rewards may not be
+  and Instagram has no standing Reels payouts there.
+- **Topics:** politics only as non-partisan, educational history of how a rule or loophole worked; no religion; no
+  money tricks told as advice; no private living people (research_toon.md, toon_story_check.md rule 7).
+- **Unchanged:** no recurring mascot (a new cast every toon), Shorts only, English for North America, the same video
+  and time on every platform, comments left alone, $0 budget.
+
 ## Sources
 - ricksclips-style kit (MIT): https://stickstyle.pages.dev/
 - Revid format study: https://www.revid.ai/true-story-cartoon-shorts

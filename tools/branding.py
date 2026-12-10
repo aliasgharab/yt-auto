@@ -28,7 +28,7 @@ DESCRIPTION = (
     "a law, a market. These are the true stories of the people who found the flaw and used it, and what "
     "happened next. A toy whistle that opened the phone network. Students who beat a state lottery with "
     "arithmetic. A game-show contestant who memorised the \"random\" board.\n\n"
-    "Cartoon stories under a minute, with sources in every description.\n\n"
+    "90-second cartoon stories, with sources in every description.\n\n"
     "Every system has a flaw. Go looking for it."
 )
 KEYWORDS = ('"Errata" "true stories" "animated stories" "cartoon stories" loopholes hacks scams "con artists" '

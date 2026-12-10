@@ -1,6 +1,6 @@
 # Toon Bible: vertical cartoon story Shorts
 
-The rules for the `toon` format: 40-65 s vertical Shorts where flat 2D cartoon characters act inside
+The rules for the `toon` format: ~90 s vertical Shorts where flat 2D cartoon characters act inside
 detailed, inked 3D sets while one fast storyteller narrates a story with a trick and a twist.
 **For toon Shorts this file overrides `CLAUDE.md`** wherever the two differ. These carry over from
 `CLAUDE.md` unchanged: SOUND (code-made audio only; toons use `scripts/toon_sounds.py`, one function per Short), TEXT's safe-area and
@@ -12,7 +12,8 @@ format (~33,000 frames; MIT-licensed study kit by @caesarscales, notes in `docs/
 We match the craft bar; the cast, sets, stories and sound are always our own.
 
 ## FORMAT
-- 1080x1920, 30 fps, no letterbox. 40-65 s (m 60.5 s). Frame 0 is already the hook happening:
+- 1080x1920, 30 fps, no letterbox. ~90 s, fixed (user, 2026-12-10; the reference channel's median is 60.5 s, so keep
+  the same pace and spend the extra half-minute on more story, never on slower shots). Frame 0 is already the hook happening:
   no intro, no title card, no logo. Frame 0 also shows the stakes in the world (a price tag, a count): in the
   Shorts feed it does a thumbnail's job. The script's search-first `hook_text` (at most ~5 words, e.g. "$2 TICKETS,
   $1M PROFIT") is readable IN THE WORLD by 2 s (a sign, a tag, a ticket, a headline), never as a title card or a flat

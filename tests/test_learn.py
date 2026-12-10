@@ -101,10 +101,11 @@ def test_weekly_report(fake_notion):
             return {"subs": 12, "subs_net": 3, "total_views": 500, "views": 120, "watch_min": 54, "avg_view_pct": 41.2}
     title, body = report.build({"default_format": "film"}, fake_notion(rows), YT(), now=NOW)
     assert title == "Weekly: 120 views, +3 subs, 1 published"
-    assert "Subscribers: 12 (+3 this week)" in body and "Best (28 d): V1 - 62 views, 58% viewed" in body
+    assert "YouTube: 1 published, 120 views, 54 min watched, 41% viewed, 12 subs (+3)" in body
+    assert "Best (28 d): V1 - 62 views, 58% viewed" in body
     assert "1 still being fixed, 1 ideas queued" in body
     title, body = report.build({}, fake_notion(rows), None, now=NOW)   # no YouTube: Notion numbers
-    assert "Views: 62 this week" in body
+    assert "YouTube: 1 published, 62 views" in body
 
 
 def test_send_weekly_is_the_push(fake_notion, no_push):
@@ -118,3 +119,15 @@ def test_weekly_report_shows_format_trial_progress(fake_notion):
     assert "Format trial: 3/25 film videos published (judge it at 25)" in body
     _, body = report.build({"default_format": "film", "report": {"trial_videos": 3}}, fake_notion(rows), None, now=NOW)
     assert "Format film: 3 published, last 3: median 72 h views 20" in body
+
+
+def test_rewards_mix_the_platforms_by_weight():
+    cfg = {"learning": {"platform_weights": {"youtube": 0.5, "tiktok": 0.5, "instagram": 0}}}
+
+    def tt(v):
+        return {"Crosspost": json.dumps({"p": {"tiktok": {"status": "published", "v72": v}}})}
+    rows = [pub(1, 10, **tt(900)), pub(2, 20, **tt(100)), pub(3, 30, **tt(500))]
+    assert learn.rewards(cfg, rows) == {"r1": 0.5, "r2": 0.333, "r3": 0.667}
+    assert learn.rewards({}, rows) == {"r1": 0.167, "r2": 0.5, "r3": 0.833}    # default: YouTube only
+    tiktok_only = {**pub(4, 0, **tt(300)), "Views 72h": None, "Views": None}
+    assert "r4" in learn.rewards(cfg, rows + [tiktok_only])                     # scored on what it has

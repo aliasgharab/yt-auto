@@ -16,12 +16,11 @@ def _cfg(tmp_path, **extra):
 
 # ---------------------------------------------------------------- script -> spec
 
-def test_word_range_follows_the_length_lever_else_the_format():
+def test_word_range_is_the_fixed_90_s_budget():
     cfg = {"formats": {"toon": {"words": [170, 230]}}}
-    assert toon.word_range(cfg, {"length": "s45"}) == (135, 150)
-    assert toon.word_range(cfg, {"length": "s65"}) == (190, 205)
-    assert toon.word_range(cfg, {"length": "nonsense"}) == (170, 230)
-    assert toon.word_range({}, None) == (165, 195)    # 232 words voiced to 72 s: the storyteller reads ~3.2 words/s
+    assert toon.word_range(cfg, {"length": "s45"}) == (170, 230)    # an old row's length pick is ignored now
+    assert toon.word_range(cfg, None) == (170, 230)
+    assert toon.word_range({}, None) == (285, 305)    # ~90 s: the storyteller reads ~3.2-3.4 words/s
 
 
 def test_title_uses_the_lever_style_then_best_then_any():
@@ -185,7 +184,7 @@ def test_render_on_kaggle_records_the_t4(render_env, monkeypatch):
 
 
 def test_voice_falls_back_to_the_cpu_and_skips_when_cached(tmp_path, monkeypatch):
-    cfg = {**_cfg(tmp_path), "toon": {"takes": 2, "retake_rounds": 1}}
+    cfg = {**_cfg(tmp_path), "toon": {"takes": 2, "retake_rounds": 1}}     # the CPU voices ONE take per line
     film = tmp_path / "film"
     (film / "public/voice").mkdir(parents=True)
     job = tmp_path / "job"
@@ -205,7 +204,7 @@ def test_voice_falls_back_to_the_cpu_and_skips_when_cached(tmp_path, monkeypatch
         raise toon_kaggle.KaggleError("kernel error")
     monkeypatch.setattr(toon_kaggle, "voice", boom)
     assert toon.stage_voice(cfg, sc, job)["duration"] == 1.0
-    assert calls[0][1:] == ["scripts/toon_voice.py", "demo", "--takes", "2", "--retake-rounds", "1"]
+    assert calls[0][1:] == ["scripts/toon_voice.py", "demo", "--takes", "1", "--retake-rounds", "1"]
     assert json.loads((film / "narration/demo.json").read_text()) == toon.narration_spec(sc)
     assert json.loads((job / "build.json").read_text())["voice"]["where"] == "cpu"
     toon.stage_voice(cfg, sc, job)          # same lines, files present -> no second run
@@ -350,7 +349,9 @@ def test_config_has_the_toon_format_and_levers():
     lv = learn.levers_for(cfg, "toon")
     assert set(lv["title_style"]) == set(toon.TITLE_STYLES)
     assert set(lv["hook_style"]) == {"action", "paradox", "you", "rule"}
-    assert set(lv["length"]) == set(toon.LENGTHS)
+    assert "length" not in lv                          # toons are a fixed ~90 s (user, 2026-12-10)
+    assert cfg["formats"]["toon"]["words"] == [285, 305]
+    assert cfg["toon"]["kaggle"]["queue_timeout_min"] == 20
     assert cfg["publish"]["slots_by_format"]["toon"]
 
 
@@ -457,26 +458,26 @@ def test_produce_closes_a_rejected_story_as_rejected(cfg, fake_notion):
 
 
 def test_word_target():
-    assert toon.word_target(232, 72.2) == 175
-    assert toon.word_target(150, 40.0) == 205
+    assert toon.word_target(232, 72.2) == 285          # aims at ~89 s of narration
+    assert toon.word_target(300, 100.0) == 265
 
 
 def test_fit_length_rewrites_once_then_gives_up(tmp_path, monkeypatch):
     job = tmp_path / "job"
     job.mkdir()
     sc = _sc(lines=[{"text": " ".join(["w"] * 232)}])
-    durations = iter([58.0, 71.0])
+    durations = iter([88.0, 71.0])
     monkeypatch.setattr(toon, "write_script", lambda *a: _sc(slug="x"))
     monkeypatch.setattr(toon, "gate_script", lambda cfg, s, *a, **k: s)
     monkeypatch.setattr(toon, "check_sources", lambda s: s)
     monkeypatch.setattr(toon, "describe", lambda s: "d")
     monkeypatch.setattr(toon, "stage_voice", lambda cfg, s, j: {"duration": next(durations), "lines": []})
     new, tm = toon.fit_length({}, sc, job, {"duration": 72.2, "lines": []})
-    assert tm["duration"] == 58.0 and new["slug"] == "rolldown"
+    assert tm["duration"] == 88.0 and new["slug"] == "rolldown"
     assert json.loads((job / "script.json").read_text())["slug"] == "rolldown"
-    with pytest.raises(RuntimeError, match="even after a shorter rewrite"):
+    with pytest.raises(RuntimeError, match="even after a rewrite"):
         toon.fit_length({}, sc, job, {"duration": 72.2, "lines": []})
-    assert toon.fit_length({}, sc, job, {"duration": 50.0, "lines": []})[1]["duration"] == 50.0
+    assert toon.fit_length({}, sc, job, {"duration": 90.0, "lines": []})[1]["duration"] == 90.0
 
 
 def test_unregister_drops_the_short_from_root(tmp_path):
@@ -597,3 +598,27 @@ def test_description_lead_never_repeats_what_the_summary_says():
         == "How did mit students beat the lottery? A roll-down made every ticket pay."
     assert toon.lead("A roll-down made every ticket pay.", "cash winfall loophole") \
         == "Cash winfall loophole: A roll-down made every ticket pay."
+
+
+def test_run_job_gives_up_early_while_no_t4_is_free(tmp_path, monkeypatch):
+    f = tmp_path / "narration.json"
+    f.write_text("{}")
+    clock = [1000.0]
+    monkeypatch.setattr(toon_kaggle, "available", lambda: (True, "ok"))
+    monkeypatch.setattr(toon_kaggle, "user", lambda: "me")
+    monkeypatch.setattr(toon_kaggle, "push_dataset", lambda *a: None)
+    monkeypatch.setattr(toon_kaggle.time, "time", lambda: clock[0])
+    monkeypatch.setattr(toon_kaggle.time, "sleep", lambda s: clock.__setitem__(0, clock[0] + s))
+
+    def k(args, timeout=1800, check=True):
+        if args[1] == "push":
+            return "Kernel version 1 successfully pushed."
+        if args[1] == "status":
+            return 'me/yt-auto-toon-voice has status "KernelWorkerStatus.QUEUED"'
+        return ""
+    monkeypatch.setattr(toon_kaggle, "_k", k)
+    with pytest.raises(toon_kaggle.KaggleError, match="still queued after 20 min"):
+        toon_kaggle.run_job("voice", {"narration.json": f}, {"slug": "s"}, tmp_path, timeout_min=60, queue_timeout_min=20)
+    assert clock[0] - 1000 < 25 * 60                               # long before the 60 min timeout
+    assert (tmp_path / "kaggle-voice.pending.json").exists()      # a resumed build can still pick that run up
+    assert toon._queue_min(toon.tcfg({})) == 20.0 and toon._queue_min({"kaggle": {"queue_timeout_min": 0}}) is None
