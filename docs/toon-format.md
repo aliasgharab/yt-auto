@@ -232,6 +232,42 @@ request, so the channel already looks like the toon channel while the films are 
 5. Optional: an in-world "ERRATA" sign or poster in every set, for recognition without breaking the
    "no intro, no logo" rule.
 
+## 9. The nightly wiring (built 2026-12-09)
+A Notion row with Format `toon` builds a toon in the nightly (`pipeline.builder_for("toon")`); locally
+`uv run yt-auto make --format toon [--topic "..."]` (resume with `--from out/<date>-<slug>-toon`). `default_format`
+is still `film`: flipping it to `toon` is switch-day item 1 (section 8).
+
+| Stage (`src/yt_auto/toon.py`) | Where | Cached in |
+|---|---|---|
+| script: `toon_writer` (opus, JSON schema incl. cast/sets/signs/numbers), similarity guard, script check (x2), sources checked | here | `job/script.json` |
+| voice: `film/narration/<slug>.json` → `toon_voice.py` (3 takes a line, up to 2 more rounds for lines Whisper didn't fully hear) | **Kaggle T4**, else this CPU | `film/public/voice/<slug>.*` |
+| scenes: headless Claude Code with `toon_director` (story.ts/world.ts/Short.tsx, Root.tsx, `toon_sounds.py <slug>`, stills + proxy motion gate on `--gl=swangle`) | here | `src/toons/<slug>/film.json` |
+| face check `toon_faces.mjs` (one director repair pass if it flags frames), music + SFX | here | |
+| `remotion bundle` (public/ trimmed to this Short's audio, no source maps) → render | **Kaggle T4** `--gl=angle-egl`, else `swangle` here / llvmpipe on the runner | |
+| `toon_master.py` (face glow, -14 LUFS, -2 dBTP), Whisper speech check, `captions.srt`, `metadata.json` (format `toon`, where the voice and render ran) | here | `job/` |
+| topic thumbnails (`thumbs.make(..., fmt="toon", frame_props={"thumb": True})`, stills on `swangle`) | here | `job/thumbnail*.jpg` |
+| QA (`agents.qa_review` → `toon.qa_checks`): motion gate PASS on the final mp4, `toon_faces.mjs` OK, -14 ± 1 LUFS and true peak ≤ -1, Whisper ≥ 90%, no blank stretch, title/sources; `qa_toon_vision` on 12 frames; script check. Motion/face/visual fails go back to the director once (`toon_repair`) and re-render | here | `job/qa.json` |
+
+**Kaggle (`src/yt_auto/toon_kaggle.py`, kernel `tools/kaggle/toon_job.py`).** Two private datasets
+(`<user>/yt-auto-toon-voice-in`, `-render-in`) and two private T4 kernels (`yt-auto-toon-voice`, `-render`). Each push
+carries a fresh nonce in both the dataset's `job.json` and the kernel script, so a stale dataset version or the
+previous run's output is never mistaken for this run's. The render job installs NVIDIA's GL libraries, probes two
+frames and stops at once if `GL_RENDERER` is not the T4 (no llvmpipe render on GPU quota); the host then checks the
+downloaded logs again: every `GL_RENDERER=` must be the Tesla T4. Any failure (no CLI/token, quota, kernel error,
+timeout) falls back to this machine: the CPU voice, and `--gl=swangle` (laptop) or `--gl=angle-egl` = Mesa llvmpipe
+(the GPU-less CI runner, `toon.fallback_gl`). GPU modes never run on the laptop; `toon_voice.py` refuses
+`TOON_VOICE_DEVICE=cuda` outside a Kaggle job.
+Smoke tests (2026-12-09): the voice job (3 lines, 2 takes each) took 4.7 min door to door, ~4 s a take on CUDA,
+every word heard; the render job drew 60 frames of `ToonPhreak` on the T4 in 22.7 s (2.8 min door to door).
+
+**CI.** Secrets `KAGGLE_USERNAME` + `KAGGLE_KEY` (Kaggle → Settings → API) turn the T4 on; the nightly installs the
+CLI (`uv tool install kaggle`) and mesa's EGL for the llvmpipe fallback. Generated code (the Short, `src/toon/`,
+`toon_sounds.py`, narration + timings) is committed back and the render goes to the release `toon-<slug>`
+(`cuts.persist`).
+
+**Levers** (`learning.formats.toon.levers`): `title_style` picks the writer's title of that style, `length` sets the
+word budget (`toon.LENGTHS`: 150-170 / 180-200 / 210-230), `hook_style` goes to the writer as guidance.
+
 ## Sources
 - ricksclips-style kit (MIT): https://stickstyle.pages.dev/
 - Revid format study: https://www.revid.ai/true-story-cartoon-shorts
