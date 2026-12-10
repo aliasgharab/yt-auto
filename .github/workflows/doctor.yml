@@ -29,14 +29,16 @@ jobs:
       contents: write
       pull-requests: write
       actions: read
+    # The repo token (contents: write) only reaches the steps that call gh/git, never the step where Claude
+    # edits code and runs it (pytest), nor the doctor's tests: a prompt-injected log can't use it to push.
     env:
       RUN_ID: ${{ github.event.workflow_run.id }}
       RUN_URL: ${{ github.event.workflow_run.html_url }}
-      GH_TOKEN: ${{ github.token }}
-      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
     steps:
       - name: Was it the nightly step that failed?
         id: which
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           hit=$(gh run view "$RUN_ID" -R "$GITHUB_REPOSITORY" --json jobs \
             --jq 'any(.jobs[].steps[]; .name == "nightly" and .conclusion == "failure")')
@@ -47,6 +49,7 @@ jobs:
         if: steps.which.outputs.nightly == 'true'
         with:
           ref: main
+          persist-credentials: false   # no token in .git/config while Claude works in the checkout
 
       - uses: astral-sh/setup-uv@v6
         if: steps.which.outputs.nightly == 'true'
@@ -55,6 +58,8 @@ jobs:
 
       - name: Deps + failed log
         if: steps.which.outputs.nightly == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           uv sync --frozen
           npm install -g @anthropic-ai/claude-code
@@ -64,6 +69,8 @@ jobs:
 
       - name: Claude Code diagnoses and fixes
         if: steps.which.outputs.nightly == 'true'
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
         run: |
           cat > .doctor/prompt.md <<'EOF'
           The nightly GitHub Actions build of this repo (yt-auto, a YouTube Shorts pipeline) failed.
@@ -86,6 +93,8 @@ jobs:
 
       - name: Open PR (if there is a fix) and push a notification
         if: steps.which.outputs.nightly == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           summary="$(head -c 3000 .doctor/summary.md)"
           first="$(head -n1 .doctor/summary.md | cut -c1-150)"
@@ -93,7 +102,7 @@ jobs:
             msg="No code fix (likely external): $first"
             pr=""
           else
-            uv run pytest -q || { msg="Doctor's fix did not pass the tests; not opening a PR. $first"; pr=""; }
+            env -u GH_TOKEN uv run pytest -q || { msg="Doctor's fix did not pass the tests; not opening a PR. $first"; pr=""; }
             if [ -z "${msg:-}" ]; then
               br="doctor/run-$RUN_ID"
               git config user.name "yt-auto doctor"
@@ -101,6 +110,7 @@ jobs:
               git checkout -b "$br"
               git add -A -- src tests deploy config.yaml
               git commit -m "doctor: fix nightly failure (run $RUN_ID)" -m "$first" -m "Failed run: $RUN_URL"
+              gh auth setup-git   # checkout kept no credentials: push with GH_TOKEN through gh
               git push -u origin "$br"
               gh label create doctor --color D93F0B --description "automated fix from the doctor workflow" 2>/dev/null || true
               pr=$(gh pr create --base main --head "$br" --label doctor \
