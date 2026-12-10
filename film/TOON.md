@@ -18,7 +18,9 @@ We match the craft bar; the cast, sets, stories and sound are always our own.
   (the reference cuts at 0.27 s, but a cut mid-action reads as an accident), or loops into the first line.
 - Stack: Remotion + `@remotion/three` (`<ThreeCanvas>`) with three.js. Shared kit in `src/toon/`.
   Each Short is a folder `src/toons/<slug>/`.
-- Render: on a GPU (Kaggle T4, `--gl=angle-egl` or `vulkan`) when available, else `--gl=swangle` on CPU.
+- Render: on Kaggle's T4 with `--gl=angle-egl` after installing NVIDIA's GL libraries in the job (~6.5 min per Short,
+  see docs/toon-format.md section 3); without a GPU, `--gl=angle-egl` (Mesa llvmpipe) beats `--gl=swangle` ~3.5x.
+  Never a GPU mode on the laptop.
 
 ## CHARACTERS: 2D cards, our own "Errata toons"
 - Drawn with Canvas2D on a 600x1000 card (soles at y = 975, card height 2.25 m) and shown as a

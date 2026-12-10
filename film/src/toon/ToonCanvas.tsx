@@ -27,6 +27,9 @@ export const ToonCanvas: React.FC<{short: ToonShort; width?: number; height?: nu
         await lilita.waitUntilDone();
         await document.fonts.load(`80px "${lilita.fontFamily}"`);
         const e = new ToonEngine(canvas.current as HTMLCanvasElement, {w: width, h: height, ...opts});
+        // which renderer drew this tab (GPU or a CPU fallback): visible with --log=verbose, used by the render benchmarks
+        const gl = e.renderer.getContext(), dbg = gl.getExtension('WEBGL_debug_renderer_info');
+        console.log(`GL_RENDERER=${dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)}`);
         return {e, update: short.build(e)};
       })();
     }
