@@ -284,7 +284,7 @@ fixes code bugs; the only push is the weekly report.
 Claude). Script, director, repair, visual QA and the script check stay on Claude.
 
 QA (`agents.qa_review`) knows films: 1920×1080, 100–240 s, 16 frames checked against `prompts/qa_film_vision.md`.
-Branding: `tools/branding.py` renders the avatar and banner from `film/src/films/brand/Brand.tsx`.
+Branding: `tools/branding.py` renders the toon avatar and banner from `film/src/toons/brand/Brand.tsx` (CPU, `--gl=swangle`).
 
 ### 6.1 Running it with the PC off (free)
 

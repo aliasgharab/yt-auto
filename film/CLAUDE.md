@@ -152,7 +152,7 @@ Extract a frame every 2 s into contact sheets plus full-res close-ups of every r
 
 ## Working conventions
 - **Channel: Errata** ("True tech stories, explained in minutes."). This folder is `film/` inside the yt-auto repo (`~/my-film` links here). yt-auto's film builder (`src/yt_auto/film.py`) writes the script, voices it, has Claude Code direct the scenes from this file, renders, masters and uploads. Titles are always "<Subject> Explained in Under <N> Minutes"; descriptions are summary, sources, disclosure, hashtags (built in code).
-- Branding and thumbnails: `src/films/brand/Brand.tsx` (Avatar, Banner, Thumbnail compositions).
+- Film thumbnails: `src/films/brand/Brand.tsx` (Thumbnail). The channel avatar and banner are toon art: `src/toons/brand/Brand.tsx`.
 - Each film is its own Composition registered in `src/Root.tsx`, with its own folder in `src/films/<film-name>/`.
 - Shared pieces (Hero, Shadow, Letterbox, DayCounter, NarratorText, Glow, WobblyShape, TitleCard, CityScroll) live in `src/components/` and are reused across films.
 - Keep colours and sizes in one shared `src/theme.ts`. Components read colours from `C` and style settings from `LOOK`, never hard-coded, so the art style can be swapped.

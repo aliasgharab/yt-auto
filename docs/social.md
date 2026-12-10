@@ -26,7 +26,7 @@ Nothing posts, and nothing is queued, until the `ZERNIO_API_KEY` secret exists.
 |---|---|
 | Handle | **erratastories** (free on all three on 2026-12-08) |
 | Name | **Errata** |
-| Picture | `assets/branding/avatar.png` (800×800). Send it to your phone with LocalSend. It is still the documentary-style picture: swap it for the toon redraw on switch day (`docs/toon-format.md` §8) |
+| Picture | `assets/branding/avatar.png` (800×800), the toon avatar (redrawn 2026-12-09): our host character's white face inside the red ring, on a warm sunset street. Send it to your phone with LocalSend. Use the same picture in YouTube Studio (Customization → Branding), which has no API for it |
 | Link | `https://youtube.com/@ErrataStories` |
 | Bio, Instagram and Snapchat (150 max) | `Real people. Real tricks. One twist. True cartoon stories about the flaw hiding in every system.` |
 | Bio, TikTok (80 max) | `Real people. Real tricks. One twist. More on YouTube: @ErrataStories` |

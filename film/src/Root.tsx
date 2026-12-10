@@ -5,7 +5,8 @@ import {PoseTest, PoseTest2} from './films/pose-test/PoseTest';
 import {Boot, BOOT_DURATION} from './films/boot/Boot';
 import {StyleTest, TEST_DURATION} from './films/style-test/StyleTest';
 import {Enigma, ENIGMA_DURATION} from './films/enigma/Enigma';
-import {Avatar, Banner, Thumbnail} from './films/brand/Brand';
+import {Thumbnail} from './films/brand/Brand';
+import {ToonAvatar, ToonBanner} from './toons/brand/Brand';
 import {Compilation, compMetadata, ShortCut, shortMetadata} from './films/cuts/Cuts';
 import {FilmMoth, MOTH_DURATION} from './films/moth/Moth';
 import {FilmTaumsauk, TAUMSAUK_DURATION} from './films/taumsauk/Taumsauk';
@@ -26,8 +27,8 @@ export const RemotionRoot: React.FC = () => {
       <Composition id="Pose-test-2" component={PoseTest2} durationInFrames={60} fps={30} width={1920} height={1080} />
       <Folder name="Brand">
         <Composition id="Thumbnail" component={Thumbnail} durationInFrames={31} fps={30} width={1280} height={720} defaultProps={{word: 'Enigma', line: 'The tiny flaw', brow: 0.6}} />
-        <Composition id="Avatar" component={Avatar} durationInFrames={31} fps={30} width={800} height={800} />
-        <Composition id="Banner" component={Banner} durationInFrames={31} fps={30} width={2560} height={1440} />
+        <Composition id="Avatar" component={ToonAvatar} defaultProps={{expr: 'sly', who: 'host', look: 0, arms: 'hip'}} durationInFrames={31} fps={30} width={800} height={800} />
+        <Composition id="Banner" component={ToonBanner} durationInFrames={31} fps={30} width={2560} height={1440} />
       </Folder>
       <Folder name="Cuts">
         <Composition id="ShortCut" component={ShortCut} calculateMetadata={shortMetadata} durationInFrames={1} fps={30} width={1080} height={1920}

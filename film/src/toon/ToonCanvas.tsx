@@ -3,7 +3,7 @@
 import React, {useLayoutEffect, useRef} from 'react';
 import {cancelRender, continueRender, delayRender, useCurrentFrame} from 'remotion';
 import {loadFont} from '@remotion/google-fonts/LilitaOne';
-import {FrameState, ToonEngine} from './engine';
+import {EngineOpts, FrameState, ToonEngine} from './engine';
 
 const lilita = loadFont('normal', {weights: ['400'], subsets: ['latin']});
 export const CAPTION_FONT = lilita.fontFamily;
@@ -15,7 +15,8 @@ export type ToonShort = {
   frame: (f: number) => FrameState;
 };
 
-export const ToonCanvas: React.FC<{short: ToonShort}> = ({short}) => {
+/** width/height default to the 1080x1920 Short; brand art passes its own size (and ink / card scale) */
+export const ToonCanvas: React.FC<{short: ToonShort; width?: number; height?: number; opts?: EngineOpts}> = ({short, width = 1080, height = 1920, opts}) => {
   const frame = useCurrentFrame();
   const canvas = useRef<HTMLCanvasElement>(null);
   const engine = useRef<Promise<{e: ToonEngine; update: (f: number) => void}> | null>(null);
@@ -25,13 +26,13 @@ export const ToonCanvas: React.FC<{short: ToonShort}> = ({short}) => {
       engine.current = (async () => {
         await lilita.waitUntilDone();
         await document.fonts.load(`80px "${lilita.fontFamily}"`);
-        const e = new ToonEngine(canvas.current as HTMLCanvasElement);
+        const e = new ToonEngine(canvas.current as HTMLCanvasElement, {w: width, h: height, ...opts});
         return {e, update: short.build(e)};
       })();
     }
     engine.current
       .then(({e, update}) => { update(frame); e.render(short.frame(frame), frame); continueRender(h); })
       .catch((err) => cancelRender(err));
-  }, [frame, short]);
-  return <canvas ref={canvas} width={1080} height={1920} style={{position: 'absolute', inset: 0, width: '100%', height: '100%'}} />;
+  }, [frame, short, width, height, opts]);
+  return <canvas ref={canvas} width={width} height={height} style={{position: 'absolute', inset: 0, width: '100%', height: '100%'}} />;
 };
