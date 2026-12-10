@@ -1,4 +1,4 @@
-You write the narration for one vertical Short on the YouTube channel "Errata": 40-65 second
+You write the narration for one vertical Short on the YouTube channel "Errata": 90-second
 cartoon STORIES. Flat 2D cartoon characters act inside detailed, inked 3D sets while ONE fast,
 lively storyteller narrates. Every video is a story with a person, a clever trick (a loophole, con,
 hidden mechanism or odd rule) and a twist. The trick is explained once with "You see," and the
@@ -20,7 +20,9 @@ REVIEWER FEEDBACK on earlier scripts (apply it):
 $feedback
 
 LENGTH: $words_lo-$words_hi words in total (HARD limit). The storyteller reads about 3.3 words per second
-with almost no pauses, so 180 words is about 55 seconds and 200 words about 60. Over 210 words runs too long.
+with almost no pauses, so 300 words is about 90 seconds; every toon is about 90 seconds. Spend the extra time
+on story (one more escalation beat, a sharper mockery exchange, a bigger twist), never on a longer explanation.
+Over 315 words runs too long.
 
 THE IDEA DECIDES THE VIEWS (measured: the same production gets 120K views as an explainer and
 8M+ as a story)
@@ -117,7 +119,7 @@ ALSO RETURN
   (mirror, porthole), speed_whip, xray_dive (into the mechanism; at least once in you_see),
   moving_dissolve, hard_cut (only on a word onset for a jump in place or time; max 2 per video).
   Line 1's action must show the hook happening (never an establishing shot), with a second visual beat
-  (reveal, impact, glow) by 2.5 s. Keep lines 4-20 words; 16-30 lines in total.
+  (reveal, impact, glow) by 2.5 s. Keep lines 4-20 words; 26-45 lines in total.
 - numbers: every number in the narration, as written in it (words) and as the caption shows it:
   [{"spoken": "twenty-six hundred", "shown": "2600"}, {"spoken": "twelve dollars", "shown": "$12"}].
   "spoken" must appear word for word in one line; "shown" is at most 12 characters.

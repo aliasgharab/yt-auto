@@ -3,7 +3,7 @@ channel:
   name: Errata               # branding: tools/branding.py (avatar, banner, description, keywords)
   handle: ErrataStories      # YouTube handle; cross-post captions point here (social.py)
   niche: >              # switch day 2026-12-10 (docs/toon-format.md section 8): any system with a flaw
-    True stories, told as 45-65 second cartoon Shorts, of people who found the flaw in a system and used it:
+    True stories, told as 90-second cartoon Shorts, of people who found the flaw in a system and used it:
     hackers and phone phreaks, con artists and lottery beaters, card counters, loophole hunters, inventors
     who broke the rules, and the twist that followed. Any system counts: machines, networks, games, laws,
     markets and money. Audience: curious teens and adults who love a clever trick and a true story.
@@ -46,19 +46,22 @@ film:
   director_timeout_min: 150
   words: [290, 350]          # narration words: Enigma's 348 words = 2:29 of voice + 13 s title = 2:43 (keeps 'Under 3 Minutes')
 
-# Toons: 40-65 s vertical cartoon story Shorts made in film/ (rules in film/TOON.md, plan in docs/toon-format.md)
+# Toons: 90 s vertical cartoon story Shorts (fixed, user 2026-12-10) made in film/ (rules in film/TOON.md, plan in docs/toon-format.md)
 toon:
   director_model: opus       # Claude Code builds the Short (src/toons/<slug>/) and writes the script
   director_timeout_min: 150
   reference: phreak          # the hand-made reference Short the director copies (film/src/toons/phreak/)
   takes: 3                   # voice takes per line, each checked by Whisper...
   retake_rounds: 2           # ...and up to 2 more rounds of takes for lines no take passed
+  cpu_takes: 1               # takes per line when Kaggle is out and the CPU voices (~70 s a take)
   repairs: 1                 # motion/face/visual QA failures sent back to the director before giving up
   kaggle:                    # Kaggle's free T4 (~30 GPU h/week; private datasets + kernels, src/yt_auto/toon_kaggle.py)
     voice: true              # Chatterbox on CUDA: ~4.3 s a take (CPU fallback: ~70 s)
     render: true             # Chrome on the T4 (--gl=angle-egl after NVIDIA's GL library fix): ~6.5 min a Short
     voice_timeout_min: 60
     render_timeout_min: 90
+    queue_timeout_min: 20    # still QUEUED (no T4 free) after this -> CPU fallback now, not after the full timeout
+                             # (2026-12-10: the account got no T4 all day; kernels sat queued for hours)
   fallback_gl: auto          # when Kaggle fails: angle-egl (Mesa llvmpipe, ~36 min) on the CI runner, swangle (CPU)
                              # anywhere else. GPU modes never run on the laptop.
 
@@ -126,8 +129,8 @@ formats:
     scenes: [14, 24]
   toon:
     size: [1080, 1920]
-    words: [165, 195]          # narration words when no length lever is set: the storyteller reads ~3.2-3.4 words/s
-                               # (232 words voiced to 72 s on 2026-12-09), so this is ~50-60 s
+    words: [285, 305]          # ~90 s Shorts, fixed for now (user, 2026-12-10): the storyteller reads ~3.2-3.4
+                               # words/s (232 words voiced to 72 s on 2026-12-09); toon.SPEECH_S checks the voice
 
 render:
   fps: 30
@@ -149,7 +152,7 @@ publish:
     short: ["12:00"]
     toon: ["17:00"]           # built overnight, auto-approved on a QA pass, public at 5 pm Toronto (user, 2026-12-10)
   short_after_film_hours: 12  # a film's Short (Source film-cut) never goes out before film + this (it links to the film)
-  build_days: [mon, wed, fri, sun]   # 4 films a week (user, 2026-11-22); other nights only publish
+  build_days: [mon, tue, wed, thu, fri, sat, sun]   # one toon a day (user, 2026-12-10; was 4 films a week)
   min_lead_hours: 1           # never schedule closer than this to "now"
   auto_approve: true          # no human approval: anything that passes QA publishes (user, 2026-11-22). QA is strict:
                               # media checks, visual review + one automatic repair, script check (agents.qa_review)
@@ -201,12 +204,12 @@ learning:
           paradox: "HOOK: the paradox formula: a contradiction stated as fact."
           you: "HOOK: the you formula: a direct challenge to the viewer."
           rule: "HOOK: the rule formula: a rule or legend, then the turn."
-        length:              # toon.LENGTHS sets the word budget for each arm
-          s45: "LENGTH: about 45 seconds (135-150 words); cut every line that doesn't move the story."
-          s55: "LENGTH: about 55 seconds (165-180 words)."
-          s65: "LENGTH: about 62 seconds (190-205 words); one more escalation beat, never a longer explanation."
   views_weight: 0.5
   retention_weight: 0.5
+  platform_weights:          # reward = weighted mix of each platform's percentile score (user, 2026-12-10: grow all
+    youtube: 0.6             # three). YouTube counts most: its Partner Program is open in Canada, while TikTok's
+    tiktok: 0.2              # Creator Rewards may not be (sources disagree) and Instagram has no standing Reels
+    instagram: 0.2           # payouts there. TikTok/Instagram are scored on their 72 h views (via Zernio).
   min_trials: 2              # every arm is tried this often before sampling takes over
   min_comparable: 3          # scored videos of a format needed before rewards count
   retitle:                   # live SEO/CTR experiments on the weakest videos (runs in stats sweeps)

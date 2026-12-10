@@ -36,7 +36,7 @@ If more than about 7 days have passed, check the YouTube token first: `uv run yt
 
 ```
             ┌──────────── scheduler (GitHub Actions; heartbeat.yml dispatches on time) ─────────────────┐
-            │ preflight 07:15Z │ nightly 07:30Z │ publish every 30 min        │ weekly Sun 15:00Z      │
+            │ preflight 10:15Z │ nightly 10:30Z │ publish every 30 min        │ weekly Sun 15:00Z      │
             └────────┬──────────────────┬──────────────────┬────────────────────────┬────────────────┘
                      │                  │                  │                        │
               logins check     heal Failed rows,     schedule / flip Live,   research + stats +
@@ -56,7 +56,7 @@ If more than about 7 days have passed, check the YouTube token first: `uv run yt
      YouTube Data API: private upload →      Zernio: TikTok + Instagram     GitHub releases (public repo):
      publishAt at the next free slot →       Reels, 1 h after the video     film-<slug> renders, the
      public; Analytics API for stats         is public on YouTube           `crosspost` queue of vertical renders
-                     ntfy.sh: ONE push a week, the metrics summary (yt-auto report)
+                     ntfy.sh: the weekly metrics summary (yt-auto report) + an instant alert when a login/key breaks
 ```
 
 The runners are ephemeral, so all state lives in Notion rows. Video files live only in the job dir
@@ -140,8 +140,10 @@ and expects a **job dir** back (contract in §4). Today's builders:
   scores that title style. At most `retitle.per_run` per sweep (~51 quota units each).
 
 ### 3.6c Notifications: `notify.py`, `report.py`
-- The phone gets **one push a week**: `yt-auto report` (weekly job) with subscribers, the week's views, watch
-  time and avg % viewed, videos published, best video of 28 days, pipeline health (new / healed / still being
+- The phone gets **one push a week**, `yt-auto report`, plus an **instant alert** whenever a login or key stops working
+  (`yt-auto preflight`: daily at 10:15 UTC in full, every 6 h with `--quick`; user, 2026-12-10). The weekly report
+  has one line per platform: YouTube (published, views, watch time, avg % viewed, subscribers), TikTok and Instagram
+  (posts, views on this week's posts, followers and gains, via Zernio), then best video of 28 days, pipeline health (new / healed / still being
   fixed / ideas queued), what the experiments lead with, and the **format trial**: "N/25 <format> videos
   published (judge it at 25)" until a format has `report.trial_videos` (default 25) videos, then that
   format's median 72 h views and avg % viewed over its last 25. Don't switch formats on fewer.
@@ -296,7 +298,7 @@ driven by heartbeat.yml; auto_approve on; Notion is state; film code/renders per
 (those commits also keep the repo "active", so GitHub never auto-disables the workflows); the OAuth app is
 In production (refresh tokens don't expire weekly); CLAUDE_CODE_OAUTH_TOKEN lasts a year (`claude setup-token`);
 Idea rows refill from weekly research and auto topics; failures heal themselves nightly; doctor.yml
-fixes code bugs; the only push is the weekly report.
+fixes code bugs; the phone gets the weekly report, plus an instant alert if a login or key breaks.
 
 **Free helper model first** (`llm.helper.tasks`): research, analyze, editors, retitles, compilation plan (validated, else
 Claude). Script, director, repair, visual QA and the script check stay on Claude.

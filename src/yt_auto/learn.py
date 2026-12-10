@@ -12,9 +12,13 @@ under-performs gets a search/CTR experiment of its own. Both learn from the chan
    viewers). After `evaluate_after_days` the views-per-day after the change are compared with before:
    kept when it helped, reverted when it hurt. The outcome is the reward of that retitle style.
 
-Reward (0..1) of a published video, relative to its own format (so a new format starts fresh):
-   views_weight * percentile(72 h views) + retention_weight * percentile(average % viewed)
-   (only the views part until the Analytics API has retention, from about day 4).
+Reward (0..1) of a published video, relative to its own format (so a new format starts fresh), a weighted mix
+of one score per platform (learning.platform_weights; user 2026-12-10: grow all three, YouTube first):
+   YouTube   views_weight * percentile(72 h views) + retention_weight * percentile(average % viewed)
+             (only the views part until the Analytics API has retention, from about day 4)
+   TikTok, Instagram   percentile(views 72 h after posting), from Zernio (social.sync_stats)
+A platform counts once at least min_comparable videos of the format have its score; the weights of the
+platforms a video has are renormalised, so a video posted only to YouTube is still scored.
 
 State: Notion only (runners are ephemeral). Column "Levers" (JSON) holds a row's picks and any retitle
 experiment; rewards are recomputed from the row's stats on every run.
@@ -61,6 +65,7 @@ DEFAULTS = {
     "retention_weight": 0.5,
     "min_trials": 2,             # every arm is tried this often before sampling takes over
     "min_comparable": 3,         # fewer scored videos of a format than this -> rewards are not computed yet
+    "platform_weights": {"youtube": 1.0, "tiktok": 0.0, "instagram": 0.0},   # config.yaml sets the real mix
     "levers": None,              # override DEFAULT_LEVERS for every format
     "formats": {},               # {fmt: {"levers": {...}}}: per-format levers (a new format brings its own)
     "retitle": {
@@ -79,6 +84,7 @@ def lcfg(cfg: dict) -> dict:
     user = cfg.get("learning") or {}
     out = {**DEFAULTS, **user}
     out["retitle"] = {**DEFAULTS["retitle"], **(user.get("retitle") or {})}
+    out["platform_weights"] = {**DEFAULTS["platform_weights"], **(user.get("platform_weights") or {})}
     return out
 
 
@@ -124,27 +130,45 @@ def _views72(row: dict) -> float | None:
     return v if v is not None else cp_views(row, "7d")
 
 
+def _social72(row: dict) -> dict[str, float]:
+    from .social import views72
+    try:
+        return views72(row)
+    except Exception:  # noqa: BLE001 - a malformed Crosspost column must not stop the learning loop
+        return {}
+
+
 def rewards(cfg: dict, rows: list[dict]) -> dict[str, float]:
-    """{row _id: reward} for every published row with a 72 h (or 7 d) checkpoint, scored within its format."""
+    """{row _id: reward} for every published row with a 72 h score on any platform, scored within its format."""
     lc = lcfg(cfg)
+    pw = {p: float(w or 0) for p, w in lc["platform_weights"].items()}
+    others = [p for p in pw if p != "youtube" and pw[p] > 0]
     by_fmt: dict[str, list[dict]] = {}
     for r in rows:
-        if r.get("Status") in ("Scheduled", "Live") and _views72(r) is not None:
+        if r.get("Status") in ("Scheduled", "Live") and (_views72(r) is not None or _social72(r)):
             by_fmt.setdefault(_fmt(r), []).append(r)
     out = {}
     for group in by_fmt.values():
         if len(group) < lc["min_comparable"]:
             continue
-        views = [_views72(r) for r in group]
-        rets = [float(r["Avg View %"]) for r in group if r.get("Avg View %") is not None]
+        yt = [r for r in group if _views72(r) is not None]
+        views = [_views72(r) for r in yt]
+        rets = [float(r["Avg View %"]) for r in yt if r.get("Avg View %") is not None]
+        soc = {p: [s[p] for s in map(_social72, group) if p in s] for p in others}
         for r in group:
-            pv = _pct_rank(_views72(r), views)
-            if r.get("Avg View %") is not None and len(rets) >= lc["min_comparable"]:
-                w = lc["views_weight"] + lc["retention_weight"]
-                score = (lc["views_weight"] * pv + lc["retention_weight"] * _pct_rank(float(r["Avg View %"]), rets)) / w
-            else:
-                score = pv
-            out[r["_id"]] = round(score, 3)
+            parts = []
+            if pw.get("youtube", 0) > 0 and _views72(r) is not None and len(yt) >= lc["min_comparable"]:
+                pv = _pct_rank(_views72(r), views)
+                if r.get("Avg View %") is not None and len(rets) >= lc["min_comparable"]:
+                    w = lc["views_weight"] + lc["retention_weight"]
+                    pv = (lc["views_weight"] * pv + lc["retention_weight"] * _pct_rank(float(r["Avg View %"]), rets)) / w
+                parts.append((pw["youtube"], pv))
+            mine = _social72(r)
+            for p in others:
+                if p in mine and len(soc[p]) >= lc["min_comparable"]:
+                    parts.append((pw[p], _pct_rank(mine[p], soc[p])))
+            if parts:
+                out[r["_id"]] = round(sum(w * x for w, x in parts) / sum(w for w, _ in parts), 3)
     return out
 
 

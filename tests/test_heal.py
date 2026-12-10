@@ -69,9 +69,57 @@ def test_preflight_all_ok(cfg, no_push):
     assert no_push == []
 
 
-def test_preflight_failure_never_pushes(cfg, no_push):   # weekly report is the only push
+def test_preflight_failure_pushes_one_alert_at_once(cfg, no_push):   # a broken login can't wait for the weekly
     def bad(c):
         raise ValueError("login revoked")
-    res = heal.preflight(cfg, {"a": lambda c: "fine", "b": bad, "c": bad}, sleep=lambda s: None)
-    assert res["a"][0] is True and res["b"][0] is False and "login revoked" in res["b"][1]
-    assert no_push == []
+    res = heal.preflight(cfg, {"a": lambda c: "fine", "youtube": bad, "c": bad}, sleep=lambda s: None)
+    assert res["a"][0] is True and res["youtube"][0] is False and "login revoked" in res["youtube"][1]
+    assert len(no_push) == 1
+    (title, body), kw = no_push[0]
+    assert title == "yt-auto: youtube, c login broken" and kw["priority"] == 5
+    assert "YOUTUBE_TOKEN" in body and "Fix: see the run log" in body
+
+
+def test_zernio_check(cfg, monkeypatch):
+    cfg = {**cfg, "crosspost": {"enabled": True}}
+    monkeypatch.delenv("ZERNIO_API_KEY", raising=False)
+    assert heal._check_zernio(cfg).startswith("skipped")
+    monkeypatch.setenv("ZERNIO_API_KEY", "k")
+
+    class Z:
+        def __init__(self, key):
+            pass
+
+        def accounts(self):
+            return {"tiktok": {"username": "errata55"}}
+    monkeypatch.setattr("yt_auto.social.Zernio", Z)
+    with pytest.raises(RuntimeError, match="instagram"):
+        heal._check_zernio(cfg)
+
+
+def test_kaggle_check(cfg, monkeypatch, tmp_path):
+    import urllib.error
+    cfg = {**cfg, "default_format": "toon"}
+    monkeypatch.setenv("KAGGLE_USERNAME", "kernelkids")
+    monkeypatch.setenv("KAGGLE_KEY", "k")
+
+    class R:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def read(self):
+            return b"[]"
+
+    def refuse(req, timeout=0):
+        raise urllib.error.HTTPError(req.full_url, 401, "Unauthorized", {}, None)
+
+    def down(req, timeout=0):
+        raise urllib.error.HTTPError(req.full_url, 503, "Unavailable", {}, None)
+    assert heal._check_kaggle(cfg, opener=lambda req, timeout=0: R()) == "kernelkids"
+    with pytest.raises(RuntimeError, match="rejected the key"):
+        heal._check_kaggle(cfg, opener=refuse)
+    assert heal._check_kaggle(cfg, opener=down).startswith("unverified")   # Kaggle down is not a broken login
+    assert heal._check_kaggle({**cfg, "default_format": "film"}).startswith("skipped")

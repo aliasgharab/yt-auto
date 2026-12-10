@@ -10,12 +10,13 @@
 # Variables (optional): ASSETS_REPO (default <owner>/yt-auto-assets)
 name: yt-auto
 # The task in the run title lets the once-a-day guard below find earlier nightlies.
-run-name: ${{ inputs.task || (github.event.schedule == '30 7 * * *' && 'nightly') || (github.event.schedule == '15 7 * * *' && 'preflight') || (github.event.schedule == '0 15 * * 0' && 'weekly') || 'publish' }}${{ inputs.count && format(' (count {0})', inputs.count) || '' }}
+run-name: ${{ inputs.task || (github.event.schedule == '30 10 * * *' && 'nightly') || (github.event.schedule == '15 10 * * *' && 'preflight') || (github.event.schedule == '0 15 * * 0' && 'weekly') || 'publish' }}${{ inputs.count && format(' (count {0})', inputs.count) || '' }}
 
 on:
   schedule:
-    - cron: "15 7 * * *"     # preflight  02:15 Toronto (EST): Chatterbox + Notion/YouTube/Claude logins
-    - cron: "30 7 * * *"     # nightly    02:30 Toronto (EST)
+    - cron: "15 10 * * *"    # preflight  05:15 Toronto (EST): logins + keys; a broken one pushes an alert at once
+    - cron: "30 10 * * *"    # nightly    05:30 Toronto (EST): after the owner's late-night Claude use (5 pm-1 am)
+                             # has left its 5-hour window, and done well before the 5 pm Toronto slot
     - cron: "*/30 * * * *"   # publish    every 30 min (+ stats sweep when a checkpoint is due / every 6 h)
     - cron: "0 15 * * 0"     # weekly     Sun 10:00 Toronto: research, stats, analyze
   workflow_dispatch:
@@ -45,7 +46,7 @@ jobs:
   # Skips this nightly if an EARLIER nightly (plain, no count) succeeded or is still running in the last 20 h.
   # Manual runs with a count always go. Fails open: if the API call breaks, the nightly runs.
   gate:
-    if: (inputs.task == 'nightly' || github.event.schedule == '30 7 * * *') && !inputs.count
+    if: (inputs.task == 'nightly' || github.event.schedule == '30 10 * * *') && !inputs.count
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -90,7 +91,7 @@ jobs:
     permissions:
       contents: write          # films commit their generated code back + attach renders to releases (cuts.persist_film)          # a film: voice ~10 min + director up to 150 + render ~30 (6 h job cap)
     env:
-      TASK: ${{ inputs.task || (github.event.schedule == '30 7 * * *' && 'nightly') || (github.event.schedule == '15 7 * * *' && 'preflight') || (github.event.schedule == '0 15 * * 0' && 'weekly') || 'publish' }}
+      TASK: ${{ inputs.task || (github.event.schedule == '30 10 * * *' && 'nightly') || (github.event.schedule == '15 10 * * *' && 'preflight') || (github.event.schedule == '0 15 * * 0' && 'weekly') || 'publish' }}
       YT_AUTO_CONFIG_DIR: ${{ github.workspace }}/.ci-config
       PYTHONUNBUFFERED: "1"
       RVC_DEVICE: cpu            # no GPU on the runner (tools/rvc/rvc_convert.py)
@@ -224,6 +225,9 @@ jobs:
       # ---- run
       - name: preflight
         if: env.TASK == 'preflight'
+        env:   # the Kaggle key is checked too (a rejected key pushes an alert); only this step and nightly get it
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
         run: uv run yt-auto preflight
 
       - name: nightly
@@ -232,6 +236,16 @@ jobs:
           KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
           KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
         run: uv run yt-auto nightly ${{ inputs.count && format('--count {0}', inputs.count) || '' }}
+
+      - name: login check (every 6 h; a broken login or key pushes an alert at once)
+        if: env.TASK == 'publish'
+        continue-on-error: true
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+        run: |   # 04, 16 and 22 UTC (+ the full preflight at 10:15 UTC): at most 4 alerts a day while one is broken
+          h=$((10#$(date -u +%H))); m=$((10#$(date -u +%M)))
+          if [ $m -lt 30 ] && { [ $h = 4 ] || [ $h = 16 ] || [ $h = 22 ]; }; then uv run yt-auto preflight --quick; fi
 
       - name: publish
         if: env.TASK == 'publish'

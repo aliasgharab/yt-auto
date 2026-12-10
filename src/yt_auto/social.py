@@ -33,6 +33,7 @@ import re
 import subprocess
 import tempfile
 import urllib.error
+import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -42,6 +43,9 @@ from . import notify
 log = logging.getLogger("yt_auto.social")
 
 API = "https://zernio.com/api/v1"
+INSIGHTS = {"tiktok": "/analytics/tiktok/account-insights",          # follower_count + followers_gained
+            "instagram": "/analytics/instagram/follower-history"}    # (Meta has no follower count in /insights)
+NAMES = {"tiktok": "TikTok", "instagram": "Instagram", "snapchat": "Snapchat"}
 COLUMN = "Crosspost"
 PLATFORMS = ("tiktok", "instagram")
 DONE = ("published", "gave_up")
@@ -243,6 +247,24 @@ class Zernio:
 
     def retry(self, post_id: str) -> dict:
         return self._req("POST", f"/posts/{post_id}/retry")[1].get("post") or {}
+
+    def analytics(self, platform: str, since: datetime, until: datetime) -> list[dict]:
+        """Per-post analytics of the platform's posts published in the range:
+        [{_id, platform, publishedAt, analytics: {views, likes, comments, shares, ...}}]."""
+        q = urllib.parse.urlencode({"platform": platform, "fromDate": since.date().isoformat(),
+                                    "toDate": until.date().isoformat()})
+        return self._req("GET", f"/analytics?{q}")[1].get("posts") or []
+
+    def account_insights(self, platform: str, account_id: str, since: datetime, until: datetime) -> dict:
+        """{follower_count, followers_gained} for the range (latest count, sum of gains); {} if not supported."""
+        path = INSIGHTS.get(platform)
+        if not path:
+            return {}
+        q = urllib.parse.urlencode({"accountId": account_id, "metrics": "follower_count,followers_gained",
+                                    "fromDate": since.date().isoformat(), "toDate": until.date().isoformat(),
+                                    "metricType": "total_value"})
+        js = self._req("GET", f"{path}?{q}")[1]
+        return {k: v.get("total") for k, v in (js.get("metrics") or {}).items() if isinstance(v, dict)}
 
 
 # ---------------------------------------------------------------- captions + request bodies
@@ -533,29 +555,128 @@ def run(cfg: dict, nc, now: datetime | None = None, client: Zernio | None = None
     return summary
 
 
-# ---------------------------------------------------------------- weekly report
+# ---------------------------------------------------------------- stats (report + learning)
 
-def week_lines(cfg: dict, rows: list[dict], now: datetime) -> list[str]:
-    """'Elsewhere: 3 TikTok, 3 Instagram this week (1 failing)' for report.py."""
+def views_of(post: dict) -> float | None:
+    an = post.get("analytics") or {}
+    for k in ("views", "plays", "videoViews", "video_views"):
+        if an.get(k) is not None:
+            return float(an[k])
+    return None
+
+
+V72 = (timedelta(hours=72), timedelta(hours=96))   # the 72 h snapshot is taken only inside this window, so a late
+                                                   # sweep can't give an old post a head start in the learning loop
+
+
+def sync_stats(cfg: dict, nc, now: datetime | None = None, client: "Zernio | None" = None,
+               rows: list[dict] | None = None) -> int:
+    """Latest views of every TikTok/Instagram post into the row's Crosspost state ("v"), plus a 72 h snapshot ("v72")
+    for learn.py. Called from the 6-hourly stats sweep. Returns how many rows changed; never raises."""
+    if not ccfg(cfg).get("enabled"):
+        return 0
+    if client is None:
+        key = api_key()
+        if not key:
+            return 0
+        client = Zernio(key)
+    now = now or datetime.now(timezone.utc)
+    views: dict[tuple[str, str], float] = {}
+    for p in platforms(cfg):
+        try:
+            for post in client.analytics(p, now - timedelta(days=45), now):
+                v = views_of(post)
+                if post.get("_id") and v is not None:
+                    views[(p, post["_id"])] = v
+        except Exception as e:  # noqa: BLE001
+            log.warning("crosspost stats: %s analytics unavailable: %s", p, e)
+    if not views:
+        return 0
+    n = 0
+    for r in (rows if rows is not None else nc.query(["Scheduled", "Live"])):
+        if not r.get(COLUMN):
+            continue
+        st = parse(r)
+        changed = False
+        for p, e in st["p"].items():
+            v = views.get((p, e.get("id") or ""))
+            if e.get("status") != "published" or v is None:
+                continue
+            if e.get("v") != v:
+                e["v"], changed = v, True
+            t0 = _dt(e.get("first") or e.get("at"))
+            if e.get("v72") is None and t0 and V72[0] <= now - t0 <= V72[1]:
+                e["v72"], changed = v, True
+        if changed:
+            try:
+                nc.update_row(r["_id"], {COLUMN: dump(st)})
+                r[COLUMN] = dump(st)
+                n += 1
+            except Exception as e:  # noqa: BLE001
+                log.warning("crosspost stats: %s not saved: %s", r.get("Title"), e)
+    return n
+
+
+def views72(row: dict) -> dict[str, float]:
+    """{platform: views 72 h after posting} for learn.py (only the platforms that have the snapshot)."""
+    if not row.get(COLUMN):
+        return {}
+    return {p: float(e["v72"]) for p, e in parse(row)["p"].items() if e.get("v72") is not None}
+
+
+def _n(v) -> str:
+    return "?" if v is None else f"{v:,.0f}"
+
+
+def week_lines(cfg: dict, rows: list[dict], now: datetime, client: "Zernio | None" = None) -> list[str]:
+    """One short line per platform for report.py: 'TikTok: 7 posts, 8,900 views, 300 followers (+55)'.
+    Views are the latest views of this week's posts; followers come from Zernio (best effort)."""
     if not ccfg(cfg).get("enabled"):
         return []
     since = now - timedelta(days=7)
     posted: dict[str, int] = {}
-    failing = 0
+    failing: dict[str, int] = {}
+    views: dict[str, float] = {}
     for r in rows:
         if not r.get(COLUMN):
             continue
         for p, e in parse(r)["p"].items():
-            at = _dt(e.get("at"))
-            if e.get("status") == "published" and at and at >= since:
+            first, at = _dt(e.get("first") or e.get("at")), _dt(e.get("at"))
+            if e.get("status") == "published" and first and first >= since:
                 posted[p] = posted.get(p, 0) + 1
+                if e.get("v") is not None:
+                    views[p] = views.get(p, 0.0) + float(e["v"])
             elif e.get("status") in ("failed", "gave_up") and at and at >= since:
-                failing += 1
-    if not posted and not failing:
-        return []
-    names = {"tiktok": "TikTok", "instagram": "Instagram"}
-    got = ", ".join(f"{n} {names.get(p, p)}" for p, n in sorted(posted.items())) or "nothing"
-    return [f"Elsewhere: {got} this week" + (f" ({failing} failing)" if failing else "")]
+                failing[p] = failing.get(p, 0) + 1
+    if client is None and api_key():
+        client = Zernio(api_key())
+    acc: dict[str, dict] = {}
+    if client is not None:
+        try:
+            acc = client.accounts()
+        except Exception as e:  # noqa: BLE001
+            log.warning("weekly: Zernio accounts unavailable: %s", e)
+    lines = []
+    for p in platforms(cfg):
+        fol: dict = {}
+        if p in acc:
+            try:
+                fol = client.account_insights(p, acc[p]["_id"], since, now)
+            except Exception as e:  # noqa: BLE001
+                log.warning("weekly: %s followers unavailable: %s", p, e)
+        if not posted.get(p) and not failing.get(p) and fol.get("follower_count") is None:
+            continue
+        n = posted.get(p, 0)
+        bits = [f"{n} post" + ("" if n == 1 else "s")]
+        if p in views:
+            bits.append(f"{_n(views[p])} views")
+        if fol.get("follower_count") is not None:
+            g = fol.get("followers_gained")
+            bits.append(f"{_n(fol['follower_count'])} followers" + (f" (+{g:,.0f})" if g else ""))
+        if failing.get(p):
+            bits.append(f"{failing[p]} failing")
+        lines.append(f"{NAMES.get(p, p)}: " + ", ".join(bits))
+    return lines
 
 
 # ---------------------------------------------------------------- CLI

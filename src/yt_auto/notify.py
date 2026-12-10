@@ -1,9 +1,10 @@
 """Phone push notifications via ntfy.sh (free, no account). Topic lives in ~/.config/yt-auto/ntfy.json
 (or $YT_AUTO_CONFIG_DIR/ntfy.json); env NTFY_TOPIC overrides the topic.
 
-Policy (user, 2026-12-07): the phone gets ONE push a week, the metrics summary (report.py). Everything
-else the pipeline wants to say goes through event(): logged (and kept in Notion by the caller), never
-pushed. Only report.py and `ntfy-topic --test` call send()."""
+Policy (user, 2026-12-07, extended 2026-12-10): the phone gets ONE push a week, the metrics summary
+(report.py), plus alert() the moment a login or key stops working (an expired YouTube token, a revoked
+Notion/Claude/Zernio/Kaggle key), because nothing else can fix those. Everything else the pipeline wants to
+say goes through event(): logged (and kept in Notion by the caller), never pushed."""
 
 from __future__ import annotations
 
@@ -94,3 +95,10 @@ def cmd_topic(_args=None, _cfg=None) -> int:
         ok = send("yt-auto test", "Notifications are working.", tags=["white_check_mark"])
         print("test push sent" if ok else "test push FAILED (see log)")
     return 0
+
+
+def alert(title: str, message: str, click: str | None = None, **kw) -> bool:
+    """A broken login or key: pushed at once, high priority (the only push besides the weekly report).
+    Callers keep it to logins/keys; everything else is an event()."""
+    log.warning("ALERT: %s | %s", title, " ".join(str(message).split())[:500])
+    return send(title, message, click=click, tags=["rotating_light"], priority=5, **kw)

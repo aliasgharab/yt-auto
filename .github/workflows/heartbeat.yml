@@ -44,19 +44,19 @@ jobs:
             echo "::warning::could not dispatch $1"
           }
           handover_ok() {   # $1 = UTC hour (HH), $2 = ISO weekday (7 = Sunday)
-            [ "$1" != 06 ] && [ "$1" != 07 ] && ! { [ "$2" = 7 ] && [ "$1" = 14 ]; }
+            [ "$1" != 09 ] && [ "$1" != 10 ] && ! { [ "$2" = 7 ] && [ "$1" = 14 ]; }
           }
           while :; do
             # sleep to the next quarter hour
             now=$(date +%s); sleep $(( 900 - now % 900 + 5 ))
             hm=$(date -u +%H:%M); dow=$(date -u +%u)   # 7 = Sunday
             case "$hm" in
-              07:15) go preflight ;;
-              07:30) go nightly ;;
+              10:15) go preflight ;;
+              10:30) go nightly ;;
               15:00) [ "$dow" = 7 ] && go weekly || go publish ;;
               *:00|*:30) go publish ;;
             esac
-            # Hand over at a :45 tick, never in 06:xx/07:xx (preflight, nightly) or Sunday 14:xx (weekly): at the
+            # Hand over at a :45 tick, never in 09:xx/10:xx (preflight, nightly) or Sunday 14:xx (weekly): at the
             # last allowed :45 tick before ~5 h 40 min, as the job is killed at timeout-minutes (5 h 50 min).
             # (The old rule "past 5 h, then the next allowed :45" never fired for a run dispatched at :45: its
             # 5th :45 tick comes a few seconds short of 5 h and the 6th is past the timeout, so every

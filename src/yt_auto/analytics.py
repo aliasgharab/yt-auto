@@ -567,4 +567,9 @@ def sweep(cfg: dict, nc, yt, now: datetime | None = None, due_only: bool = False
             nc.replace_page_text(new)
     except Exception as e:   # the board is a convenience; never fail the sweep over it
         log.warning("could not update the What Works scoreboard: %s", e)
+    try:   # TikTok / Instagram views (Zernio) for the weekly report and the learning loop's 72 h scores
+        from . import social
+        summary["social"] = social.sync_stats(cfg, nc, now, rows=rows)
+    except Exception as e:  # noqa: BLE001
+        log.warning("crosspost stats sync failed: %s", e)
     return summary

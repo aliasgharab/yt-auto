@@ -48,22 +48,24 @@ def build(cfg: dict, nc, yt=None, now: datetime | None = None) -> tuple[str, str
             log.warning("channel report unavailable: %s", e)
     pub = [r for r in rows if r.get("Status") in ("Scheduled", "Live") and published_at(r)]
     week = [r for r in pub if since <= published_at(r) <= now]
-    if ch.get("subs") is not None:
-        net = ch.get("subs_net")
-        lines.append(f"Subscribers: {_n(ch['subs'])}" + (f" ({net:+.0f} this week)" if net is not None else ""))
+    # one line per platform (user, 2026-12-10: "metrics about each platform, concisely, weekly")
     views = ch.get("views")
     if views is None:   # Notion fallback: lifetime views of this week's uploads
         views = sum(float(r.get("Views") or 0) for r in week)
-    watch = f", {_n(ch['watch_min'])} min watched" if ch.get("watch_min") is not None else ""
-    lines.append(f"Views: {_n(views)} this week{watch}" + (f" ({_n(ch['total_views'])} total)" if ch.get("total_views") else ""))
+    yt_bits = [f"{len(week)} published", f"{_n(views)} views"]
+    if ch.get("watch_min") is not None:
+        yt_bits.append(f"{_n(ch['watch_min'])} min watched")
     if ch.get("avg_view_pct") is not None:
-        lines.append(f"Avg viewed: {ch['avg_view_pct']:.0f}%")
-
-    by_fmt: dict[str, int] = {}
-    for r in week:
-        by_fmt[r.get("Format") or "short"] = by_fmt.get(r.get("Format") or "short", 0) + 1
-    lines.append(f"Published: {len(week)}" + (" (" + ", ".join(f"{n} {f}" for f, n in sorted(by_fmt.items())) + ")"
-                                             if by_fmt else ""))
+        yt_bits.append(f"{ch['avg_view_pct']:.0f}% viewed")
+    if ch.get("subs") is not None:
+        net = ch.get("subs_net")
+        yt_bits.append(f"{_n(ch['subs'])} subs" + (f" ({net:+.0f})" if net is not None else ""))
+    lines.append("YouTube: " + ", ".join(yt_bits))
+    try:   # TikTok / Instagram (social.py, via Zernio)
+        from . import social
+        lines += social.week_lines(cfg, rows, now)
+    except Exception as e:  # noqa: BLE001
+        log.warning("crosspost summary unavailable: %s", e)
     recent = [r for r in pub if published_at(r) >= now - timedelta(days=28) and r.get("Views") is not None]
     if recent:
         best = max(recent, key=lambda r: float(r.get("Views") or 0))
@@ -87,11 +89,6 @@ def build(cfg: dict, nc, yt=None, now: datetime | None = None) -> tuple[str, str
         ret = median(r.get("Avg View %") for r in mine[-trial:])
         lines.append(f"Format {fmt}: {len(mine)} published, last {trial}: median 72 h views {_n(m72)}"
                      + (f", avg viewed {ret:.0f}%" if ret is not None else ""))
-    try:   # TikTok / Instagram cross-posts (social.py)
-        from . import social
-        lines += social.week_lines(cfg, rows, now)
-    except Exception as e:  # noqa: BLE001
-        log.warning("crosspost summary unavailable: %s", e)
     leads = []
     for ln in learn.summary(cfg, rows, fmt)[:3]:
         lever, _, rest = ln.partition(": ")
