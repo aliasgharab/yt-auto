@@ -3,7 +3,7 @@
 The rules for the `toon` format: 40-65 s vertical Shorts where flat 2D cartoon characters act inside
 detailed, inked 3D sets while one fast storyteller narrates a story with a trick and a twist.
 **For toon Shorts this file overrides `CLAUDE.md`** wherever the two differ. These carry over from
-`CLAUDE.md` unchanged: SOUND (code-made audio by `scripts/make_sounds.py`), TEXT's safe-area and
+`CLAUDE.md` unchanged: SOUND (code-made audio only; toons use `scripts/toon_sounds.py`, one function per Short), TEXT's safe-area and
 `<FitText>` rules (9:16 margins), "no downloads / stock / AI images or audio / other channels'
 characters", and the Remotion rules (`interpolate`, `spring`, `Easing`, never CSS animation).
 

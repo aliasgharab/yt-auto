@@ -116,6 +116,9 @@ ALSO RETURN
   moving_dissolve, hard_cut (only on a word onset for a jump in place or time; max 2 per video).
   Line 1's action must show the hook happening (never an establishing shot), with a second visual beat
   (reveal, impact, glow) by 2.5 s. Keep lines 4-20 words; 16-30 lines in total.
+- numbers: every number in the narration, as written in it (words) and as the caption shows it:
+  [{"spoken": "twenty-six hundred", "shown": "2600"}, {"spoken": "twelve dollars", "shown": "$12"}].
+  "spoken" must appear word for word in one line; "shown" is at most 12 characters.
 - hashtags: 3-5 short hashtags without '#'.
 - tags: 5-12 YouTube search tags.
 - search_phrases: 3-5 ways people would type this into YouTube search, plain and lowercase.

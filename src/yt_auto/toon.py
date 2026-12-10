@@ -1,0 +1,687 @@
+"""Toon format: 40-65 s vertical cartoon story Shorts (rules: film/TOON.md; research + plan: docs/toon-format.md).
+
+  build_toon(cfg, topic, job)   script (toon_writer) -> script check -> narration JSON -> voice (Kaggle T4, CPU
+                                fallback) -> scenes (headless Claude Code, toon_director) -> face check -> music + SFX
+                                -> Remotion bundle -> render (Kaggle T4 --gl=angle-egl, else this machine) -> master
+                                (face glow, -14 LUFS) -> speech check -> captions -> thumbnails -> metadata.json -> QA
+
+Every stage is cached in the job dir and film/, so a failed night resumes where it stopped. The laptop GPU is never
+used: GPU modes run only on Kaggle's T4; a fallback render uses --gl=angle-egl (Mesa llvmpipe, ~3.5x faster than
+swangle) only on the CI runner, which has no GPU, and --gl=swangle (CPU) anywhere else. Review stills and
+thumbnail frames always render with --gl=swangle.
+"""
+from __future__ import annotations
+
+import json
+import keyword
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+from datetime import date
+from pathlib import Path
+
+from .film import _run, check_sources, film_root, make_description, precheck_script, speech_coverage, write_srt
+
+FPS = 30
+PAUSE = 0.07                 # between lines (phreak: 0.06-0.07 s; TOON.md: no pause over ~0.45 s)
+TITLE_STYLES = ("that_did", "doesnt_work", "nobody", "why_group", "breaks_rule")
+LENGTHS = {"s45": (150, 170), "s55": (180, 200), "s65": (210, 230)}   # words; the voice reads ~3.4 words/s
+VOICE = {"ref": "tools/voice/refs/storyteller.wav", "exaggeration": 0.72, "cfg_weight": 0.32}
+CPU_GL = "swangle"
+RUNNER_GL = "angle-egl"      # Mesa llvmpipe on a GPU-less runner
+DEFAULTS = {"director_model": "opus", "director_timeout_min": 150, "reference": "phreak", "takes": 3,
+            "retake_rounds": 2, "fallback_gl": "auto", "concurrency": None, "repairs": 1,
+            "kaggle": {"voice": True, "render": True, "voice_timeout_min": 60, "render_timeout_min": 90}}
+
+
+def tcfg(cfg: dict) -> dict:
+    user = cfg.get("toon") or {}
+    out = {**DEFAULTS, **user, "kaggle": {**DEFAULTS["kaggle"], **(user.get("kaggle") or {})}}
+    out["words"] = list(((cfg.get("formats") or {}).get("toon") or {}).get("words") or [180, 240])
+    return out
+
+
+# ---------------------------------------------------------------- pure helpers (tested)
+
+def word_range(cfg: dict, levers: dict | None = None) -> tuple[int, int]:
+    """The writer's word budget: the `length` lever's arm, else formats.toon.words."""
+    arm = (levers or {}).get("length")
+    if arm in LENGTHS:
+        return LENGTHS[arm]
+    lo, hi = tcfg(cfg)["words"]
+    return int(lo), int(hi)
+
+
+def toon_title(sc: dict) -> str:
+    """The lever's title style (learn.py), else the writer's best_title, else the first title it wrote."""
+    titles = sc.get("titles") or {}
+    for key in (sc.get("title_style"), sc.get("best_title"), *TITLE_STYLES):
+        t = " ".join(str(titles.get(key) or "").split()).strip() if key else ""
+        if t:
+            return t[:100]
+    return " ".join(str(sc.get("subject") or "").split())[:100]
+
+
+def clean_slug(slug: str, taken: set[str]) -> str:
+    """One lowercase word that is also a safe Python function name in toon_sounds.py and not a used folder."""
+    s = re.sub(r"[^a-z0-9]", "", (slug or "").lower())
+    s = s if re.match(r"^[a-z][a-z0-9]{2,}$", s) else f"toon{s}"
+    s = s[:20]
+    if keyword.iskeyword(s) or s in taken:
+        base, n = s[:18], 2
+        while f"{base}{n}" in taken:
+            n += 1
+        s = f"{base}{n}"
+    return s
+
+
+def comp_id(slug: str) -> str:
+    return "Toon" + slug[:1].upper() + slug[1:]
+
+
+def _norm_words(text: str) -> str:
+    return " ".join(re.sub(r"[^a-z0-9' -]", " ", text.lower().replace("-", " - ")).split()).replace(" - ", "-")
+
+
+def caption_merges(sc: dict) -> dict[str, str]:
+    """Spoken number phrases -> how the caption shows them ("twenty-six hundred" -> "2600"), keeping only phrases
+    the narration really says (toon_voice.merge_words matches them word by word)."""
+    text = f" {_norm_words(' '.join(ln['text'] for ln in sc.get('lines') or []))} "
+    out = {}
+    for n in sc.get("numbers") or []:
+        spoken, shown = _norm_words(str(n.get("spoken") or "")), " ".join(str(n.get("shown") or "").split())
+        if spoken and shown and len(shown) <= 12 and shown.lower() != spoken and f" {spoken} " in text:
+            out[spoken] = shown
+    return out
+
+
+def narration_spec(sc: dict) -> dict:
+    """film/narration/<slug>.json for film/scripts/toon_voice.py."""
+    return {"voice": dict(VOICE), "captions": {"merge": caption_merges(sc)},
+            "lines": [{"text": " ".join(ln["text"].split()), "pause": PAUSE} for ln in sc["lines"]]}
+
+
+def fallback_gl(cfg: dict, env: dict | None = None) -> str:
+    """--gl for a render that is not on Kaggle: llvmpipe (angle-egl) only on the CI runner (no GPU there); swangle on
+    every other machine, so the laptop's GPU is never touched."""
+    env = os.environ if env is None else env
+    want = str(tcfg(cfg).get("fallback_gl") or "auto")
+    on_runner = env.get("GITHUB_ACTIONS") == "true"
+    if want == CPU_GL or not on_runner:
+        return CPU_GL
+    return RUNNER_GL
+
+
+def concurrency(cfg: dict, cpus: int | None = None) -> int:
+    n = tcfg(cfg).get("concurrency")
+    return int(n) if n else max(1, min(8, cpus or os.cpu_count() or 4))
+
+
+def numbered(timings: dict, sc: dict) -> str:
+    """The director's line list: frame range (the voice starts at frame 0), beat, text, and the writer's staging."""
+    rows = []
+    for i, (tm, ln) in enumerate(zip(timings["lines"], sc["lines"])):
+        rows.append(f"{i + 1:>2}. [{tm['startFrame']}-{tm['endFrame']}] ({ln.get('beat', '')}) {tm['text']}\n"
+                    f"      action: {ln.get('action', '')} | reaction: {ln.get('reaction') or '-'} | camera: {ln.get('camera', '')}")
+    return "\n".join(rows)
+
+
+def bullets(items: list[dict], keys: list[str]) -> str:
+    return "\n".join("  - " + "; ".join(f"{k}: {it.get(k, '')}" for k in keys) for it in items or []) or "  - (none)"
+
+
+def motion_summary(res: dict) -> str:
+    v = res.get("values") or {}
+    keys = ["anything moving %", "dead frames %", "avg moving area %", "composition change every s", "hard cuts"]
+    return ", ".join(f"{k} {v[k]:.1f}" for k in keys if k in v)
+
+
+# ---------------------------------------------------------------- 1. script
+
+TOON_SCHEMA = {
+    "type": "object",
+    "required": ["slug", "subject", "titles", "best_title", "summary", "cast", "sets", "signs", "trick_object", "lines",
+                 "numbers", "hashtags", "tags", "search_phrases", "sources"],
+    "properties": {
+        "slug": {"type": "string", "pattern": "^[a-z][a-z0-9]{2,19}$"},
+        "subject": {"type": "string"},
+        "titles": {"type": "object", "required": list(TITLE_STYLES),
+                   "properties": {k: {"type": "string"} for k in TITLE_STYLES}},
+        "best_title": {"enum": list(TITLE_STYLES)},
+        "summary": {"type": "string"},
+        "cast": {"type": "array", "minItems": 2, "maxItems": 8, "items": {
+            "type": "object", "required": ["id", "role", "look"],
+            "properties": {"id": {"type": "string"}, "role": {"type": "string"}, "look": {"type": "string"}}}},
+        "sets": {"type": "array", "minItems": 2, "maxItems": 4, "items": {
+            "type": "object", "required": ["id", "description", "light", "life"],
+            "properties": {"id": {"type": "string"}, "description": {"type": "string"},
+                           "light": {"enum": ["day", "golden", "night", "rain", "interior", "stage"]},
+                           "life": {"type": "string"}}}},
+        "signs": {"type": "array", "minItems": 3, "maxItems": 6, "items": {
+            "type": "object", "required": ["text", "where"],
+            "properties": {"text": {"type": "string"}, "where": {"type": "string"}}}},
+        "trick_object": {"type": "string"},
+        "lines": {"type": "array", "minItems": 14, "maxItems": 32, "items": {
+            "type": "object", "required": ["text", "beat", "action", "reaction", "camera"],
+            "properties": {"text": {"type": "string"},
+                           "beat": {"enum": ["hook", "context", "mockery", "escalation", "wait", "twist", "you_see", "ending"]},
+                           "action": {"type": "string"}, "reaction": {"type": "string"}, "camera": {"type": "string"}}}},
+        "numbers": {"type": "array", "maxItems": 12, "items": {
+            "type": "object", "required": ["spoken", "shown"],
+            "properties": {"spoken": {"type": "string"}, "shown": {"type": "string"}}}},
+        "hashtags": {"type": "array", "minItems": 3, "maxItems": 5, "items": {"type": "string"}},
+        "tags": {"type": "array", "minItems": 5, "maxItems": 15, "items": {"type": "string"}},
+        "search_phrases": {"type": "array", "minItems": 3, "maxItems": 6, "items": {"type": "string"}},
+        "sources": {"type": "array", "minItems": 1, "maxItems": 4, "items": {
+            "type": "object", "required": ["title", "url"],
+            "properties": {"title": {"type": "string"}, "url": {"type": "string"}}}},
+    },
+}
+
+
+def taken_slugs(cfg: dict) -> set[str]:
+    """Names a new slug can't use: existing toon/film folders and the functions in scripts/toon_sounds.py."""
+    root = film_root(cfg)
+    names = {p.name for d in ("src/toons", "src/films") if (root / d).is_dir() for p in (root / d).iterdir()}
+    sounds = root / "scripts/toon_sounds.py"
+    if sounds.exists():
+        names |= set(re.findall(r"^def (\w+)", sounds.read_text(), re.M))
+    return names | {"np", "os", "sys", "wave", "rng", "sr", "fps", "out", "voice"}
+
+
+def finish_script(sc: dict, levers: dict | None, taken: set[str]) -> dict:
+    sc["slug"] = clean_slug(sc.get("slug", ""), taken)
+    sc["title_style"] = (levers or {}).get("title_style")
+    sc["title"] = toon_title(sc)
+    sc["description"] = make_description(sc["summary"], sc.get("sources") or [], sc.get("hashtags") or [])
+    return sc
+
+
+def write_script(cfg: dict, topic: str | None, past: list[str], guidance: str = "", feedback: list[str] | None = None,
+                 levers: dict | None = None) -> dict:
+    from .agents import load_prompt
+    from .film import _claude_json
+    lo, hi = word_range(cfg, levers)
+    prompt = load_prompt(
+        "toon_writer", niche=" ".join(cfg["channel"]["niche"].split()),
+        topic=topic or "(pick one yourself from the niche: a true story with a person, a trick and a twist, not in PAST TITLES)",
+        past="\n".join(f"- {t}" for t in past[-60:]) or "(none yet)",
+        guidance=guidance or "(no performance data yet)",
+        feedback="\n".join(f"- {f}" for f in (feedback or [])) or "(none)", words_lo=lo, words_hi=hi)
+    sc = _claude_json(prompt, cfg, TOON_SCHEMA, model=tcfg(cfg)["director_model"])
+    return finish_script(sc, levers, taken_slugs(cfg))
+
+
+# ---------------------------------------------------------------- 2. voice
+
+def _note(job: Path, **kw) -> None:
+    p = Path(job) / "build.json"
+    data = json.loads(p.read_text()) if p.exists() else {}
+    data.update(kw)
+    p.write_text(json.dumps(data, indent=1))
+
+
+def stage_voice(cfg: dict, sc: dict, job: Path) -> dict:
+    """Storyteller narration: Kaggle T4 first, film/scripts/toon_voice.py on this machine's CPU if that fails."""
+    from . import toon_kaggle
+    root, slug, t = film_root(cfg), sc["slug"], tcfg(cfg)
+    narr = root / "narration" / f"{slug}.json"
+    vdir = root / "public/voice"
+    outs = [vdir / f"{slug}.wav", vdir / f"{slug}.json", vdir / f"{slug}.words.json"]
+    spec = narration_spec(sc)
+    if narr.exists() and json.loads(narr.read_text()) == spec and all(p.exists() for p in outs):
+        print("  voice exists, skipping")
+        return json.loads(outs[1].read_text())
+    narr.parent.mkdir(exist_ok=True)
+    narr.write_text(json.dumps(spec, indent=2, ensure_ascii=False))
+    where = None
+    if t["kaggle"].get("voice", True):
+        ok, why = toon_kaggle.available()
+        if ok:
+            try:
+                res = toon_kaggle.voice(slug, narr, root / VOICE["ref"], root, vdir, Path(job), takes=int(t["takes"]),
+                                        retake_rounds=int(t["retake_rounds"]), timeout_min=float(t["kaggle"]["voice_timeout_min"]))
+                where = {"where": "kaggle-t4", "minutes": res.get("_minutes"), "report": res.get("report")}
+            except Exception as e:  # noqa: BLE001 - the CPU voice is slower but always there
+                print(f"  kaggle voice failed, voicing on this machine's CPU: {type(e).__name__}: {e}", flush=True)
+        else:
+            print(f"  kaggle unavailable ({why}): voicing on this machine's CPU", flush=True)
+    if where is None:
+        t0 = time.time()
+        _run([sys.executable, "scripts/toon_voice.py", slug, "--takes", str(t["takes"]), "--retake-rounds", str(t["retake_rounds"])],
+             root, timeout=6 * 3600, what="toon_voice.py")
+        rep = cfg["_root"] / "out/voice" / slug / "report.json"
+        where = {"where": "cpu", "minutes": round((time.time() - t0) / 60, 1),
+                 "report": json.loads(rep.read_text()) if rep.exists() else None}
+    _note(job, voice=where)
+    return json.loads(outs[1].read_text())
+
+
+# ---------------------------------------------------------------- 3. scenes (headless Claude Code)
+
+DIRECTOR_TOOLS = ["Read", "Edit", "Write", "Glob", "Grep", "Bash(npx tsc:*)", "Bash(npx remotion still:*)",
+                  "Bash(npx remotion render:*)", "Bash(node scripts/toon_faces.mjs:*)", "Bash(node scripts/toon_stills.mjs:*)",
+                  "Bash(python3 scripts/toon_sounds.py:*)", "Bash(python3 scripts/qa_motion.py:*)", "Bash(ffmpeg:*)",
+                  "Bash(ffprobe:*)", "Bash(ls:*)", "Bash(mkdir:*)"]
+
+
+def _claude_code(cfg: dict, prompt: str, timeout_s: int, what: str) -> subprocess.CompletedProcess:
+    root = film_root(cfg)
+    env = {**os.environ, "PATH": f"{Path(sys.executable).parent}:{os.environ.get('PATH', '')}"}   # python3 -> our venv
+    cmd = ["claude", "-p", "--output-format", "json", "--model", tcfg(cfg)["director_model"],
+           "--permission-mode", "acceptEdits", "--allowedTools", *DIRECTOR_TOOLS, "--no-session-persistence"]
+    res = subprocess.run(cmd, input=prompt, cwd=str(root), capture_output=True, text=True, timeout=timeout_s, env=env)
+    if res.returncode != 0:
+        raise RuntimeError(f"{what} failed: {(res.stderr or res.stdout)[-2500:]}")
+    return res
+
+
+def stage_direct(cfg: dict, sc: dict, timings: dict) -> dict:
+    """Claude Code (headless) builds src/toons/<slug>/ from the toon bible and the reference Short, registers the
+    composition, makes the music + SFX, checks faces, stills and a proxy motion gate, and writes film.json."""
+    from .agents import load_prompt
+    root, slug = film_root(cfg), sc["slug"]
+    fj = root / "src/toons" / slug / "film.json"
+    if fj.exists():
+        print("  scenes exist, skipping")
+        return json.loads(fj.read_text())
+    comp = comp_id(slug)
+    prompt = load_prompt("toon_director", slug=slug, comp=comp, reference=tcfg(cfg)["reference"],
+                         duration_s=round(timings["duration"], 1), trick_object=sc.get("trick_object", ""),
+                         cast=bullets(sc.get("cast"), ["id", "role", "look"]),
+                         sets=bullets(sc.get("sets"), ["id", "description", "light", "life"]),
+                         signs=bullets(sc.get("signs"), ["text", "where"]), numbered=numbered(timings, sc))
+    t = int(tcfg(cfg)["director_timeout_min"]) * 60
+    print(f"  director: Claude Code is building {comp} (up to {t // 60} min)", flush=True)
+    res = _claude_code(cfg, prompt, t, "toon director")
+    if not fj.exists():
+        tail = json.loads(res.stdout).get("result", "") if res.stdout.strip().startswith("{") else res.stdout
+        raise RuntimeError(f"toon director finished without writing {fj.relative_to(root)}: {str(tail)[-1500:]}")
+    _run(["npx", "tsc", "--noEmit", "-p", "."], root, timeout=600, what="type-check")
+    return json.loads(fj.read_text())
+
+
+def stage_repair(cfg: dict, sc: dict, issues: str) -> None:
+    """Hand QA failures (motion gate, face check, visual review) back to the director."""
+    from .agents import load_prompt
+    root = film_root(cfg)
+    prompt = load_prompt("toon_repair", slug=sc["slug"], comp=comp_id(sc["slug"]), issues=issues,
+                         reference=tcfg(cfg)["reference"])
+    print("  repair: sending the problems back to the director", flush=True)
+    _claude_code(cfg, prompt, 3600, "toon repair")
+    _run(["npx", "tsc", "--noEmit", "-p", "."], root, timeout=600, what="type-check after repair")
+
+
+def faces_check(cfg: dict, slug: str) -> tuple[bool | None, str]:
+    """`node scripts/toon_faces.mjs <slug>`: (True, out) on OK, (False, out) when it flags frames, (None, why) if it
+    could not run."""
+    root = film_root(cfg)
+    try:
+        res = subprocess.run(["node", "scripts/toon_faces.mjs", slug], cwd=str(root), capture_output=True, text=True, timeout=900)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        return None, f"{type(e).__name__}: {e}"
+    out = (res.stdout + res.stderr).strip()
+    if res.returncode == 0 and "OK" in out:
+        return True, out.splitlines()[-1] if out else "OK"
+    if res.returncode == 1 and "problem ranges" in out:
+        return False, out
+    return None, out[-800:]
+
+
+def stage_sounds(cfg: dict, slug: str) -> None:
+    """The Short's music bed + SFX (its own function in scripts/toon_sounds.py, written by the director)."""
+    _run([sys.executable, "scripts/toon_sounds.py", slug], film_root(cfg), timeout=1800, what="toon_sounds.py")
+
+
+# ---------------------------------------------------------------- 4. render
+
+def _versions(root: Path) -> tuple[str, str]:
+    deps = json.loads((root / "package.json").read_text()).get("dependencies", {})
+    return deps.get("remotion", "4.0.545").lstrip("^~"), deps.get("react", "19.3.1").lstrip("^~")
+
+
+def bundle_public(root: Path, slug: str, dst: Path) -> Path:
+    """A public/ folder for the bundle with only this Short's audio (other Shorts' and films' wavs, cut clips and
+    thumbnail frames stay home: smaller Kaggle upload)."""
+    src = root / "public"
+    shutil.rmtree(dst, ignore_errors=True)
+
+    def skip(d: str, names: list[str]) -> set[str]:
+        rel = Path(d).relative_to(src)
+        drop = {n for n in names if str(rel) == "." and n in ("cuts", "thumbs")}
+        if str(rel) in ("voice", "sfx"):
+            drop |= {n for n in names if n.endswith((".wav", ".mp3")) and not n.startswith((f"{slug}.", f"{slug}_"))}
+        return drop
+    shutil.copytree(src, dst, ignore=skip)
+    return dst
+
+
+def stage_bundle(cfg: dict, slug: str, job: Path) -> Path:
+    root = film_root(cfg)
+    job = Path(job).resolve()
+    out = job / "bundle"
+    shutil.rmtree(out, ignore_errors=True)
+    pub = bundle_public(root, slug, job / "bundle_public")
+    _run(["npx", "remotion", "bundle", "src/index.ts", "--out-dir", str(out), f"--public-dir={pub}", "--log=error"],
+         root, timeout=1800, what="remotion bundle")
+    shutil.rmtree(pub, ignore_errors=True)
+    for m in out.rglob("*.map"):        # source maps: half the upload, never read by a render
+        m.unlink()
+    return out
+
+
+def stage_render(cfg: dict, sc: dict, job: Path) -> Path:
+    """Kaggle T4 first (asserts the T4 drew the frames), else this machine (fallback_gl: never the laptop GPU)."""
+    from . import toon_kaggle
+    root, slug, t = film_root(cfg), sc["slug"], tcfg(cfg)
+    job = Path(job).resolve()
+    comp, raw = comp_id(slug), job / "raw.mp4"
+    bundle = stage_bundle(cfg, slug, job)
+    info = None
+    if t["kaggle"].get("render", True):
+        ok, why = toon_kaggle.available()
+        if ok:
+            try:
+                rv, react = _versions(root)
+                res = toon_kaggle.render(slug, comp, bundle, raw, job, remotion=rv, react=react,
+                                         timeout_min=float(t["kaggle"]["render_timeout_min"]))
+                info = {"where": "kaggle-t4", "gl": "angle-egl", "renderer": res.get("renderer"), "minutes": res.get("_minutes"),
+                        "render_s": (res.get("render") or {}).get("seconds")}
+            except Exception as e:  # noqa: BLE001 - render here instead
+                print(f"  kaggle render failed, rendering on this machine: {type(e).__name__}: {e}", flush=True)
+        else:
+            print(f"  kaggle unavailable ({why}): rendering on this machine", flush=True)
+    if info is None:
+        gl, n = fallback_gl(cfg), concurrency(cfg)
+        t0 = time.time()
+        print(f"  render: {comp} on this machine, --gl={gl} --concurrency={n}", flush=True)
+        _run(["npx", "remotion", "render", str(bundle), comp, str(raw), f"--gl={gl}", f"--concurrency={n}", "--crf=16",
+              "--timeout=240000", "--log=error"], root, timeout=5 * 3600, what="remotion render")
+        info = {"where": "github-runner" if os.environ.get("GITHUB_ACTIONS") == "true" else "local-cpu", "gl": gl,
+                "minutes": round((time.time() - t0) / 60, 1)}
+    shutil.rmtree(bundle, ignore_errors=True)
+    _note(job, render=info)
+    return raw
+
+
+def master(cfg: dict, raw: Path, out: Path) -> None:
+    """film/scripts/toon_master.py: face glow (RGB screen blend at 0.4), two-pass loudnorm to -14 LUFS / -2 dBTP, CPU encoder."""
+    _run([sys.executable, "scripts/toon_master.py", str(raw), str(out)], film_root(cfg), timeout=3600, what="toon_master.py")
+
+
+def motion_gate(cfg: dict, video: Path, job: Path, force: bool = False) -> dict:
+    """film/scripts/qa_motion.py on the final render; cached in job/qa_motion.json while newer than the video."""
+    cache = Path(job) / "qa_motion.json"
+    if not force and cache.exists() and cache.stat().st_mtime >= Path(video).stat().st_mtime:
+        return json.loads(cache.read_text())
+    cache.unlink(missing_ok=True)
+    res = subprocess.run([sys.executable, str(film_root(cfg) / "scripts/qa_motion.py"), str(video), "--json", str(cache)],
+                         capture_output=True, text=True, timeout=3600)
+    if not cache.exists():
+        return {"error": (res.stderr or res.stdout)[-600:] or f"exit {res.returncode}"}
+    return json.loads(cache.read_text())
+
+
+# ---------------------------------------------------------------- 5. QA (called by agents.deterministic_checks)
+
+def qa_checks(cfg: dict, job: Path, add, facts: dict) -> None:
+    """Toon gates: loudness -14 LUFS, speech heard, motion gate PASS, face check OK, no blank stretch, metadata."""
+    from .agents import black_gaps, ebur128
+    job = Path(job)
+    video = job / "video.mp4"
+    meta = json.loads((job / "metadata.json").read_text()) if (job / "metadata.json").exists() else {}
+    sc = json.loads((job / "script.json").read_text()) if (job / "script.json").exists() else {}
+    lufs, peak = ebur128(video)
+    facts.update({"lufs": lufs, "peak_dbfs": peak})
+    if lufs is None or not -15.0 <= lufs <= -13.0:
+        add("fail", f"loudness {lufs} LUFS (want -14 +/- 1)")
+    elif peak is not None and peak > -1.0:
+        add("fail", f"audio true peak {peak} dBFS (want <= -1, mastered to -2)")
+    else:
+        add("ok", f"loudness {lufs} LUFS, true peak {peak} dBFS")
+    cov = meta.get("speech_coverage")
+    if cov is None:
+        add("warn", "speech coverage not measured")
+    else:
+        add("ok" if cov >= 0.95 else "warn" if cov >= 0.90 else "fail", f"Whisper heard {cov:.0%} of the narration")
+    gate = motion_gate(cfg, video, job)
+    facts["qa_motion"] = gate.get("values")
+    if gate.get("error"):
+        add("warn", f"motion gate could not run: {gate['error'][-300:]}")
+    elif gate.get("passed"):
+        add("ok", f"motion gate PASS ({motion_summary(gate)})")
+    else:
+        v = gate.get("values") or {}
+        add("fail", "motion gate FAIL: " + ", ".join(f"{k} {v.get(k, 0):.2f}" for k in gate.get("fails", []))
+            + " (add story actions, reactors, background life and parallax there)")
+    if sc.get("slug"):
+        ok, out = faces_check(cfg, sc["slug"])
+        facts["faces"] = out[-400:]
+        if ok is None:
+            add("warn", f"face check could not run: {out[-300:]}")
+        else:
+            add("ok" if ok else "fail", "face check OK: no caption over a face, no edge crops" if ok
+                else "face check: " + " | ".join(out.splitlines()[:6]))
+    dur = float(facts.get("duration_s") or meta.get("duration_s") or 0)
+    gaps = black_gaps(video, dur)
+    add("fail" if gaps else "ok", f"blank frames > 2 s at (start s, end s): {gaps}" if gaps else "no blank frames")
+    title, desc = meta.get("title", ""), meta.get("description", "")
+    add("ok" if title and len(title) <= 100 and "Explained in Under" not in title else "fail", f"toon title: {title!r}")
+    srcs = len(re.findall(r"^• .+: https?://", desc, re.M))
+    add("ok" if srcs >= 1 else "warn", f"{srcs} checked source(s) credited")
+    add("ok" if (job / "thumbnail.jpg").exists() else "warn", "topic thumbnails made" if (job / "thumbnail.jpg").exists()
+        else "no thumbnail.jpg")
+
+
+# ---------------------------------------------------------------- 6. thumbnails, persistence
+
+def stage_thumbnails(cfg: dict, sc: dict, job: Path) -> list[Path]:
+    """Three topic thumbnails from the Short's own frames (thumbs.py), frames re-rendered clean on the CPU."""
+    from .thumbs import make
+    guidance = (f"Only the trick object ({sc.get('trick_object', '')}) may get the red ring. Frame 0 shows the stakes "
+                "in the world; a stakes thumbnail must not put its headline on top of an in-world sign.")
+    try:
+        t0 = time.monotonic()
+        files = make(cfg, sc, job, comp_id(sc["slug"]), "toon", frame_props={"thumb": True}, gl=CPU_GL, guidance=guidance)
+        print(f"  topic thumbnails: {', '.join(f.name for f in files)} ({time.monotonic() - t0:.0f} s)", flush=True)
+        return files
+    except Exception as e:  # noqa: BLE001 - QA warns; the Short can still go out with YouTube's frame
+        print(f"  topic thumbnails failed: {type(e).__name__}: {e}", flush=True)
+        return []
+
+
+def persist_toon(cfg: dict, job: Path, sc: dict) -> str | None:
+    """CI only: commit the generated Short (scenes, score, narration + timings) back and attach the render, script and
+    thumbnails to the release toon-<slug>."""
+    from .cuts import persist
+    slug = sc["slug"]
+    paths = [f"film/src/toons/{slug}", "film/src/toon", "film/src/Root.tsx", "film/scripts/toon_sounds.py",
+             f"film/narration/{slug}.json", f"film/public/voice/{slug}.json", f"film/public/voice/{slug}.words.json"]
+    return persist(cfg, job, paths, f"toon: {sc.get('subject', slug)} ({slug}) [skip ci]", f"toon-{slug}",
+                   sc.get("subject", slug), "Toon Short render, script and thumbnail variants (yt-auto).")
+
+
+# ---------------------------------------------------------------- the builder (format contract)
+
+def build_toon(cfg: dict, topic: str | None = None, job: Path | None = None, *, guidance: str = "",
+               feedback: list[str] | None = None, on_script=None, past: list[str] | None = None,
+               recent: list[dict] | None = None, levers: dict | None = None, repair: str | None = None) -> Path:
+    """levers: learn.py picks (title_style picks the title, length the word budget, hook_style goes to the writer
+    through `guidance`). repair: QA failures to hand the director before re-rendering (heal pass)."""
+    box: dict = {}
+    try:
+        return _build_toon(cfg, topic, job, guidance=guidance, feedback=feedback, on_script=on_script, past=past,
+                           recent=recent, levers=levers or {}, repair=repair, box=box)
+    except Exception:
+        if box.get("sc") and box.get("job"):
+            try:
+                persist_toon(cfg, box["job"], box["sc"])
+            except Exception as e2:  # noqa: BLE001 - never mask the real error
+                print(f"  persist after failure failed: {e2}", flush=True)
+        raise
+
+
+def _script(cfg: dict, topic, past, recent, guidance, feedback, levers) -> dict:
+    from . import _done, _stage
+    from .analytics import acfg, script_text, too_similar
+    t0 = _stage("toon script (claude -p)")
+    out_root = cfg["_root"] / cfg["output_dir"]
+    local = [json.loads(p.read_text()) for p in sorted(out_root.glob("*/script.json"))]
+    past = list(dict.fromkeys([*(past or []), *(x.get("subject") or x.get("title", "") for x in local)]))
+    recent = [*(recent or []), *({"title": x.get("title", ""), "text": script_text(x)} for x in local if "lines" in x)]
+    fb, a = list(feedback or []), acfg(cfg)
+    for _ in range(3):
+        sc = write_script(cfg, topic, past, guidance, fb, levers)
+        hit = too_similar(sc["title"], script_text(sc), recent[-a["similarity_window"]:], a["similarity_threshold"])
+        if not hit:
+            break
+        fb.append(f"POLICY GUARD: {sc['subject']!r} is too close to {hit[1]!r}. Pick a different story and slug.")
+    else:
+        raise RuntimeError(f"toon writer: 3 drafts all repeated earlier videos (last: {hit[1]!r})")
+    for _ in range(2):   # a wrong fact costs a whole render if found only at the end
+        issues = precheck_script(cfg, sc)
+        if not issues:
+            break
+        print(f"  script check found {len(issues)} problem(s), rewriting: {issues}", flush=True)
+        sc = write_script(cfg, sc["subject"], past, guidance, fb + [
+            f"SCRIPT CHECK (fix these, keep the same story and subject {sc['subject']!r}): " + " | ".join(issues)], levers)
+    kept = check_sources(sc.get("sources") or [])
+    if not kept:
+        raise RuntimeError("toon writer: none of the cited source URLs load; refusing to publish uncredited")
+    sc["sources"] = kept
+    sc["description"] = make_description(sc["summary"], kept, sc.get("hashtags") or [])
+    sc["levers"] = levers
+    _done(t0)
+    return sc
+
+
+def _build_toon(cfg: dict, topic, job, *, guidance, feedback, on_script, past, recent, levers, repair, box) -> Path:
+    from . import _done, _slug, _stage
+    out_root = cfg["_root"] / cfg["output_dir"]
+    out_root.mkdir(exist_ok=True)
+    if job and (Path(job) / "script.json").exists():
+        sc = json.loads((Path(job) / "script.json").read_text())
+    else:
+        sc = _script(cfg, topic, past, recent, guidance, feedback, levers)
+        job = Path(job or out_root / f"{date.today():%Y%m%d}-{_slug(sc['slug'])}-toon")
+        job.mkdir(parents=True, exist_ok=True)
+        (job / "script.json").write_text(json.dumps(sc, indent=2, ensure_ascii=False))
+        (job / "job.json").write_text(json.dumps({"format": "toon", "style": "toon", "created": time.time()}))
+    job = Path(job)
+    box.update(sc=sc, job=job)
+    if on_script:
+        on_script(sc, job)
+    slug = sc["slug"]
+    print(f"  {sc['title']!r} ({slug}): {len(sc['lines'])} lines, {sum(len(ln['text'].split()) for ln in sc['lines'])} words")
+
+    t0 = _stage("voice (Chatterbox on Kaggle's T4, Whisper-checked takes)")
+    timings = stage_voice(cfg, sc, job)
+    _done(t0)
+    print(f"  {timings['duration']:.1f}s of narration")
+
+    t0 = _stage("scenes (Claude Code director, film/TOON.md)")
+    stage_direct(cfg, sc, timings)
+    _done(t0)
+    if repair:
+        t0 = _stage("repair (QA failures back to the director)")
+        stage_repair(cfg, sc, repair)
+        _done(t0)
+
+    t0 = _stage("face check (toon_faces.mjs)")
+    ok, out = faces_check(cfg, slug)
+    if ok is False:
+        print(f"  face check flagged frames, one repair pass:\n{out[-1200:]}", flush=True)
+        stage_repair(cfg, sc, "FACE CHECK (node scripts/toon_faces.mjs " + slug + "):\n" + out[-3000:])
+        ok, out = faces_check(cfg, slug)
+    print(f"  face check: {'OK' if ok else 'still flagged (QA decides)' if ok is False else 'could not run'}")
+    _done(t0)
+
+    t0 = _stage("music + sound effects (code-made)")
+    stage_sounds(cfg, slug)
+    _done(t0)
+
+    write_srt(timings, job / "captions.srt", offset=0.0)
+    (job / "timing.json").write_text(json.dumps([{"start": ln["start"], "end": ln["end"], "text": ln["text"]}
+                                                 for ln in timings["lines"]]))
+
+    def render_and_check() -> dict:
+        t0 = _stage("render (Kaggle T4, else this machine)")
+        raw = stage_render(cfg, sc, job)
+        _done(t0)
+        t0 = _stage("master (face glow, -14 LUFS) + speech check")
+        master(cfg, raw, job / "video.mp4")
+        raw.unlink(missing_ok=True)
+        from .agents import ebur128
+        lufs, peak = ebur128(job / "video.mp4")
+        cover = speech_coverage(job / "video.mp4", sc["lines"])
+        print(f"  {lufs} LUFS, true peak {peak} dBFS, Whisper heard {cover:.0%} of the script")
+        _done(t0)
+        dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0",
+                                    str(job / "video.mp4")], capture_output=True, text=True).stdout.strip())
+        from .seo import tags
+        meta = {"title": sc["title"], "description": sc["description"], "format": "toon",
+                "tags": tags(sc.get("subject", ""), sc.get("search_phrases") or [], sc.get("tags") or []),
+                "playlist": None, "duration_s": round(dur, 1), "loudness_lufs": lufs, "peak_dbfs": peak,
+                "speech_coverage": round(cover, 3), "composition": comp_id(slug)}
+        bj = job / "build.json"
+        if bj.exists():
+            meta.update({k: v for k, v in json.loads(bj.read_text()).items() if k in ("voice", "render")})
+        (job / "metadata.json").write_text(json.dumps(meta, indent=2, ensure_ascii=False))
+        return meta
+
+    meta = render_and_check()
+    t0 = _stage("thumbnails (topic, from the Short's frames)")
+    stage_thumbnails(cfg, sc, job)
+    _done(t0)
+
+    from .agents import qa_review
+    from .heal import fail_lines
+    t0 = _stage("QA (motion gate, faces, loudness, visual review, script check)")
+    qa = qa_review(cfg, job, force=True)
+    for _ in range(int(tcfg(cfg).get("repairs", 1))):
+        visual = fail_lines(qa["notes"], "visual")
+        if qa["verdict"] != "fail" or not visual:
+            break
+        stage_repair(cfg, sc, visual)
+        meta = render_and_check()
+        qa = qa_review(cfg, job, force=True)
+    print(f"  QA {qa['verdict']}")
+    _done(t0)
+    rel = persist_toon(cfg, job, sc)
+    if rel:
+        meta["release_url"] = rel
+        (job / "metadata.json").write_text(json.dumps(meta, indent=2, ensure_ascii=False))
+    print(f"\n✔ {job / 'video.mp4'}  {meta['title']!r}")
+    return job
+
+
+# ---------------------------------------------------------------- self-healing (pipeline.repairer_for)
+
+def repair_toon(cfg: dict, job: Path, qa_notes: str) -> Path:
+    """Fix a QA-failed toon in place and rebuild it from its cached stages: script fails -> rewrite the same story and
+    drop its narration + scenes; motion/face/visual fails -> the director repairs the scenes; audio fails -> the
+    re-render and master fix them."""
+    from .heal import fail_lines
+    job = Path(job)
+    sc = json.loads((job / "script.json").read_text())
+    script_issues = fail_lines(qa_notes, "script")
+    if script_issues:
+        print(f"  heal: rewriting the script ({len(script_issues.splitlines())} issue(s))", flush=True)
+        new = write_script(cfg, sc["subject"], [], "", [
+            f"SCRIPT CHECK (fix these, keep the same story and subject {sc['subject']!r}):\n{script_issues}"],
+            sc.get("levers") or {"title_style": sc.get("title_style")})
+        new["slug"], new["levers"] = sc["slug"], sc.get("levers")
+        new["sources"] = check_sources(new.get("sources") or []) or sc.get("sources") or []
+        new["description"] = make_description(new["summary"], new["sources"], new.get("hashtags") or [])
+        root, slug = film_root(cfg), sc["slug"]
+        shutil.rmtree(root / "src/toons" / slug, ignore_errors=True)
+        for p in (root / "narration" / f"{slug}.json", *(root / "public/voice" / f"{slug}{e}" for e in (".wav", ".json", ".words.json"))):
+            p.unlink(missing_ok=True)
+        (job / "script.json").write_text(json.dumps(new, indent=2, ensure_ascii=False))
+    visual = fail_lines(qa_notes, "visual")
+    for name in ("video.mp4", "qa.json", "metadata.json", "qa_motion.json"):
+        (job / name).unlink(missing_ok=True)
+    return build_toon(cfg, None, job, repair=visual or None)

@@ -458,8 +458,8 @@ def _job_format(job: Path) -> str:
         return "short"
 
 
-def deterministic_checks(job: Path) -> tuple[list[tuple[str, str]], dict]:
-    """Returns ([(severity, message)], facts). severity in ok|warn|fail."""
+def deterministic_checks(job: Path, cfg: dict | None = None) -> tuple[list[tuple[str, str]], dict]:
+    """Returns ([(severity, message)], facts). severity in ok|warn|fail. cfg: needed for format toon (else loaded)."""
     res, facts = [], {}
     add = lambda sev, msg: res.append((sev, msg))  # noqa: E731
     video = job / "video.mp4"
@@ -468,6 +468,7 @@ def deterministic_checks(job: Path) -> tuple[list[tuple[str, str]], dict]:
     fmt = _job_format(job)
     style = _job_style(job)
     film = fmt == "film"
+    toon = fmt == "toon"
     longform = fmt in ("film", "compilation")
     if not sc:
         add("fail", "script.json missing")
@@ -484,7 +485,7 @@ def deterministic_checks(job: Path) -> tuple[list[tuple[str, str]], dict]:
     facts["duration_s"] = round(dur, 2)
     vs = [s for s in info.get("streams", []) if s.get("codec_type") == "video"]
     aus = [s for s in info.get("streams", []) if s.get("codec_type") == "audio"]
-    lo, hi = (100, 240) if film else (300, 900) if fmt == "compilation" else (15, 60)
+    lo, hi = (100, 240) if film else (300, 900) if fmt == "compilation" else (35, 70) if toon else (15, 60)
     if not lo <= dur <= hi:
         add("fail", f"duration {dur:.1f}s outside {lo}-{hi}s")
     else:
@@ -492,7 +493,7 @@ def deterministic_checks(job: Path) -> tuple[list[tuple[str, str]], dict]:
     if fmt == "compilation" or style == "film-cut":
         pass   # timing.json is captions, not the cut (chapters / end card / cliffhanger pause)
     elif timing:
-        expect = timing[-1]["end"] + (13.0 if film else 0.5)   # films end on a 12 s title card
+        expect = timing[-1]["end"] + (13.0 if film else 0.75 if toon else 0.5)   # films end on a 12 s title card
         facts["expected_duration_s"] = round(expect, 2)
         if abs(dur - expect) > 1.5:
             add("warn", f"duration {dur:.1f}s differs from timing.json ({expect:.1f}s) by {abs(dur - expect):.1f}s")
@@ -536,6 +537,13 @@ def deterministic_checks(job: Path) -> tuple[list[tuple[str, str]], dict]:
             media_checks(job, fmt, style, dur, add, facts)
         except Exception as e:  # noqa: BLE001
             add("warn", f"media checks failed to run: {type(e).__name__}: {e}"[:300])
+    elif toon:   # motion gate, face check, -14 LUFS, speech, blank frames, title/sources (toon.qa_checks)
+        try:
+            from .config import load_config
+            from .toon import qa_checks
+            qa_checks(cfg or load_config(), job, add, facts)
+        except Exception as e:  # noqa: BLE001
+            add("warn", f"toon checks failed to run: {type(e).__name__}: {e}"[:300])
     refs, missing = _popup_refs(job, sc)
     if missing:
         add("fail", "missing popup images: " + ", ".join(missing))
@@ -586,8 +594,10 @@ def _film_frame_context(frames, timing) -> str:
 
 
 def vision_check(cfg: dict, job: Path, frames, sc: dict, timing: list) -> dict:
-    if _job_format(job) in ("film", "compilation") or _job_style(job) == "film-cut":
-        prompt = load_prompt("qa_film_vision", frames="\n".join(f"- {p.name}" for p, _ in frames),
+    fmt = _job_format(job)
+    if fmt in ("film", "compilation", "toon") or _job_style(job) == "film-cut":
+        prompt = load_prompt("qa_toon_vision" if fmt == "toon" else "qa_film_vision",
+                             frames="\n".join(f"- {p.name}" for p, _ in frames),
                              frame_context=_film_frame_context(frames, timing))
         fdir = frames[0][0].parent
         return _claude(prompt, cfg, SCHEMA_QA, tools="Read", add_dirs=[fdir], cwd=fdir, timeout=900)
@@ -632,7 +642,7 @@ def qa_review(cfg: dict, job: Path, force: bool = False) -> dict:
             return {"verdict": old["verdict"], "notes": old.get("notes", "")}
     fmt, style = _job_format(job), _job_style(job)
     longform = fmt in ("film", "compilation")
-    checks, facts = deterministic_checks(job)
+    checks, facts = deterministic_checks(job, cfg) if fmt == "toon" else deterministic_checks(job)
     vision, verr, script = None, None, None
     if any(s == "fail" for s, m in checks if "video.mp4" in m or "ffprobe" in m):
         verr = "skipped (no playable video)"
@@ -641,7 +651,7 @@ def qa_review(cfg: dict, job: Path, force: bool = False) -> dict:
             sc = json.loads((job / "script.json").read_text())
             timing = json.loads((job / "timing.json").read_text()) if (job / "timing.json").exists() else []
             dur = facts.get("duration_s", 20)
-            n = 24 if longform else 8 if style == "film-cut" else None
+            n = 24 if longform else 8 if style == "film-cut" else 12 if fmt == "toon" else None
             frames = extract_frames(job, dur, n=n) if n else extract_frames(job, dur)
             vision = vision_check(cfg, job, frames, sc, timing)
             when = {p.name: t for p, t in frames}
@@ -650,7 +660,7 @@ def qa_review(cfg: dict, job: Path, force: bool = False) -> dict:
                     i["frame"] = f"{i['frame']} @ {when[i['frame']]:.1f}s"
         except Exception as e:
             verr = f"{type(e).__name__}: {str(e)[:300]}"
-    if longform:
+    if longform or fmt == "toon":
         try:
             script = script_check(cfg, job)
             for i in script.get("issues", []):

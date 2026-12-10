@@ -1,6 +1,7 @@
 # Toon format: cartoon story Shorts (research + wiring plan)
 
-Started 2026-12-07. Status: **kit built and the 55 s reference Short "phreak" (v2) rendered (2026-12-08); not wired into the nightly yet.**
+Started 2026-12-07. Status: **kit built, the 55 s reference Short "phreak" (v2) rendered (2026-12-08), and the format wired
+into the nightly (2026-12-09, section 9): voice and final render on Kaggle's free T4.**
 
 | File | Role |
 |---|---|
@@ -17,6 +18,10 @@ Started 2026-12-07. Status: **kit built and the 55 s reference Short "phreak" (v
 | `film/scripts/toon_stills.mjs` | Review stills in one CPU browser session, tiled into a labelled contact sheet |
 | `film/scripts/toon_master.py` | Face glow + two-pass loudnorm (-14 LUFS, -2 dBTP) with a CPU encoder |
 | `tools/kaggle/toon_bench.sh` | Kaggle render/voice benchmark (CPU job, T4 job with the NVIDIA GL library fix, full-Short T4 job); its `toon_bench.py` holds the T4 recipe |
+| `src/yt_auto/toon.py` | The builder (`build_toon`, `pipeline.builder_for("toon")`), its QA gates (`qa_checks`) and repair (`repair_toon`) |
+| `src/yt_auto/toon_kaggle.py` | Private Kaggle datasets + T4 kernels for the voice and the render, with the CPU fallbacks' triggers |
+| `tools/kaggle/toon_job.py` | The kernel script: `voice` (Chatterbox on CUDA through `toon_voice.py`) or `render` (NVIDIA GL fix, `--gl=angle-egl`) |
+| `src/yt_auto/prompts/toon_repair.md`, `qa_toon_vision.md` | Director repair pass for QA failures; the visual QA reviewer for toon frames |
 
 ## 1. The reference channel (@RicksClips3000, studied 2026-12-07)
 

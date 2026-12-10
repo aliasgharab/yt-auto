@@ -76,7 +76,8 @@ def hcfg(cfg: dict) -> dict:
 #   visual    -> scene repair + re-render   audio   -> re-render + re-master
 #   script    -> rewrite the script with the QA notes, then rebuild from it
 #   bug       -> doctor (code fix PR) and retry after it      unknown -> rebuild with the notes as feedback
-_VISUAL_RX = re.compile(r"\[fail\][^\n]*(frame_|blank frames|black gaps|clipped|cut off|overlap|off the)", re.I)
+_VISUAL_RX = re.compile(r"\[fail\][^\n]*(frame_|blank frames|black gaps|clipped|cut off|overlap|off the|motion gate|face check)",
+                        re.I)
 _AUDIO_RX = re.compile(r"\[fail\][^\n]*(audio|peak|lufs|loud|clipping|speech|whisper|silence)", re.I)
 _SCRIPT_RX = re.compile(r"\[fail\][^\n]*script", re.I)
 

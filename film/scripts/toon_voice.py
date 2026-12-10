@@ -1,7 +1,8 @@
-"""Storyteller narration for toon Shorts (film/TOON.md SOUND): Chatterbox on CPU, never time-stretched.
+"""Storyteller narration for toon Shorts (film/TOON.md SOUND): Chatterbox, never time-stretched.
 
-    uv run python film/scripts/toon_voice.py phreak            # from the repo root
-    uv run python film/scripts/toon_voice.py phreak --redo 3,7  # re-take only lines 3 and 7
+    uv run python film/scripts/toon_voice.py phreak                     # from the repo root
+    uv run python film/scripts/toon_voice.py phreak --redo 3,7           # re-take only lines 3 and 7
+    uv run python film/scripts/toon_voice.py phreak --retake-rounds 2    # lines no take passed get up to 2 more rounds
 
 Reads film/narration/<slug>.json ({"voice": {...}, "captions": {"merge": {...}}, "lines": [{"text", "pause"}]})
 and writes film/public/voice/<slug>.wav (48 kHz, -16 LUFS), <slug>.json (line start/end in s and frames)
@@ -11,7 +12,10 @@ Recipe: the original storyteller reference (Kokoro am_eric, +2 semitones; built 
 Chatterbox (non-turbo, tools/clone/.venv) with exaggeration ~0.72 and cfg_weight ~0.32, a few takes per line
 checked by faster-whisper (all words heard, then the fastest clean take), silence-only trimming
 (below -58 dB with 90 ms guards; inner pauses capped at 0.3 s), ~3:1 compression, -16 LUFS.
-The GPU is never used (CUDA_VISIBLE_DEVICES is emptied for the synthesis process).
+Synthesis runs on the CPU (CUDA_VISIBLE_DEVICES emptied). Only inside a Kaggle job (tools/kaggle/toon_job.py) does
+TOON_VOICE_DEVICE=cuda put it on the T4; anywhere else that is refused, so the laptop GPU is never used.
+TOON_VOICE_PYTHON overrides the Chatterbox python (default: tools/clone/.venv). Writes out/voice/<slug>/report.json
+(the chosen take and Whisper coverage per line).
 """
 import argparse
 import json
@@ -35,7 +39,10 @@ NUM = set("zero one two three four five six seven eight nine ten eleven twelve t
 
 def main_root() -> Path:
     """The main checkout (worktrees share it): venvs and models live there."""
-    common = subprocess.run(["git", "rev-parse", "--git-common-dir"], cwd=REPO, capture_output=True, text=True).stdout.strip()
+    try:
+        common = subprocess.run(["git", "rev-parse", "--git-common-dir"], cwd=REPO, capture_output=True, text=True).stdout.strip()
+    except OSError:              # no git (a Kaggle job)
+        common = ""
     return (REPO / common).resolve().parent if common else REPO
 
 
@@ -62,14 +69,25 @@ def make_ref(out: Path):
     print("wrote", out)
 
 
+def synth_device() -> str:
+    """cpu, or cuda inside a Kaggle job only (never the laptop's GPU)."""
+    dev = os.environ.get("TOON_VOICE_DEVICE", "cpu")
+    if dev != "cpu" and not Path("/kaggle/working").is_dir():
+        raise SystemExit(f"TOON_VOICE_DEVICE={dev} is only allowed inside a Kaggle job")
+    return dev
+
+
 def synth(jobs: list[dict]):
-    """Run Chatterbox (CPU only) on a batch of {text, ref, out, exaggeration, cfg_weight, seed} jobs."""
+    """Run Chatterbox on a batch of {text, ref, out, exaggeration, cfg_weight, seed} jobs."""
     if not jobs:
         return
-    py = find("tools/clone/.venv/bin/python")
+    py = Path(os.environ["TOON_VOICE_PYTHON"]) if os.environ.get("TOON_VOICE_PYTHON") else find("tools/clone/.venv/bin/python")
     with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
         json.dump(jobs, f)
-    env = {**os.environ, "CUDA_VISIBLE_DEVICES": ""}
+    dev = synth_device()
+    env = {**os.environ, "CLONE_DEVICE": dev}
+    if dev == "cpu":
+        env["CUDA_VISIBLE_DEVICES"] = ""
     subprocess.run([str(py), str(REPO / "tools/clone/clone_tts.py"), f.name], check=True, env=env)
     os.unlink(f.name)
 
@@ -182,6 +200,8 @@ def main():
     ap.add_argument("slug")
     ap.add_argument("--redo", default="", help="comma-separated 1-based line numbers to re-take")
     ap.add_argument("--takes", type=int, default=3)
+    ap.add_argument("--retake-rounds", type=int, default=0,
+                    help="extra rounds of --takes new takes for lines whose best take Whisper didn't fully hear")
     ap.add_argument("--make-ref", action="store_true")
     a = ap.parse_args()
     spec = json.loads((FILM / "narration" / f"{a.slug}.json").read_text())
@@ -194,10 +214,13 @@ def main():
     lines = spec["lines"]
     redo = {int(x) - 1 for x in a.redo.split(",") if x.strip()}
     take = lambda i, t: work / f"line{i:02d}_t{t}.wav"  # noqa: E731
-    jobs = []
     ntakes = lambda ln: int(ln.get("takes", a.takes))  # noqa: E731
-    for i, ln in enumerate(lines):
-        for t in range(ntakes(ln)):
+
+    def ensure(pairs):
+        """Synthesise the (line, take) pairs that don't exist yet (or were made from different text)."""
+        jobs = []
+        for i, t in pairs:
+            ln = lines[i]
             p = take(i, t)
             meta = p.with_suffix(".txt")                     # the text a cached take was made from
             if p.exists() and (i in redo or (meta.exists() and meta.read_text() != ln["text"])):
@@ -206,24 +229,43 @@ def main():
             if not p.exists():
                 jobs.append({"text": ln["text"], "ref": str(ref), "out": str(p), "seed": 7000 + i * 31 + t * 7 + 997 * ("seed" in ln) * ln.get("seed", 0),
                              "exaggeration": voice.get("exaggeration", 0.72), "cfg_weight": voice.get("cfg_weight", 0.32)})
-    synth(jobs)
+        synth(jobs)
 
-    pieces, timing, t_now = [], [], 0.0
+    def judge(i, t):
+        ln = lines[i]
+        wav, sr = sf.read(take(i, t), dtype="float32")
+        wav = trim(wav, sr)
+        got = heard(wav, sr)
+        cov = coverage(ln["text"], got)
+        wps = len(ln["text"].split()) / (len(wav) / sr)
+        if cov < 0.95:
+            print(f"    missed: {[w for w in norm(ln['text']) if w not in NUM and w != 'a' and w not in got]}  heard: {' '.join(got)}")
+        print(f"line {i + 1:2d} take {t}: {len(wav) / sr:4.1f}s {wps:4.2f} w/s heard {cov:4.0%}")
+        return (cov >= 0.95, cov, wps if wps < 4.6 else 0), wav, sr, t
+
+    best = {}
+    first = [(i, t) for i, ln in enumerate(lines) for t in range(ntakes(ln))]
+    ensure(first)
+    for i, t in first:
+        c = judge(i, t)
+        if i not in best or c[0] > best[i][0]:
+            best[i] = c
+    for r in range(1, a.retake_rounds + 1):
+        bad = [i for i in range(len(lines)) if not best[i][0][0]]
+        if not bad:
+            break
+        print(f"retake round {r}: lines {[i + 1 for i in bad]}")
+        more = [(i, t) for i in bad for t in range(ntakes(lines[i]) * r, ntakes(lines[i]) * (r + 1))]
+        ensure(more)
+        for i, t in more:
+            c = judge(i, t)
+            if c[0] > best[i][0]:
+                best[i] = c
+
+    pieces, timing, t_now, report = [], [], 0.0, []
     for i, ln in enumerate(lines):
-        best = None
-        for t in range(ntakes(ln)):
-            wav, sr = sf.read(take(i, t), dtype="float32")
-            wav = trim(wav, sr)
-            got = heard(wav, sr)
-            cov = coverage(ln["text"], got)
-            wps = len(ln["text"].split()) / (len(wav) / sr)
-            if cov < 0.95:
-                print(f"    missed: {[w for w in norm(ln['text']) if w not in NUM and w != 'a' and w not in got]}  heard: {' '.join(got)}")
-            score = (cov >= 0.95, cov, wps if wps < 4.6 else 0)
-            print(f"line {i + 1:2d} take {t}: {len(wav) / sr:4.1f}s {wps:4.2f} w/s heard {cov:4.0%}")
-            if best is None or score > best[0]:
-                best = (score, wav, sr, t)
-        (ok, cov, wps), wav, sr, t = best
+        (ok, cov, wps), wav, sr, t = best[i]
+        report.append({"line": i + 1, "take": t, "heard": round(cov, 3), "ok": bool(ok)})
         if not ok:
             print(f"WARNING line {i + 1}: best take {t} only {cov:.0%} heard: {ln['text']}")
         wav = ffmpeg_af(wav, sr, "anull", SR_OUT)
@@ -238,6 +280,7 @@ def main():
     audio = ffmpeg_af(audio, SR_OUT, "acompressor=threshold=-26dB:ratio=3:attack=4:release=90:makeup=2", SR_OUT)
     audio = loudnorm(audio, SR_OUT, -16.0)
     out = FILM / "public" / "voice" / f"{a.slug}.wav"
+    out.parent.mkdir(parents=True, exist_ok=True)
     sf.write(out, audio, SR_OUT)
 
     sys.path.insert(0, str(REPO / "src"))
@@ -252,6 +295,8 @@ def main():
     speech = timing[-1]["end"]
     gaps = [b["start"] - x["end"] for x, b in zip(timing, timing[1:])]
     print(f"{nwords} words in {speech:.2f} s = {nwords / speech:.2f} words/s; pauses over 0.3 s: {sum(g > 0.3 for g in gaps)}")
+    (work / "report.json").write_text(json.dumps({"lines": report, "words": nwords, "speech_s": round(speech, 2),
+                                                  "duration_s": round(dur, 2)}, indent=1))
     print("wrote", out, f"({dur:.2f} s)")
 
 

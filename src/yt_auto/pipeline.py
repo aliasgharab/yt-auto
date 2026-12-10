@@ -145,10 +145,10 @@ def job_path(cfg: dict, ref: str) -> Path:
 
 
 def youtube_url(video_id: str, fmt: str | None) -> str:
-    return f"https://youtube.com/shorts/{video_id}" if fmt in (None, "short") else f"https://youtu.be/{video_id}"
+    return f"https://youtube.com/shorts/{video_id}" if fmt in (None, "short", "toon") else f"https://youtu.be/{video_id}"
 
 
-LABELS = {"short": "Short", "film": "Film", "long": "Video", "compilation": "Compilation"}
+LABELS = {"short": "Short", "film": "Film", "long": "Video", "compilation": "Compilation", "toon": "Toon Short"}
 
 
 def default_format(cfg: dict) -> str:
@@ -160,6 +160,9 @@ def builder_for(fmt: str):
     if fmt == "film":
         from .film import build_film
         return build_film
+    if fmt == "toon":
+        from .toon import build_toon
+        return build_toon
     if fmt == "compilation":
         from .cuts import build_compilation_from_topic
         return build_compilation_from_topic
@@ -434,6 +437,9 @@ def repairer_for(fmt: str, source: str | None = None):
     if fmt == "film":
         from .film import repair_film
         return repair_film
+    if fmt == "toon":
+        from .toon import repair_toon
+        return repair_toon
     if fmt == "compilation":
         from .cuts import repair_compilation
         return repair_compilation
@@ -480,7 +486,7 @@ def produce(cfg: dict, nc, row: dict, guidance: str, feedback: list[str], build=
         vals = {"Status": "Scripted", "Title": sc["title"], "Job": job_ref(cfg, job), "Format": fmt}
         if picks:
             vals[learn.COLUMN] = learn.dump({**learn.parse(row), "picks": picks, "title": sc["title"]})
-        if sc.get("lines") and fmt == "film":
+        if sc.get("lines") and fmt in ("film", "toon"):
             vals.update({"Hook": sc["lines"][0].get("text", ""), "Script": script_text(sc)[:1900]})
         elif sc.get("lines"):
             duo = cfg.get("duo") or {}
@@ -619,11 +625,11 @@ def _last_kind(row: dict) -> str:
 def _healable(cfg: dict, row: dict) -> bool:
     """Rows of the formats this channel still makes (legacy formats stay Failed for a human)."""
     fmt = (row.get("Format") or "short").lower()
-    return row.get("Source") == "film-cut" or fmt in (default_format(cfg), "compilation")
+    return row.get("Source") == "film-cut" or fmt in (default_format(cfg), "compilation", "toon")
 
 
 def _film_slug(job: Path) -> str:
-    return re.sub(r"^\d{8}-|-film$", "", job.name)
+    return re.sub(r"^\d{8}-|-(film|toon)$", "", job.name)
 
 
 def _restore_job(cfg: dict, row: dict) -> Path | None:
@@ -633,12 +639,13 @@ def _restore_job(cfg: dict, row: dict) -> Path | None:
     job = job_path(cfg, row["Job"])
     if (job / "script.json").exists() or row.get("Source") == "film-cut":
         return job
-    if (row.get("Format") or "") != "film":
+    fmt = row.get("Format") or ""
+    if fmt not in ("film", "toon"):
         return None
     try:
         job.mkdir(parents=True, exist_ok=True)
         import subprocess
-        subprocess.run(["gh", "release", "download", f"film-{_film_slug(job)}", "-p", "script.json", "-D", str(job),
+        subprocess.run(["gh", "release", "download", f"{fmt}-{_film_slug(job)}", "-p", "script.json", "-D", str(job),
                         "--clobber"], cwd=cfg["_root"], check=True, capture_output=True, timeout=600)
         return job if (job / "script.json").exists() else None
     except Exception as e:  # noqa: BLE001 - no release yet: rebuild from the topic instead
