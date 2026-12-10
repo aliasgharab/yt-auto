@@ -6,9 +6,9 @@ import {LookFx} from '../../components/LookFx';
 import {Hero} from '../../components/Hero';
 import {Glow, Marker} from '../../components/Primitives';
 
-// Channel branding for "Errata" plus the per-video thumbnail, all in the documentary look.
-// Render stills at frame 30 (markers are fully drawn by then).
-export const CHANNEL = {name: 'ERRATA', tagline: 'True tech stories, explained in minutes.'};
+// The per-video thumbnail for the documentary films. The channel avatar and banner are toon art now:
+// src/toons/brand/Brand.tsx. Render stills at frame 30 (markers are fully drawn by then).
+export const CHANNEL = {name: 'ERRATA', tagline: 'Real people. Real tricks. One twist.'};
 
 // Each exported component calls applyLook() first: children (and their LOOK fonts) are created
 // by the caller before Frame itself renders.
@@ -49,36 +49,6 @@ const Head: React.FC<{cx: number; cy: number; r: number; brow?: number}> = ({cx,
       {b(16, -1)}
       <path d={`M${cx - 12 * k},${cy + 30 * k} Q${cx + 2 * k},${cy + 24 * k} ${cx + 16 * k},${cy + 30 * k}`} stroke={C.heroFace} strokeWidth={5 * k} fill="none" strokeLinecap="round" />
     </g>
-  );
-};
-
-export const Avatar: React.FC = () => {
-  applyLook(LOOKS.documentary);
-  return (
-  <Frame w={800} h={800}>
-    <Glow x={250} y={180} r={700} color={C.lamp} opacity={0.25} />
-    <Head cx={400} cy={410} r={220} brow={0.45} />
-    <Marker x={420} y={400} rx={300} ry={290} from={0} seed={5} />
-  </Frame>
-  );
-};
-
-export const Banner: React.FC = () => {
-  // 2560x1440; everything important sits inside the 1546x423 safe area in the middle (x 507-2053)
-  applyLook(LOOKS.documentary);
-  return (
-    <Frame w={2560} h={1440}>
-      <Glow x={760} y={420} r={900} color={C.lamp} opacity={0.35} />
-      <line x1={0} x2={2560} y1={930} y2={930} stroke="#2C2C30" strokeWidth={3} />
-      <Hero x={700} y={930} scale={0.95} pose="stand" brow={0.4} mouth={-0.1} />
-      <text x={1480} y={760} textAnchor="middle" fontFamily={LOOK.display} fontSize={240} fill={C.white} letterSpacing={10}>
-        {CHANNEL.name}
-      </text>
-      <Marker x={1480} y={668} rx={490} ry={165} from={0} seed={2} />
-      <text x={1480} y={915} textAnchor="middle" fontFamily={LOOK.font} fontWeight={700} fontSize={54} fill="#B8B8BE" letterSpacing={3}>
-        {CHANNEL.tagline.toUpperCase()}
-      </text>
-    </Frame>
   );
 };
 

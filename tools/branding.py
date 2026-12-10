@@ -1,7 +1,10 @@
 """Errata channel branding: avatar + banner images, channel description and keywords.
 
-The images are drawn by the film project itself (film/src/films/brand/Brand.tsx: Avatar, Banner), so
-they match the videos: near-black, grey clay figure, one red hand-drawn marker circle.
+The images are drawn by the film project itself in the toon style (film/src/toons/brand/Brand.tsx:
+ToonAvatar, ToonBanner, registered as the "Avatar" and "Banner" compositions), so they match the toon
+Shorts: a golden-hour street from the toon kit (film/src/toon/), our own white-faced cast with clear
+brows, ERRATA in Lilita One, and the one red hand-drawn ring (#FF2A2A). Rendered on the CPU
+(--gl=swangle), ~15 s each.
 
   .venv/bin/python tools/branding.py            # render assets/branding/{avatar,banner}.png
   .venv/bin/python tools/branding.py --apply    # ...and set banner + description + keywords on YouTube
@@ -20,22 +23,22 @@ FILM = ROOT / "film"
 NAME = "Errata"
 HANDLE = "ErrataStories"
 DESCRIPTION = (
-    "True tech stories, explained in minutes.\n\n"
-    "Errata: a list of mistakes, found after the fact. These are the real stories behind "
-    "famous machines, bugs, hacks and engineering disasters, and the one flaw that changed everything. "
-    "How Enigma was broken. How a single worm took down the early internet. Why a machine built to heal "
-    "ended up hurting people.\n\n"
-    "Short animated documentaries, about 2 to 3 minutes each, with sources in every description.\n\n"
+    "Real people. Real tricks. One twist.\n\n"
+    "Errata: a list of mistakes, found after the fact. Every system has one: a machine, a network, a game, "
+    "a law, a market. These are the true stories of the people who found the flaw and used it, and what "
+    "happened next. A toy whistle that opened the phone network. Students who beat a state lottery with "
+    "arithmetic. A game-show contestant who memorised the \"random\" board.\n\n"
+    "Cartoon stories under a minute, with sources in every description.\n\n"
     "Every system has a flaw. Go looking for it."
 )
-KEYWORDS = ('"Errata" "tech history" "tech documentary" "true tech stories" "computer history" '
-            '"engineering disasters" cybersecurity hacking "famous bugs" cryptography "explained in minutes"')
+KEYWORDS = ('"Errata" "true stories" "animated stories" "cartoon stories" loopholes hacks scams "con artists" '
+            'heists "how they did it" "tech history"')
 
 
 def render():
     OUT.mkdir(parents=True, exist_ok=True)
     for comp, name in (("Avatar", "avatar.png"), ("Banner", "banner.png")):
-        subprocess.run(["npx", "remotion", "still", comp, str(OUT / name), "--frame=30", "--log=error"],
+        subprocess.run(["npx", "remotion", "still", comp, str(OUT / name), "--frame=30", "--gl=swangle", "--log=error"],
                        cwd=FILM, check=True)
     print(f"wrote {OUT}/avatar.png, {OUT}/banner.png")
 

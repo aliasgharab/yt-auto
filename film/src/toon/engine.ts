@@ -18,10 +18,9 @@ export type Actor = {
 export type Dof = {focus: number; cinf: number; near?: number};
 export type FrameState = {cam: Cam; light: Light; dof: Dof; actors: Actor[]; shadowAt?: V3};
 
-const W = 1080, H = 1920;
+export type EngineOpts = {w?: number; h?: number; ink?: number; cardScale?: number};
 const rx = (a: number) => (a * Math.PI) / 180;
 export const CARD_H = 2.25;                    // metres; the card canvas is a 600x1000 design (soles at y = 975)
-const CW = 1200, CH = 2000;
 
 // ---------- normal + depth materials (the ink pass reads these) ----------
 const ndMat = new THREE.ShaderMaterial({
@@ -38,9 +37,11 @@ const cardNd = (map: THREE.Texture) => new THREE.ShaderMaterial({
 
 class Card {
   c: HTMLCanvasElement; g: CanvasRenderingContext2D; t: THREE.CanvasTexture; mat: THREE.MeshBasicMaterial;
-  mesh: THREE.Mesh; blob: THREE.Mesh; key = '';
-  constructor(scene: THREE.Scene, geo: THREE.PlaneGeometry, blobTex: THREE.Texture) {
-    [this.c, this.g] = P.canvas(CW, CH);
+  mesh: THREE.Mesh; blob: THREE.Mesh; key = ''; cw: number; ch: number;
+  /** res: card texture scale (1 = 1200x2000; close-ups of a face want 2) */
+  constructor(scene: THREE.Scene, geo: THREE.PlaneGeometry, blobTex: THREE.Texture, res = 1) {
+    this.cw = Math.round(1200 * res); this.ch = Math.round(2000 * res);
+    [this.c, this.g] = P.canvas(this.cw, this.ch);
     this.t = new THREE.CanvasTexture(this.c); this.t.colorSpace = THREE.SRGBColorSpace; this.t.anisotropy = 4;
     // UNLIT: faces stay pure white in every light (film/TOON.md CHARACTERS)
     this.mat = new THREE.MeshBasicMaterial({map: this.t, transparent: true, alphaTest: 0.02, side: THREE.DoubleSide, fog: false});
@@ -53,7 +54,7 @@ class Card {
   draw(key: string, fn: (g: CanvasRenderingContext2D) => void) {
     if (key === this.key) return;
     this.key = key;
-    const g = this.g; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, CW, CH); g.setTransform(CW / 600, 0, 0, CH / 1000, 0, 0);
+    const g = this.g; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, this.cw, this.ch); g.setTransform(this.cw / 600, 0, 0, this.ch / 1000, 0, 0);
     fn(g); this.t.needsUpdate = true;
   }
 }
@@ -61,7 +62,7 @@ class Card {
 const fsVert = 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }';
 
 export class ToonEngine {
-  renderer: THREE.WebGLRenderer; scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(40, W / H, 0.05, 2500);
+  renderer: THREE.WebGLRenderer; scene = new THREE.Scene(); camera: THREE.PerspectiveCamera; w: number; h: number; cardScale: number;
   grad: THREE.DataTexture; hemi: THREE.HemisphereLight; sun: THREE.DirectionalLight;
   sky: THREE.Mesh; skyU: Record<string, THREE.IUniform>; clouds: THREE.Mesh[] = [];
   cards: Card[] = []; cardGeo: THREE.PlaneGeometry; blobTex: THREE.Texture;
@@ -69,7 +70,11 @@ export class ToonEngine {
   fsCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); inkScene: THREE.Scene; dofScene: THREE.Scene;
   inkU: Record<string, THREE.IUniform>; dofU: Record<string, THREE.IUniform>;
 
-  constructor(canvas: HTMLCanvasElement) {
+  /** opts: frame size (default the 1080x1920 Short), ink width in px (default 2.5 at 1080 on the short side), card texture scale */
+  constructor(canvas: HTMLCanvasElement, opts: EngineOpts = {}) {
+    const W = opts.w ?? 1080, H = opts.h ?? 1920;
+    this.w = W; this.h = H; this.cardScale = opts.cardScale ?? 1;
+    this.camera = new THREE.PerspectiveCamera(40, W / H, 0.05, 2500);
     this.renderer = new THREE.WebGLRenderer({canvas, antialias: false, preserveDrawingBuffer: true});
     this.renderer.setPixelRatio(1); this.renderer.setSize(W, H, false);
     this.renderer.shadowMap.enabled = true; this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -100,7 +105,7 @@ export class ToonEngine {
     this.rtNd = new THREE.WebGLRenderTarget(W, H, {type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter});
     this.rtInk = new THREE.WebGLRenderTarget(W, H, {type: THREE.HalfFloatType});
     const fs = (mat: THREE.Material) => { const s = new THREE.Scene(); s.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat)); return s; };
-    this.inkU = {col: {value: this.rtColor.texture}, nd: {value: this.rtNd.texture}, res: {value: new THREE.Vector2(W, H)}, px: {value: 2.5},
+    this.inkU = {col: {value: this.rtColor.texture}, nd: {value: this.rtNd.texture}, res: {value: new THREE.Vector2(W, H)}, px: {value: opts.ink ?? 2.5 * Math.min(W, H) / 1080},
       sat: {value: 1.08}, lift: {value: new THREE.Color(0, 0, 0)}, gain: {value: new THREE.Color(1, 1, 1)}, vig: {value: 0.2}, flash: {value: 0}};
     this.inkScene = fs(new THREE.ShaderMaterial({uniforms: this.inkU, vertexShader: fsVert,
       fragmentShader: `uniform sampler2D col, nd; uniform vec2 res; uniform float px, sat, vig, flash; uniform vec3 lift, gain; varying vec2 vUv;
@@ -193,7 +198,7 @@ export class ToonEngine {
   private drawActors(list: Actor[]) {
     this.cards.forEach((c) => { c.mesh.visible = c.blob.visible = false; });
     list.forEach((a, i) => {
-      const c = this.cards[i] ?? (this.cards[i] = new Card(this.scene, this.cardGeo, this.blobTex));
+      const c = this.cards[i] ?? (this.cards[i] = new Card(this.scene, this.cardGeo, this.blobTex, this.cardScale));
       c.draw(a.key, a.draw);
       c.mesh.visible = true; c.mesh.position.set(a.x, a.y, a.z);
       const s = a.s ?? 1; c.mesh.scale.set(s * (a.flip ? -1 : 1), s, s);

@@ -10,6 +10,8 @@ export type Outfit = {
   shirt: string; shirt2?: string; pattern?: 'plain' | 'stripes' | 'vest' | 'apron'; pants: string; shoes?: string;
   hat?: 'none' | 'cap' | 'capBack' | 'beanie' | 'flat'; hatCol?: string; hair?: 'none' | 'tuft' | 'side' | 'curly'; hairCol?: string;
   glasses?: boolean; moustache?: boolean; size?: 'kid' | 'teen' | 'adult' | 'big';
+  /** raise the hat by this fraction of the head radius, so raised brows clear the brim (default 0) */
+  hatLift?: number;
 };
 export type Pose = {
   expr: Expr; look?: number; armL?: Arm; armR?: Arm; armL2?: Arm; armR2?: Arm; mixL?: number; mixR?: number;
@@ -99,6 +101,7 @@ function face(g: CanvasRenderingContext2D, R: number, p: Pose) {
 // ---------- headwear ----------
 function hat(g: CanvasRenderingContext2D, R: number, o: Outfit, look: number) {
   const c = o.hatCol ?? '#3a6fd8';
+  g.save(); g.translate(0, -(o.hatLift ?? 0) * R);
   if (o.hair === 'tuft') { stroke(g, [[-10, -R + 6], [-22, -R - 26]], 10); stroke(g, [[4, -R + 4], [6, -R - 30]], 10); stroke(g, [[16, -R + 6], [30, -R - 22]], 10); }
   if (o.hair === 'side') { g.beginPath(); g.ellipse(0, -0.5 * R, R * 1.02, R * 0.56, 0, Math.PI * 1.02, Math.PI * 1.98); g.quadraticCurveTo(-R * 0.1, -R * 0.42, -R * 0.9, -R * 0.3); g.fillStyle = o.hairCol ?? '#4a3326'; g.fill(); g.lineWidth = 7; g.strokeStyle = INK; g.stroke(); }
   if (o.hair === 'curly') for (let i = -4; i <= 4; i++) ell(g, i * R * 0.2, -R * 0.86 + Math.abs(i) * 6, R * 0.17, R * 0.15, o.hairCol ?? '#2d2018', 6);
@@ -117,6 +120,7 @@ function hat(g: CanvasRenderingContext2D, R: number, o: Outfit, look: number) {
     g.beginPath(); g.ellipse(-6, -0.56 * R, R * 1.06, R * 0.44, -0.06, Math.PI, 0); g.closePath(); g.fillStyle = c; g.fill(); g.lineWidth = 9; g.strokeStyle = INK; g.stroke();
     g.beginPath(); g.ellipse(18, -0.52 * R, R * 0.9, R * 0.12, 0.02, 0, Math.PI); g.fillStyle = c; g.fill(); g.lineWidth = 8; g.stroke();
   }
+  g.restore();
   if (o.glasses) { for (const s of [-1, 1]) ell(g, s * 0.36 * R + look * 6, -0.02 * R, 27, 25, null, 6); stroke(g, [[-0.36 * R + 27 + look * 6, -0.06 * R], [0.36 * R - 27 + look * 6, -0.06 * R]], 6); }
   if (o.moustache) { g.beginPath(); g.ellipse(-18, 0.26 * R, 24, 11, 0.25, 0, Math.PI * 2); g.ellipse(18, 0.26 * R, 24, 11, -0.25, 0, Math.PI * 2); g.fillStyle = o.hairCol ?? '#3a2a20'; g.fill(); g.lineWidth = 5; g.strokeStyle = INK; g.stroke(); }
 }

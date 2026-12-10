@@ -154,7 +154,8 @@ closing line, "Every system has a flaw. Go looking for it.", is now the whole pr
 Keep: the name Errata (a list of mistakes found after the fact), @ErrataStories, the red `#FF2A2A` ring, that
 closing line, the topic thumbnails.
 
-Do all of this on the day the first toon goes live, not before (until then the channel still shows films):
+Do the rest on the day the first toon goes live. Items 2 and 4 went live early, on 2026-12-09, at the user's
+request, so the channel already looks like the toon channel while the films are still its only uploads:
 1. **`config.yaml`**
    - `channel.niche` (the toon writer reads it as `$niche`; today it still says "dark documentaries"):
      > True stories, told as 45-65 second cartoon Shorts, of people who found the flaw in a system and used it:
@@ -164,7 +165,12 @@ Do all of this on the day the first toon goes live, not before (until then the c
    - `channel.voice_tone`: "lively, fast storyteller, like telling a friend the craziest true story you know".
    - `default_format: toon`, `compilation.enabled: false` (no new films feed it).
    - `crosspost.hashtags`: `["#truestory", "#errata"]` instead of `#techhistory`.
-2. **`tools/branding.py`**, then `tools/branding.py --apply`:
+2. **DONE 2026-12-09: `tools/branding.py`, then `tools/branding.py --apply`.** Banner, description and keywords
+   are live and were read back through the API. The three example stories in the description were checked first:
+   Draper's Cap'n Crunch whistle and the 2600 Hz trunk tone, James Harvey's MIT group and the Cash WinFall roll-downs
+   (2005-2011, no laws broken), and Michael Larson memorising the Press Your Luck board's five patterns (1984,
+   $110,237). Only the profile picture is left (no API): upload `assets/branding/avatar.png` in YouTube Studio
+   (Customization → Branding) and on TikTok/Instagram/Snapchat.
    - Tagline: **"Real people. Real tricks. One twist."** ("explained" goes: explainers are what the format avoids.)
    - `DESCRIPTION`:
      > Real people. Real tricks. One twist.
@@ -179,14 +185,22 @@ Do all of this on the day the first toon goes live, not before (until then the c
      > Every system has a flaw. Go looking for it.
    - `KEYWORDS`: `"Errata" "true stories" "animated stories" "cartoon stories" loopholes hacks scams "con artists"
      heists "how they did it" "tech history"`.
-   - Redraw the avatar and banner in the toon style (today `film/src/films/brand/Brand.tsx` draws the grey clay
-     figure on black): avatar = one white toon face with brows inside the red ring, on a warm background;
-     banner = a golden-hour set with 3+ cast members, ERRATA in Lilita One inside the red ring, the tagline
-     under it. Upload the avatar in YouTube Studio and on TikTok/Instagram/Snapchat.
+   - Avatar and banner redrawn in the toon style (`film/src/toons/brand/`: `set.ts` is a golden-hour street
+     built with the toon kit whose shop signs nod to the story lanes (lottery, game show, bank, arcade, casino,
+     telephone); `Brand.tsx` has `ToonAvatar` and `ToonBanner`, registered as the `Avatar` and `Banner`
+     compositions). The avatar is our host character (teal shirt, yellow backwards cap, sly face, both brows
+     clear of the brim) inside the red ring, against the blurred sunset street. It was checked at 98, 48 and
+     32 px. The banner has five of our cast and ERRATA in Lilita One inside the red ring, with the tagline
+     under it. The ring, title, tagline, the host and the shocked teen sit inside the 1546x423 phone-safe
+     centre. CPU render (`--gl=swangle`), ~15 s each. The toon engine now takes any frame size
+     (`ToonEngine(canvas, {w, h, ink, cardScale})`), and `Outfit.hatLift` raises a hat so that raised brows
+     clear the brim.
 3. **Ideas** (`research_toon.md`, wiring step 6): the wider lanes above. Reject tragedies where people died
    (a joke every 10 s can't carry them), outages, and slow problems with no hero (Y2K). Film topics that already
    have a person + trick + twist (the Morris worm, Enigma's operators' habits) may be retold as toons.
-4. **YouTube**: move the films into their own playlist so the home page and Shorts shelf lead with toons.
+4. **DONE 2026-12-09: YouTube.** All nine films are in the public playlist "Errata Documentaries"
+   (`PLJZwVypn76Qg`, oldest first). They also keep their themed playlists. The four film-cut Shorts are not in it.
+   Optional, Studio only: Customization → Layout, add the playlist as a home-page section below the Shorts.
 5. Optional: an in-world "ERRATA" sign or poster in every set, for recognition without breaking the
    "no intro, no logo" rule.
 
