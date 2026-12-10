@@ -34,8 +34,7 @@ crosspost:
   ai_label: true             # AI voice + AI-written script: TikTok/Instagram "made with AI" label
   platforms:
     tiktok: {enabled: true}
-    instagram: {enabled: true}
-    snapchat: {enabled: false}   # Zernio's Snapchat is still beta-restricted; also the 3rd account = $6/month
+    instagram: {enabled: true}   # YouTube + TikTok + Instagram only (Snapchat dropped 2026-12-09)
 
 # Films: 2-3 min narrated documentaries made in film/ (Remotion; rules in film/CLAUDE.md)
 film:

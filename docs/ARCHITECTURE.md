@@ -101,8 +101,8 @@ and expects a **job dir** back (contract in §4). Today's builders:
 - The publish cron runs `yt-auto crosspost`: Live rows 1 h to 7 days after their YouTube time go to TikTok + Instagram
   through Zernio (2 accounts free). Failures retry every 3 h, up to 8 tries, through Zernio's retry. Files are
   deleted once posted.
-- Off until the `ZERNIO_API_KEY` secret exists. Snapchat is wired but off: Zernio's Snapchat is in beta. Account setup
-  and details: `docs/social.md`.
+- Off until the `ZERNIO_API_KEY` secret exists. The channel is on YouTube, TikTok and Instagram only (Snapchat
+  dropped 2026-12-09). Account setup and details: `docs/social.md`.
 
 ### 3.6 Feedback loop: `analytics.py`, `agents.analyze`
 - `stats --due` runs on the 30-min tick and records checkpoints at 1h, 6h, 24h, 72h and 7d.

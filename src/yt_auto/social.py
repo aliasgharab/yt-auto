@@ -1,10 +1,8 @@
-"""Cross-posting: every vertical video that goes public on YouTube also goes to TikTok and Instagram Reels
-(and Snapchat Spotlight once it's available), through Zernio (zernio.com).
+"""Cross-posting: every vertical video that goes public on YouTube also goes to TikTok and Instagram Reels,
+through Zernio (zernio.com). The channel lives on YouTube, TikTok and Instagram only (Snapchat dropped 2026-12-09).
 
 Zernio is one REST API for all of them. Its first two connected accounts are free (TikTok + Instagram), and it
 is TikTok-audited, so posts are public. A personal TikTok app would only be allowed to post privately.
-Snapchat's own API is allowlist-only, and Zernio's Snapchat is still in beta, so `platforms.snapchat` stays off
-until it opens. Turning it on adds a third Zernio account, at $6/month.
 
   yt-auto crosspost                 post what's due (runs after every 30-min `publish`; a no-op without ZERNIO_API_KEY)
   yt-auto crosspost --dry-run       show what's due and the captions, post nothing
@@ -45,7 +43,7 @@ log = logging.getLogger("yt_auto.social")
 
 API = "https://zernio.com/api/v1"
 COLUMN = "Crosspost"
-PLATFORMS = ("tiktok", "instagram", "snapchat")
+PLATFORMS = ("tiktok", "instagram")
 DONE = ("published", "gave_up")
 DEFAULTS = {
     "enabled": True,
@@ -59,10 +57,9 @@ DEFAULTS = {
     "hashtags": ["#techhistory", "#errata"],   # added after the video's own tags
     "max_hashtags": 5,         # Instagram caps posts at 5 hashtags
     "ai_label": True,          # AI voice + AI-written script: label it (TikTok video_made_with_ai, IG isAiGenerated)
-    "platforms": {"tiktok": {"enabled": True}, "instagram": {"enabled": True}, "snapchat": {"enabled": False}},
+    "platforms": {"tiktok": {"enabled": True}, "instagram": {"enabled": True}},
 }
-CAPTION_MAX = {"tiktok": 2200, "instagram": 2200, "snapchat": 160}
-SNAP_MAX_S = 60
+CAPTION_MAX = {"tiktok": 2200, "instagram": 2200}
 
 
 def ccfg(cfg: dict) -> dict:
@@ -265,9 +262,6 @@ def _clip(s: str, n: int) -> str:
 def caption(cfg: dict, st: dict, platform: str, row: dict | None = None) -> str:
     title = " ".join((st.get("title") or (row or {}).get("Title") or "").split())
     tags = hashtags(cfg, st)
-    if platform == "snapchat":   # Spotlight: one 160-char line
-        tail = " " + " ".join(tags[:2]) if tags else ""
-        return _clip(title, CAPTION_MAX["snapchat"] - len(tail)) + tail
     handle = ((cfg.get("channel") or {}).get("handle") or "").lstrip("@")
     parts = [title]
     if st.get("summary"):
@@ -292,8 +286,6 @@ def body_for(cfg: dict, st: dict, platform: str, account_id: str, url: str, row:
                                   "video_cover_timestamp_ms": 1000}
     elif platform == "instagram":
         entry["platformSpecificData"] = {"shareToFeed": True, "isAiGenerated": ai, "thumbOffset": 1000}
-    elif platform == "snapchat":
-        entry["platformSpecificData"] = {"contentType": "spotlight"}
     return body
 
 
@@ -317,10 +309,7 @@ def _iso(d: datetime) -> str:
 
 
 def _wanted(cfg: dict, st: dict, connected: set[str] | None) -> list[str]:
-    plats = platforms(cfg)
-    if st.get("s") and float(st["s"]) > SNAP_MAX_S:
-        plats = [p for p in plats if p != "snapchat"]   # Spotlight takes 60 s at most
-    return [p for p in plats if connected is None or p in connected]
+    return [p for p in platforms(cfg) if connected is None or p in connected]
 
 
 def todo(cfg: dict, st: dict, now: datetime, connected: set[str] | None = None) -> list[str]:
@@ -555,7 +544,7 @@ def week_lines(cfg: dict, rows: list[dict], now: datetime) -> list[str]:
                 failing += 1
     if not posted and not failing:
         return []
-    names = {"tiktok": "TikTok", "instagram": "Instagram", "snapchat": "Snapchat"}
+    names = {"tiktok": "TikTok", "instagram": "Instagram"}
     got = ", ".join(f"{n} {names.get(p, p)}" for p, n in sorted(posted.items())) or "nothing"
     return [f"Elsewhere: {got} this week" + (f" ({failing} failing)" if failing else "")]
 

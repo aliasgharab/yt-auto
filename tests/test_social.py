@@ -119,8 +119,6 @@ def test_captions(ccfg):
     ig = social.caption(ccfg, st, "instagram")
     assert ig.startswith("They broke a code\n\nHow Enigma fell.\n\nFull story on YouTube: @ErrataStories")
     assert ig.split("\n\n")[-1] == "#enigma #ww2 #codebreaking #x #techhistory"   # 5 max
-    snap = social.caption(ccfg, {**st, "title": "word " * 60}, "snapchat")
-    assert len(snap) <= 160 and snap.endswith("#enigma #ww2")
 
 
 def test_bodies_carry_consent_and_ai_label(ccfg):
@@ -131,8 +129,6 @@ def test_bodies_carry_consent_and_ai_label(ccfg):
     assert s["video_made_with_ai"] is True and tt["publishNow"] is True
     ig = social.body_for(ccfg, st, "instagram", "acc", "https://m/x.mp4")
     assert ig["platforms"][0]["platformSpecificData"]["isAiGenerated"] is True
-    snap = social.body_for(ccfg, st, "snapchat", "acc", "https://m/x.mp4")
-    assert snap["platforms"][0]["platformSpecificData"] == {"contentType": "spotlight"}
 
 
 def test_due_respects_delay_age_and_status(ccfg):
@@ -151,10 +147,10 @@ def test_todo_waits_between_retries_and_stops_at_max(ccfg):
     assert social.todo(ccfg, st, NOW + timedelta(hours=3)) == ["tiktok"]
 
 
-def test_snapchat_skips_videos_over_60s(ccfg):
-    ccfg["crosspost"]["platforms"]["snapchat"] = {"enabled": True}
-    assert "snapchat" not in social.todo(ccfg, {"s": 75.0, "p": {}}, NOW)
-    assert "snapchat" in social.todo(ccfg, {"s": 45.0, "p": {}}, NOW)
+def test_only_tiktok_and_instagram(ccfg):
+    ccfg["crosspost"]["platforms"]["snapchat"] = {"enabled": True}   # an old config line is ignored
+    assert social.platforms(ccfg) == ["tiktok", "instagram"]
+    assert social.todo(ccfg, {"s": 45.0, "p": {}}, NOW) == ["tiktok", "instagram"]
 
 
 def test_run_posts_everywhere_then_tidies(ccfg, fake_notion):

@@ -193,7 +193,7 @@ request, so the channel already looks like the toon channel while the films are 
    Draper's Cap'n Crunch whistle and the 2600 Hz trunk tone, James Harvey's MIT group and the Cash WinFall roll-downs
    (2005-2011, no laws broken), and Michael Larson memorising the Press Your Luck board's five patterns (1984,
    $110,237). Only the profile picture is left (no API): upload `assets/branding/avatar.png` in YouTube Studio
-   (Customization → Branding) and on TikTok/Instagram/Snapchat.
+   (Customization → Branding) and on TikTok and Instagram.
    - Tagline: **"Real people. Real tricks. One twist."** ("explained" goes: explainers are what the format avoids.)
    - `DESCRIPTION`:
      > Real people. Real tricks. One twist.
