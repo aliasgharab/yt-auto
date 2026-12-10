@@ -264,6 +264,11 @@ timeout) falls back to this machine: the CPU voice, and `--gl=swangle` (laptop) 
 `TOON_VOICE_DEVICE=cuda` outside a Kaggle job.
 Smoke tests (2026-12-09): the voice job (3 lines, 2 takes each) took 4.7 min door to door, ~4 s a take on CUDA,
 every word heard; the render job drew 60 frames of `ToonPhreak` on the T4 in 22.7 s (2.8 min door to door).
+**Kaggle's queue.** A T4 is not always free: on 2026-12-10 a voice kernel sat in `QUEUED` for over an hour
+(nothing else of ours was running). The host logs the wait every 5 min, falls back after `voice_timeout_min` /
+`render_timeout_min`, and leaves `job/kaggle-<job>.pending.json` (the inputs' fingerprint + nonce): a resumed
+build on the same machine (`--from`) with the same inputs waits for that run instead of pushing and queuing
+again (on CI the job dir does not survive the night, so there the fallback is what counts).
 
 **CI.** Repo secrets `KAGGLE_USERNAME` + `KAGGLE_KEY` (the old-style kaggle.json login, user kernelkids; the CLI
 reads both from the environment) turn the T4 on. They are handed only to the `nightly` step (the job just sees

@@ -14,7 +14,9 @@ We match the craft bar; the cast, sets, stories and sound are always our own.
 ## FORMAT
 - 1080x1920, 30 fps, no letterbox. 40-65 s (m 60.5 s). Frame 0 is already the hook happening:
   no intro, no title card, no logo. Frame 0 also shows the stakes in the world (a price tag, a count): in the
-  Shorts feed it does a thumbnail's job. The video ends on a clean punchline held 0.5-1 s after the last word
+  Shorts feed it does a thumbnail's job. The script's search-first `hook_text` (at most ~5 words, e.g. "$2 TICKETS,
+  $1M PROFIT") is readable IN THE WORLD by 2 s (a sign, a tag, a ticket, a headline), never as a title card or a flat
+  overlay. The video ends on a clean punchline held 0.5-1 s after the last word
   (the reference cuts at 0.27 s, but a cut mid-action reads as an accident), or loops into the first line.
 - Stack: Remotion + `@remotion/three` (`<ThreeCanvas>`) with three.js. Shared kit in `src/toon/`.
   Each Short is a folder `src/toons/<slug>/`.
