@@ -119,11 +119,19 @@ def test_page_text_roundtrip():
     assert notion.blocks_to_text(blocks) == text
 
 
-def test_replace_page_text_deletes_then_appends():
+def test_replace_page_text_appends_then_deletes():
     old = {"results": [{"id": "b1", "type": "paragraph"}, {"id": "b2", "type": "child_page"}], "has_more": False}
     http = FakeHTTP([(200, old), (200, {}), (200, {})])
     Notion(SETTINGS, opener=http).replace_page_text("# New\n- one")
     methods = [(r.get_method(), r.full_url.split("/v1")[1]) for r in http.requests]
-    assert methods == [("GET", "/blocks/ww1/children?page_size=100"), ("DELETE", "/blocks/b1"),
-                       ("PATCH", "/blocks/ww1/children")]
-    assert len(json.loads(http.requests[2].data)["children"]) == 2
+    assert methods == [("GET", "/blocks/ww1/children?page_size=100"), ("PATCH", "/blocks/ww1/children"),
+                       ("DELETE", "/blocks/b1")]
+    assert len(json.loads(http.requests[1].data)["children"]) == 2
+
+
+def test_replace_page_text_failed_write_keeps_the_old_text():
+    old = {"results": [{"id": "b1", "type": "paragraph"}], "has_more": False}
+    http = FakeHTTP([(200, old), (400, {"code": "validation_error", "message": "bad block"})])
+    with pytest.raises(notion.NotionError):
+        Notion(SETTINGS, opener=http, sleep=lambda s: None).replace_page_text("# New")
+    assert [r.get_method() for r in http.requests] == ["GET", "PATCH"]   # nothing deleted

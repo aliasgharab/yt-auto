@@ -8,7 +8,7 @@ config.yaml:
   llm:
     helper:
       model: opencode/deepseek-v4.1-flash-free
-      tasks: [editor, story_editor, research, analyze]     # [] = Claude only
+      tasks: [editor, research, analyze]     # [] = Claude only
 """
 import json
 import os

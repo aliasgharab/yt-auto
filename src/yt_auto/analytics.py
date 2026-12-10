@@ -533,6 +533,9 @@ def sweep(cfg: dict, nc, yt, now: datetime | None = None, due_only: bool = False
             if fu:
                 every.append(nc.create_row(fu))
                 vals["Series"] = series_root(r)
+                # save the verdict now, not with the batch below: if a later write fails, the next sweep
+                # must not see this winner unclassified and queue the same follow-up again
+                nc.update_row(r["_id"], {**updates.get(r["_id"], {}), **vals})
                 summary["followups"] += 1
                 notify.event("Winner! Follow-up queued", f"{r.get('Title')}: {ratio}x the median at 72 h. "
                             "Tonight's build makes a follow-up with the same hook.", click=r.get("_url"),

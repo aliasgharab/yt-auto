@@ -343,11 +343,12 @@ class Notion:
         return blocks_to_text(self._children(page_id or self.s["what_works_page_id"]))
 
     def replace_page_text(self, text: str, page_id: str | None = None) -> None:
+        """Append the new text, then delete the old blocks: a failure part-way leaves the old text (or both)
+        on the page, never an empty page (the writer and analyst read it as their guidance)."""
         pid = page_id or self.s["what_works_page_id"]
-        for b in self._children(pid):
-            if b.get("type") in ("child_page", "child_database"):
-                continue  # never delete sub-pages
-            self.request("DELETE", f"/blocks/{b['id']}")
+        old = [b for b in self._children(pid) if b.get("type") not in ("child_page", "child_database")]  # keep sub-pages
         blocks = text_to_blocks(text)
         for i in range(0, len(blocks), 100):
             self.request("PATCH", f"/blocks/{pid}/children", {"children": blocks[i:i + 100]})
+        for b in old:
+            self.request("DELETE", f"/blocks/{b['id']}")
