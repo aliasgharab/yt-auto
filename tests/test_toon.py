@@ -572,3 +572,19 @@ def test_run_job_pushes_when_inputs_changed(tmp_path, monkeypatch):
     monkeypatch.setattr(toon_kaggle, "job_script", lambda job, n: pushed.update(nonce=n) or real_script(job, n))
     res = toon_kaggle.run_job("voice", {"narration.json": f}, {"slug": "s"}, tmp_path, timeout_min=5)
     assert ("dataset",) in calls and ("kernels", "push") in calls and res["nonce"] == pushed["nonce"] != "abc"
+
+
+def test_bundle_keeps_source_maps(tmp_path, monkeypatch):
+    """`remotion render <bundle>` reads bundle.js.map on start (ENOENT otherwise, 2026-12-10)."""
+    film = tmp_path / "film"
+    (film / "public").mkdir(parents=True)
+
+    def fake_run(cmd, cwd, timeout, env=None, what=""):
+        out = Path(cmd[cmd.index("--out-dir") + 1])
+        out.mkdir(parents=True)
+        (out / "bundle.js").write_text("x")
+        (out / "bundle.js.map").write_text("{}")
+        return ""
+    monkeypatch.setattr(toon, "_run", fake_run)
+    b = toon.stage_bundle(_cfg(tmp_path), "demo", tmp_path / "job")
+    assert (b / "bundle.js.map").exists() and not (tmp_path / "job" / "bundle_public").exists()

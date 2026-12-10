@@ -248,7 +248,7 @@ The nightly builds toons (`default_format: toon` since 2026-12-10; `pipeline.bui
 | voice: `film/narration/<slug>.json` → `toon_voice.py` (3 takes a line, up to 2 more rounds for lines Whisper didn't fully hear) | **Kaggle T4**, else this CPU | `film/public/voice/<slug>.*` |
 | scenes: headless Claude Code with `toon_director` (story.ts/world.ts/Short.tsx, Root.tsx, `toon_sounds.py <slug>`, stills + proxy motion gate on `--gl=swangle`) | here | `src/toons/<slug>/film.json` |
 | face check `toon_faces.mjs` (one director repair pass if it flags frames), music + SFX | here | |
-| `remotion bundle` (public/ trimmed to this Short's audio, no source maps) → render | **Kaggle T4** `--gl=angle-egl`, else `swangle` here / llvmpipe on the runner | |
+| `remotion bundle` (public/ trimmed to this Short's audio) → render | **Kaggle T4** `--gl=angle-egl`, else `swangle` here / llvmpipe on the runner | |
 | `toon_master.py` (face glow, -14 LUFS, -2 dBTP), Whisper speech check, `captions.srt`, `metadata.json` (format `toon`, where the voice and render ran) | here | `job/` |
 | topic thumbnails (`thumbs.make(..., fmt="toon", frame_props={"thumb": True})`, stills on `swangle`) | here | `job/thumbnail*.jpg` |
 | QA (`agents.qa_review` → `toon.qa_checks`): motion gate PASS on the final mp4, `toon_faces.mjs` OK, -14 ± 1 LUFS and true peak ≤ -1, Whisper ≥ 90%, no blank stretch, title/sources; `qa_toon_vision` on 12 frames; script check. Motion/face/visual fails go back to the director once (`toon_repair`) and re-render | here | `job/qa.json` |

@@ -495,9 +495,7 @@ def stage_bundle(cfg: dict, slug: str, job: Path) -> Path:
     _run(["npx", "remotion", "bundle", "src/index.ts", "--out-dir", str(out), f"--public-dir={pub}", "--log=error"],
          root, timeout=1800, what="remotion bundle")
     shutil.rmtree(pub, ignore_errors=True)
-    for m in out.rglob("*.map"):        # source maps: half the upload, never read by a render
-        m.unlink()
-    return out
+    return out          # keep the source maps: `remotion render <bundle>` reads bundle.js.map when it starts
 
 
 def stage_render(cfg: dict, sc: dict, job: Path) -> Path:
