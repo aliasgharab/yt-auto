@@ -145,6 +145,51 @@ Topic thumbnails (`src/yt_auto/thumbs.py`, `docs/thumbnails.md`) work for both f
 1080x1920 Shorts thumbnails (render frames with props `{"thumb": true}` so captions are hidden, and the toon
 `--gl` mode). Uploads already set a custom thumbnail for every format except `short`.
 
+## 8. Switch day: niche and branding (decided 2026-12-09)
+**Decision (user, 2026-12-09): the stories widen from tech to any system with a flaw.** Machines, networks,
+games, laws, markets and money all count. Each story is a person who finds the flaw and uses it (the trick),
+and what happens next (the twist). Tech hacks and cons stay as one lane among several. The channel's old
+closing line, "Every system has a flaw. Go looking for it.", is now the whole premise.
+
+Keep: the name Errata (a list of mistakes found after the fact), @ErrataStories, the red `#FF2A2A` ring, that
+closing line, the topic thumbnails.
+
+Do all of this on the day the first toon goes live, not before (until then the channel still shows films):
+1. **`config.yaml`**
+   - `channel.niche` (the toon writer reads it as `$niche`; today it still says "dark documentaries"):
+     > True stories, told as 45-65 second cartoon Shorts, of people who found the flaw in a system and used it:
+     > hackers and phone phreaks, con artists and lottery beaters, card counters, loophole hunters, inventors
+     > who broke the rules, and the twist that followed. Any system counts: machines, networks, games, laws,
+     > markets and money. Audience: curious teens and adults who love a clever trick and a true story.
+   - `channel.voice_tone`: "lively, fast storyteller, like telling a friend the craziest true story you know".
+   - `default_format: toon`, `compilation.enabled: false` (no new films feed it).
+   - `crosspost.hashtags`: `["#truestory", "#errata"]` instead of `#techhistory`.
+2. **`tools/branding.py`**, then `tools/branding.py --apply`:
+   - Tagline: **"Real people. Real tricks. One twist."** ("explained" goes: explainers are what the format avoids.)
+   - `DESCRIPTION`:
+     > Real people. Real tricks. One twist.
+     >
+     > Errata: a list of mistakes, found after the fact. Every system has one: a machine, a network, a game, a
+     > law, a market. These are the true stories of the people who found the flaw and used it, and what
+     > happened next. A toy whistle that opened the phone network. Students who beat a state lottery with
+     > arithmetic. A game-show contestant who memorised the "random" board.
+     >
+     > Cartoon stories under a minute, with sources in every description.
+     >
+     > Every system has a flaw. Go looking for it.
+   - `KEYWORDS`: `"Errata" "true stories" "animated stories" "cartoon stories" loopholes hacks scams "con artists"
+     heists "how they did it" "tech history"`.
+   - Redraw the avatar and banner in the toon style (today `film/src/films/brand/Brand.tsx` draws the grey clay
+     figure on black): avatar = one white toon face with brows inside the red ring, on a warm background;
+     banner = a golden-hour set with 3+ cast members, ERRATA in Lilita One inside the red ring, the tagline
+     under it. Upload the avatar in YouTube Studio and on TikTok/Instagram/Snapchat.
+3. **Ideas** (`research_toon.md`, wiring step 6): the wider lanes above. Reject tragedies where people died
+   (a joke every 10 s can't carry them), outages, and slow problems with no hero (Y2K). Film topics that already
+   have a person + trick + twist (the Morris worm, Enigma's operators' habits) may be retold as toons.
+4. **YouTube**: move the films into their own playlist so the home page and Shorts shelf lead with toons.
+5. Optional: an in-world "ERRATA" sign or poster in every set, for recognition without breaking the
+   "no intro, no logo" rule.
+
 ## Sources
 - ricksclips-style kit (MIT): https://stickstyle.pages.dev/
 - Revid format study: https://www.revid.ai/true-story-cartoon-shorts
