@@ -121,6 +121,36 @@ def test_captions(ccfg):
     assert ig.split("\n\n")[-1] == "#enigma #ww2 #codebreaking #x #techhistory"   # 5 max
 
 
+def test_stash_takes_the_toon_caption_and_hashtags(tmp_path, ccfg, key):
+    job = tmp_path / "out" / "20261210-rolldown-toon"
+    job.mkdir(parents=True)
+    (job / "video.mp4").write_bytes(b"mp4")
+    (job / "metadata.json").write_text(json.dumps({
+        "title": "The College Kids Who Made the Lottery Pay Them", "format": "toon",
+        "description": "how mit students beat the lottery: a roll-down made every ticket worth more than it cost.\n\n#lottery #truestory",
+        "social": {"caption": "Students found a week when lottery tickets paid more than they cost. Would you have spotted it?",
+                   "hashtags": ["lottery", "truestory", "cashwinfall", "lotteryloophole", "mathhack", "heist", "extra"]}}))
+    st = json.loads(social.stash(ccfg, job, probe_fn=lambda v: (1080, 1920, 55.0), gh=FakeGh()))
+    assert st["caption"].endswith("Would you have spotted it?")
+    assert st["tags"] == ["#lottery", "#truestory", "#cashwinfall", "#lotteryloophole", "#mathhack", "#heist"]
+
+
+def test_toon_caption_is_caption_plus_hashtags(ccfg):
+    st = {"title": "The College Kids Who Made the Lottery Pay Them", "summary": "ignored for toons",
+          "caption": "Students found a week when lottery tickets paid more than they cost. Would you have spotted it?",
+          "tags": ["#lottery", "#truestory", "#cashwinfall", "#lotteryloophole", "#mathhack", "#heist"]}
+    for plat in ("tiktok", "instagram"):
+        cap = social.caption(ccfg, st, plat)
+        body, tags = cap.split("\n\n")
+        assert body == st["caption"] and "Full story" not in cap and "ignored" not in cap
+        assert tags == "#lottery #truestory #cashwinfall #lotteryloophole #mathhack"   # Instagram's 5 in total
+
+
+def test_older_rows_keep_the_film_caption(ccfg):
+    st = {"title": "They broke a code", "summary": "How Enigma fell.", "tags": ["#enigma"]}
+    assert "Full story on YouTube: @ErrataStories" in social.caption(ccfg, st, "tiktok")
+
+
 def test_bodies_carry_consent_and_ai_label(ccfg):
     st = {"title": "t", "tags": []}
     tt = social.body_for(ccfg, st, "tiktok", "acc", "https://m/x.mp4")

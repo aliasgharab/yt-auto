@@ -43,6 +43,8 @@ def _chain(exc: BaseException):
 
 
 def is_transient(exc: BaseException) -> bool:
+    if getattr(exc, "reject_reason", None):   # a story the rules reject: retrying writes the same story again
+        return False
     text = " ".join(f"{type(e).__name__}: {e}" for e in _chain(exc))
     if isinstance(exc, subprocess.CalledProcessError):
         text += f" {exc.stderr or ''} {exc.output or ''}"

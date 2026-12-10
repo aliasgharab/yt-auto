@@ -18,10 +18,10 @@ def _cfg(tmp_path, **extra):
 
 def test_word_range_follows_the_length_lever_else_the_format():
     cfg = {"formats": {"toon": {"words": [170, 230]}}}
-    assert toon.word_range(cfg, {"length": "s45"}) == (150, 170)
-    assert toon.word_range(cfg, {"length": "s65"}) == (210, 230)
+    assert toon.word_range(cfg, {"length": "s45"}) == (135, 150)
+    assert toon.word_range(cfg, {"length": "s65"}) == (190, 205)
     assert toon.word_range(cfg, {"length": "nonsense"}) == (170, 230)
-    assert toon.word_range({}, None) == (180, 240)
+    assert toon.word_range({}, None) == (165, 195)    # 232 words voiced to 72 s: the storyteller reads ~3.2 words/s
 
 
 def test_title_uses_the_lever_style_then_best_then_any():
@@ -352,3 +352,150 @@ def test_config_has_the_toon_format_and_levers():
     assert set(lv["hook_style"]) == {"action", "paradox", "you", "rule"}
     assert set(lv["length"]) == set(toon.LENGTHS)
     assert cfg["publish"]["slots_by_format"]["toon"]
+
+
+# ---------------------------------------------------------------- search-first metadata
+
+def test_hashtags_are_topic_tags_only():
+    assert toon.clean_hashtags(["#Lottery", "fyp", "ForYou", "#viral", "true story", "lottery", "CashWinFall", "x",
+                                "mathhack", "heist", "loophole", "more"]) == \
+        ["Lottery", "truestory", "CashWinFall", "mathhack", "heist", "loophole"]
+
+
+def test_phrases_caption_and_social_meta():
+    sc = {"search_phrases": [{"phrase": " how did mit students beat the lottery ", "intent": "informational"},
+                             {"phrase": "cash winfall loophole", "intent": "problem-solving"}, "old style string"],
+          "captions": {"curiosity": "Lottery tickets that paid more than they cost? Would you have spotted it?",
+                       "direct": "MIT students beat a lottery with math. Save this.", "relatable": "x"},
+          "best_caption": "direct", "hashtags": ["lottery", "fyp", "truestory", "cashwinfall"]}
+    assert toon.phrases(sc) == ["how did mit students beat the lottery", "cash winfall loophole", "old style string"]
+    assert toon.best_caption(sc) == "MIT students beat a lottery with math. Save this."
+    assert toon.best_caption({**sc, "best_caption": "missing"}).startswith("Lottery tickets")
+    assert toon.social_meta(sc) == {"caption": "MIT students beat a lottery with math. Save this.",
+                                    "hashtags": ["lottery", "truestory", "cashwinfall"]}
+
+
+def test_description_leads_with_the_main_search_phrase():
+    sc = {"summary": "Students found weeks when a state lottery paid out more than it took in.",
+          "search_phrases": [{"phrase": "mit students lottery", "intent": "informational"}],
+          "sources": [{"title": "Cash WinFall", "url": "https://en.wikipedia.org/wiki/Cash_WinFall"}],
+          "hashtags": ["lottery", "viral", "truestory"]}
+    d = toon.describe(sc)
+    assert "mit students lottery" in d.split("\n\n")[0].lower()
+    assert d.split("\n\n")[-1] == "#lottery #truestory"
+
+
+def test_writer_prompt_and_schema_carry_the_search_first_fields():
+    prompt = (ROOT / "src/yt_auto/prompts/toon_writer.md").read_text()
+    for needle in ("search_phrases", "informational", "captions", "best_caption", "hook_text", "#fyp", "Evidence only",
+                   "SEED"):
+        assert needle in prompt, needle
+    props = toon.TOON_SCHEMA["properties"]
+    assert props["search_phrases"]["minItems"] == 5 and props["search_phrases"]["maxItems"] == 8
+    assert props["hashtags"]["minItems"] == 4 and props["hashtags"]["maxItems"] == 6
+    assert set(props["captions"]["required"]) == {"curiosity", "direct", "relatable"}
+    assert "$hook_text" in (ROOT / "src/yt_auto/prompts/toon_director.md").read_text()
+
+
+# ---------------------------------------------------------------- the story gate + length guard
+
+def _sc(**kw):
+    return {"slug": "rolldown", "subject": "Cash WinFall", "title": "T", "summary": "s", "levers": {},
+            "lines": [{"text": "one two three", "beat": "hook"}], **kw}
+
+
+def test_story_reject_raises_and_is_never_retried(monkeypatch):
+    monkeypatch.setattr(toon, "story_check", lambda cfg, sc, topic="": {"verdict": "reject", "reason": "people died", "issues": []})
+    with pytest.raises(toon.StoryRejected) as e:
+        toon.gate_script({}, _sc(), "The Therac-25", [], "", [], {})
+    assert e.value.reject_reason == "people died" and not heal.is_transient(e.value)
+    assert not heal.is_transient(toon.StoryRejected("servers timed out for hours"))   # the reason text can't make it transient
+
+
+def test_story_fix_rewrites_then_passes(monkeypatch):
+    verdicts = iter([{"verdict": "fix", "reason": "explainer", "issues": ["reads like an explainer"]},
+                     {"verdict": "pass", "reason": "ok", "issues": []}])
+    monkeypatch.setattr(toon, "story_check", lambda cfg, sc, topic="": next(verdicts))
+    monkeypatch.setattr(toon, "precheck_script", lambda cfg, sc: [])
+    fb = []
+    monkeypatch.setattr(toon, "write_script", lambda cfg, topic, past, g, f, lev: fb.append(f[-1]) or _sc(slug="other"))
+    out = toon.gate_script({}, _sc(), "t", [], "", [], {})
+    assert out["slug"] == "rolldown" and out["story_check"]["verdict"] == "pass"
+    assert "STORY RULE: reads like an explainer" in fb[0]
+
+
+def test_story_still_broken_after_rewrites_fails_the_build(monkeypatch):
+    monkeypatch.setattr(toon, "story_check", lambda cfg, sc, topic="": {"verdict": "fix", "reason": "false mechanism", "issues": ["x"]})
+    monkeypatch.setattr(toon, "precheck_script", lambda cfg, sc: [])
+    monkeypatch.setattr(toon, "write_script", lambda *a: _sc())
+    with pytest.raises(RuntimeError, match="still breaks the story rules"):
+        toon.gate_script({}, _sc(), "t", [], "", [], {}, rewrites=2)
+
+
+def test_story_qa_is_a_hard_fail(monkeypatch):
+    monkeypatch.setattr(toon, "story_check", lambda cfg, sc, topic="": {"verdict": "fix", "reason": "invented arrest", "issues": ["a"]})
+    lines = toon.story_qa({}, _sc())
+    assert lines[0][0] == "fail" and lines[0][1].startswith("script: story rule broken")
+    notes = "\n".join(f"[{s}] {m}" for s, m in lines)
+    assert heal.diagnose(qa_notes=notes) == "script"
+
+    def boom(*a, **k):
+        raise RuntimeError("claude down")
+    monkeypatch.setattr(toon, "story_check", boom)
+    assert toon.story_qa({}, _sc())[0][0] == "fail"                                       # never checked: fail
+    assert toon.story_qa({}, _sc(story_check={"verdict": "pass"}))[0][0] == "warn"        # passed at build time
+
+
+def test_produce_closes_a_rejected_story_as_rejected(cfg, fake_notion):
+    nc = fake_notion([{"Title": "The Therac-25", "Topic": "The Therac-25", "Status": "Idea", "Format": "toon"}])
+
+    def build(cfg_, topic, job, **kw):
+        raise toon.StoryRejected("a tragedy where patients died can't carry a joke every ten seconds")
+    res = pipeline.produce(cfg, nc, nc.rows[0], "", [], build=build, sleep=lambda s: None)
+    assert res["Status"] == "Rejected" and nc.rows[0]["Status"] == "Rejected"
+    assert nc.rows[0]["QA Notes"].startswith("Rejected by the story check: a tragedy")
+
+
+def test_word_target():
+    assert toon.word_target(232, 72.2) == 175
+    assert toon.word_target(150, 40.0) == 205
+
+
+def test_fit_length_rewrites_once_then_gives_up(tmp_path, monkeypatch):
+    job = tmp_path / "job"
+    job.mkdir()
+    sc = _sc(lines=[{"text": " ".join(["w"] * 232)}])
+    durations = iter([58.0, 71.0])
+    monkeypatch.setattr(toon, "write_script", lambda *a: _sc(slug="x"))
+    monkeypatch.setattr(toon, "gate_script", lambda cfg, s, *a, **k: s)
+    monkeypatch.setattr(toon, "check_sources", lambda s: s)
+    monkeypatch.setattr(toon, "describe", lambda s: "d")
+    monkeypatch.setattr(toon, "stage_voice", lambda cfg, s, j: {"duration": next(durations), "lines": []})
+    new, tm = toon.fit_length({}, sc, job, {"duration": 72.2, "lines": []})
+    assert tm["duration"] == 58.0 and new["slug"] == "rolldown"
+    assert json.loads((job / "script.json").read_text())["slug"] == "rolldown"
+    with pytest.raises(RuntimeError, match="even after a shorter rewrite"):
+        toon.fit_length({}, sc, job, {"duration": 72.2, "lines": []})
+    assert toon.fit_length({}, sc, job, {"duration": 50.0, "lines": []})[1]["duration"] == 50.0
+
+
+def test_unregister_drops_the_short_from_root(tmp_path):
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src/Root.tsx").write_text(
+        "import {ToonPhreak} from './toons/phreak/Phreak';\nimport {ToonRolldown, ToonRolldown_DURATION} from './toons/rolldown/Short';\n"
+        '<Composition id="ToonPhreak" />\n<Composition id="ToonRolldown" component={ToonRolldown} />\n')
+    toon.unregister(tmp_path, "rolldown")
+    left = (tmp_path / "src/Root.tsx").read_text()
+    assert "rolldown" not in left.lower() and "ToonPhreak" in left
+
+
+def test_research_uses_the_toon_prompt(monkeypatch):
+    seen = {}
+    monkeypatch.setattr(agents, "gather_signals", lambda film=False: ([], []))
+    monkeypatch.setattr(agents, "load_prompt", lambda name, **kw: seen.setdefault("name", name) or "p")
+    monkeypatch.setattr(agents.helper, "call_json", lambda *a, **k: {"ideas": []})
+    monkeypatch.setattr(agents, "_claude", lambda *a, **k: {"ideas": []})
+    agents.research_ideas({"default_format": "toon", "duo": {"asker": "A", "explainer": "B"},
+                           "channel": {"niche": "n"}}, [], 3)
+    assert seen["name"] == "research_toon"
+    assert (ROOT / "src/yt_auto/prompts/research_toon.md").exists()

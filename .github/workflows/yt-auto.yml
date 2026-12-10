@@ -98,8 +98,7 @@ jobs:
       CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
       GH_TOKEN: ${{ github.token }}   # gh release create/upload/download for films
       ZERNIO_API_KEY: ${{ secrets.ZERNIO_API_KEY }}   # TikTok/Instagram cross-posting (social.py); unset = off
-      KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }} # toons: private T4 kernels for voice + render (toon_kaggle.py)
-      KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+      HAS_KAGGLE: ${{ secrets.KAGGLE_KEY != '' }}     # the Kaggle login itself is only given to the nightly step
     steps:
       - uses: actions/checkout@v4
 
@@ -200,7 +199,7 @@ jobs:
         run: if grep -qE '^default_format:\s*(film|toon)\b' config.yaml; then echo "FILM=1" >> "$GITHUB_ENV"; fi
 
       - name: Kaggle CLI (toons render + voice on Kaggle's free T4)
-        if: env.TASK == 'nightly' && env.FILM == '1' && env.KAGGLE_KEY != ''
+        if: env.TASK == 'nightly' && env.FILM == '1' && env.HAS_KAGGLE == 'true'
         continue-on-error: true    # without it toons fall back to the runner (CPU voice, llvmpipe render)
         run: uv tool install kaggle && kaggle --version
 
@@ -229,6 +228,9 @@ jobs:
 
       - name: nightly
         if: env.TASK == 'nightly'
+        env:   # toons: private T4 kernels for the voice + render (toon_kaggle.py); the kaggle CLI reads these two
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
         run: uv run yt-auto nightly ${{ inputs.count && format('--count {0}', inputs.count) || '' }}
 
       - name: publish

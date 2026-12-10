@@ -502,7 +502,22 @@ def produce(cfg: dict, nc, row: dict, guidance: str, feedback: list[str], build=
                          tries=tries, base=30, sleep=sleep or _time.sleep, what=f"build {topic or 'auto topic'}")
         return finish(cfg, nc, row, job, fmt, deadline=deadline)
     except Exception as e:
+        if getattr(e, "reject_reason", None):   # toon story rules: the idea itself can't be a toon (toon.StoryRejected)
+            return _story_rejected(nc, row, e.reject_reason, label)
         return _build_failed(cfg, nc, row, e, label, topic, made.get("job"))
+
+
+def _story_rejected(nc, row: dict, reason: str, label: str) -> dict:
+    """Close the row: the story check found the topic breaks the format's story rules (a tragedy, an outage with no
+    hero, no person/trick/twist). Never retried, never published."""
+    vals = {"Status": "Rejected", "QA": "fail", "QA Notes": f"Rejected by the story check: {reason}"[:1900]}
+    try:
+        nc.update_row(row["_id"], vals)
+    except Exception as e:  # noqa: BLE001
+        log.error("could not close the rejected row: %s", e)
+    log.info("%r: %s rejected by the story check: %s", row.get("Title"), label, reason)
+    notify.event(f"{label} idea rejected", f"{row.get('Title') or row.get('Topic') or 'idea'}: {reason}"[:400])
+    return {**row, **vals}
 
 
 def _qa_force(cfg: dict, job: Path) -> dict:

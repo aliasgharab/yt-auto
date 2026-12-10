@@ -214,13 +214,14 @@ IDEAS_SCHEMA = {
 
 def research_ideas(cfg: dict, existing_titles: list[str], n: int, searched: list[str] | None = None) -> list[dict]:
     """Free public signals (HN, Reddit, YouTube search) -> one claude call -> n question-style ideas."""
-    film = cfg.get("default_format") == "film"
+    fmt = cfg.get("default_format")
+    film = fmt in ("film", "toon")
     signals, errors = gather_signals(film=True) if film else gather_signals()
     for e in errors:
         print(f"  [research] source failed: {e}", file=sys.stderr)
     duo = cfg["duo"]
     prompt = load_prompt(
-        "research_film" if film else "research", A=duo["asker"], B=duo["explainer"], niche=" ".join(cfg["channel"]["niche"].split()),
+        "research_toon" if fmt == "toon" else "research_film" if film else "research", A=duo["asker"], B=duo["explainer"], niche=" ".join(cfg["channel"]["niche"].split()),
         signals=(format_signals(signals) if signals else "(all sources failed today: rely on the niche)")
         + ("\n\nYOUTUBE SEARCHES THAT ALREADY BRING VIEWERS TO THIS CHANNEL (term (views)); favour adjacent stories:\n"
            + "\n".join(f"- {t}" for t in (searched or [])[:40]) if searched else ""),
@@ -667,6 +668,9 @@ def qa_review(cfg: dict, job: Path, force: bool = False) -> dict:
                 checks.append((i.get("severity", "warn"), f"script: {i.get('problem', '')}"))
         except Exception as e:  # noqa: BLE001
             checks.append(("warn", f"script check unavailable: {type(e).__name__}: {str(e)[:200]}"))
+    if fmt == "toon":   # the story rules are a hard gate: pass and warn both auto-publish
+        from .toon import story_qa
+        checks += story_qa(cfg, json.loads((job / "script.json").read_text()) if (job / "script.json").exists() else {"lines": []})
     result = combine_qa(checks, vision, verr)
     cached.write_text(json.dumps({**result, "checks": [{"severity": s, "check": m} for s, m in checks],
                                   "facts": facts, "vision": vision, "script": script, "at": time.time()},

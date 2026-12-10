@@ -160,6 +160,10 @@ def stash(cfg: dict, job: Path, probe_fn=probe, gh=_gh) -> str | None:
     summary, tags = _meta_bits(meta)
     st = {"asset": asset_name(job), "title": meta.get("title") or "", "summary": summary, "tags": tags[:5],
           "s": round(dur, 1), "p": {}}
+    soc = meta.get("social") or {}
+    if soc.get("caption"):   # toons: the writer's search-first caption + topic hashtags (toon.social_meta)
+        st["caption"] = " ".join(str(soc["caption"]).split())[:220]
+        st["tags"] = [f"#{t.lstrip('#')}" for t in soc.get("hashtags") or []][:6] or tags[:5]
     root, tag = cfg["_root"], c["release"]
     try:
         if gh(["release", "view", tag], root, 60).returncode != 0:
@@ -260,8 +264,13 @@ def _clip(s: str, n: int) -> str:
 
 
 def caption(cfg: dict, st: dict, platform: str, row: dict | None = None) -> str:
-    title = " ".join((st.get("title") or (row or {}).get("Title") or "").split())
+    """Toons: the search-first caption (it already ends on a comment/save prompt) + hashtags; the toon is the whole
+    story and both bios point to YouTube, so no 'Full story' line. Older rows: title, summary, handle, hashtags."""
     tags = hashtags(cfg, st)
+    if st.get("caption"):
+        return _clip("\n\n".join(p for p in (" ".join(st["caption"].split()), " ".join(tags)) if p),
+                     CAPTION_MAX.get(platform, 2200))
+    title = " ".join((st.get("title") or (row or {}).get("Title") or "").split())
     handle = ((cfg.get("channel") or {}).get("handle") or "").lstrip("@")
     parts = [title]
     if st.get("summary"):

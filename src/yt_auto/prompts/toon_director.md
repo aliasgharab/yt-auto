@@ -16,6 +16,9 @@ THE SHORT
   `public/voice/$slug.words.json` (already generated; $duration_s s). The voice starts at frame 0
   (the hook is the first frame). Duration = last word's end frame + 15-30 (the punchline holds 0.5-1 s).
 - Trick object (gets the ONE red ring at the "You see," beat): $trick_object
+- Hook text (the search-first on-screen hook): "$hook_text". Show it IN THE WORLD (a price tag, a sign, a
+  ticket, a newspaper headline) so it is readable by 2 s, together with frame 0's stakes: never a title card,
+  never a flat overlay.
 - Cast (a NEW look for this Short; paint each with the kit's card painter; extras included):
 $cast
 - Sets (real architecture, clutter, life; the named light preset):

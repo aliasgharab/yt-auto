@@ -28,7 +28,12 @@ from .film import _run, check_sources, film_root, make_description, precheck_scr
 FPS = 30
 PAUSE = 0.07                 # between lines (phreak: 0.06-0.07 s; TOON.md: no pause over ~0.45 s)
 TITLE_STYLES = ("that_did", "doesnt_work", "nobody", "why_group", "breaks_rule")
-LENGTHS = {"s45": (150, 170), "s55": (180, 200), "s65": (210, 230)}   # words; the voice reads ~3.4 words/s
+LENGTHS = {"s45": (135, 150), "s55": (165, 180), "s65": (190, 205)}   # words; the storyteller reads ~3.2-3.4 words/s
+SPEECH_S = (38.0, 64.0)      # narration length a toon may have (TOON.md: 40-65 s incl. the held punchline)
+INTENTS = ("informational", "how-to", "comparison", "problem-solving")
+CAPTION_STYLES = ("curiosity", "direct", "relatable")
+GENERIC_TAGS = {"fyp", "foryou", "foryoupage", "fy", "viral", "viralvideo", "trending", "trend", "explore", "explorepage",
+                "xyzbca", "reels", "reel", "tiktok", "shorts", "youtubeshorts", "instagood", "follow", "like", "subscribe"}
 VOICE = {"ref": "tools/voice/refs/storyteller.wav", "exaggeration": 0.72, "cfg_weight": 0.32}
 CPU_GL = "swangle"
 RUNNER_GL = "angle-egl"      # Mesa llvmpipe on a GPU-less runner
@@ -40,7 +45,7 @@ DEFAULTS = {"director_model": "opus", "director_timeout_min": 150, "reference": 
 def tcfg(cfg: dict) -> dict:
     user = cfg.get("toon") or {}
     out = {**DEFAULTS, **user, "kaggle": {**DEFAULTS["kaggle"], **(user.get("kaggle") or {})}}
-    out["words"] = list(((cfg.get("formats") or {}).get("toon") or {}).get("words") or [180, 240])
+    out["words"] = list(((cfg.get("formats") or {}).get("toon") or {}).get("words") or [165, 195])
     return out
 
 
@@ -133,6 +138,46 @@ def bullets(items: list[dict], keys: list[str]) -> str:
     return "\n".join("  - " + "; ".join(f"{k}: {it.get(k, '')}" for k in keys) for it in items or []) or "  - (none)"
 
 
+def clean_hashtags(tags: list[str], n: int = 6) -> list[str]:
+    """Topic and niche tags only: no #fyp / #foryou / #viral-style spam, no duplicates, at most n, without '#'."""
+    out, seen = [], set()
+    for t in tags or []:
+        w = re.sub(r"[^0-9A-Za-z]", "", str(t))
+        if len(w) >= 2 and w.lower() not in GENERIC_TAGS and w.lower() not in seen:
+            seen.add(w.lower())
+            out.append(w)
+    return out[:n]
+
+
+def phrases(sc: dict) -> list[str]:
+    """The search phrases as plain strings (older scripts stored bare strings)."""
+    out = []
+    for p in sc.get("search_phrases") or []:
+        t = " ".join(str(p.get("phrase") if isinstance(p, dict) else p).split()).strip()
+        if t and t.lower() not in (x.lower() for x in out):
+            out.append(t)
+    return out
+
+
+def best_caption(sc: dict) -> str:
+    caps = sc.get("captions") or {}
+    for key in (sc.get("best_caption"), *CAPTION_STYLES):
+        t = " ".join(str(caps.get(key) or "").split()) if key else ""
+        if t:
+            return t[:220]
+    return ""
+
+
+def social_meta(sc: dict) -> dict:
+    """What TikTok/Instagram post (social.stash copies it into the Crosspost column): the best caption + hashtags."""
+    return {"caption": best_caption(sc), "hashtags": clean_hashtags(sc.get("hashtags") or [])}
+
+
+def word_target(words: int, speech_s: float, want_s: float = 55.0) -> int:
+    """Words that would voice to about want_s, given what this script measured."""
+    return max(100, int(round(words * want_s / max(speech_s, 1.0) / 5.0) * 5))
+
+
 def motion_summary(res: dict) -> str:
     v = res.get("values") or {}
     keys = ["anything moving %", "dead frames %", "avg moving area %", "composition change every s", "hard cuts"]
@@ -144,7 +189,7 @@ def motion_summary(res: dict) -> str:
 TOON_SCHEMA = {
     "type": "object",
     "required": ["slug", "subject", "titles", "best_title", "summary", "cast", "sets", "signs", "trick_object", "lines",
-                 "numbers", "hashtags", "tags", "search_phrases", "sources"],
+                 "numbers", "hook_text", "captions", "best_caption", "hashtags", "tags", "search_phrases", "sources"],
     "properties": {
         "slug": {"type": "string", "pattern": "^[a-z][a-z0-9]{2,19}$"},
         "subject": {"type": "string"},
@@ -172,9 +217,15 @@ TOON_SCHEMA = {
         "numbers": {"type": "array", "maxItems": 12, "items": {
             "type": "object", "required": ["spoken", "shown"],
             "properties": {"spoken": {"type": "string"}, "shown": {"type": "string"}}}},
-        "hashtags": {"type": "array", "minItems": 3, "maxItems": 5, "items": {"type": "string"}},
+        "hook_text": {"type": "array", "minItems": 1, "maxItems": 2, "items": {"type": "string", "maxLength": 40}},
+        "captions": {"type": "object", "required": list(CAPTION_STYLES),
+                     "properties": {k: {"type": "string", "maxLength": 200} for k in CAPTION_STYLES}},
+        "best_caption": {"enum": list(CAPTION_STYLES)},
+        "hashtags": {"type": "array", "minItems": 4, "maxItems": 6, "items": {"type": "string"}},
         "tags": {"type": "array", "minItems": 5, "maxItems": 15, "items": {"type": "string"}},
-        "search_phrases": {"type": "array", "minItems": 3, "maxItems": 6, "items": {"type": "string"}},
+        "search_phrases": {"type": "array", "minItems": 5, "maxItems": 8, "items": {
+            "type": "object", "required": ["phrase", "intent"],
+            "properties": {"phrase": {"type": "string"}, "intent": {"enum": list(INTENTS)}}}},
         "sources": {"type": "array", "minItems": 1, "maxItems": 4, "items": {
             "type": "object", "required": ["title", "url"],
             "properties": {"title": {"type": "string"}, "url": {"type": "string"}}}},
@@ -192,12 +243,63 @@ def taken_slugs(cfg: dict) -> set[str]:
     return names | {"np", "os", "sys", "wave", "rng", "sr", "fps", "out", "voice"}
 
 
+def describe(sc: dict) -> str:
+    """Summary led by the top search phrase (shown before 'more'), checked sources, disclosure, topic hashtags."""
+    from .seo import lead_with
+    ph = phrases(sc)
+    summary = lead_with(sc["summary"], ph[0]) if ph else sc["summary"]
+    return make_description(summary, sc.get("sources") or [], clean_hashtags(sc.get("hashtags") or []))
+
+
 def finish_script(sc: dict, levers: dict | None, taken: set[str]) -> dict:
     sc["slug"] = clean_slug(sc.get("slug", ""), taken)
     sc["title_style"] = (levers or {}).get("title_style")
     sc["title"] = toon_title(sc)
-    sc["description"] = make_description(sc["summary"], sc.get("sources") or [], sc.get("hashtags") or [])
+    sc["hashtags"] = clean_hashtags(sc.get("hashtags") or [])
+    sc["description"] = describe(sc)
     return sc
+
+
+# ---------------------------------------------------------------- the story rules (a hard gate: QA pass and warn publish)
+
+class StoryRejected(RuntimeError):
+    """The topic can't make a toon under the story rules (a tragedy, an outage with no hero, no person/trick/twist).
+    pipeline.produce closes the row as Rejected with `reject_reason`."""
+
+    def __init__(self, reason: str):
+        self.reject_reason = " ".join(str(reason or "breaks the toon story rules").split())[:300]
+        super().__init__(f"toon story rejected: {self.reject_reason}")
+
+
+STORY_SCHEMA = {"type": "object", "required": ["verdict", "reason", "issues"],
+                "properties": {"verdict": {"enum": ["pass", "fix", "reject"]}, "reason": {"type": "string"},
+                               "issues": {"type": "array", "items": {"type": "string"}}}}
+
+
+def story_check(cfg: dict, sc: dict, topic: str = "") -> dict:
+    """The toon story rules (toon_writer.md, docs/toon-format.md section 8): pass | fix (rewrite) | reject (close)."""
+    from .agents import _claude, load_prompt
+    prompt = load_prompt("toon_story_check", title=sc.get("title", ""), subject=sc.get("subject", ""),
+                         topic=topic or "(the writer picked it)", summary=sc.get("summary", ""),
+                         script="\n".join(f"{i + 1}. ({ln.get('beat', '')}) {ln['text']}" for i, ln in enumerate(sc["lines"])))
+    res = _claude(prompt, cfg, STORY_SCHEMA, timeout=600)
+    if res.get("verdict") not in ("pass", "fix", "reject"):
+        raise RuntimeError(f"story check returned no verdict: {res}")
+    return res
+
+
+def story_qa(cfg: dict, sc: dict) -> list[tuple[str, str]]:
+    """QA lines for the story rules: any break is a FAIL (warn would still auto-publish). If the check can't run, a
+    script that passed the build-time check only warns; one that never passed it fails."""
+    try:
+        res = story_check(cfg, sc, sc.get("topic") or "")
+    except Exception as e:  # noqa: BLE001
+        passed = (sc.get("story_check") or {}).get("verdict") == "pass"
+        return [("warn" if passed else "fail", f"script: story rules check unavailable: {type(e).__name__}: {str(e)[:200]}")]
+    if res["verdict"] == "pass":
+        return [("ok", "story rules: person, trick, twist; true mechanism; no tragedy")]
+    return [("fail", f"script: story rule broken ({res['verdict']}): {res.get('reason', '')}")] + \
+        [("fail", f"script: story rule: {i}") for i in res.get("issues") or []]
 
 
 def write_script(cfg: dict, topic: str | None, past: list[str], guidance: str = "", feedback: list[str] | None = None,
@@ -293,7 +395,8 @@ def stage_direct(cfg: dict, sc: dict, timings: dict) -> dict:
                          duration_s=round(timings["duration"], 1), trick_object=sc.get("trick_object", ""),
                          cast=bullets(sc.get("cast"), ["id", "role", "look"]),
                          sets=bullets(sc.get("sets"), ["id", "description", "light", "life"]),
-                         signs=bullets(sc.get("signs"), ["text", "where"]), numbered=numbered(timings, sc))
+                         signs=bullets(sc.get("signs"), ["text", "where"]), numbered=numbered(timings, sc),
+                         hook_text=((sc.get("hook_text") or [""])[0]))
     t = int(tcfg(cfg)["director_timeout_min"]) * 60
     print(f"  director: Claude Code is building {comp} (up to {t // 60} min)", flush=True)
     res = _claude_code(cfg, prompt, t, "toon director")
@@ -313,6 +416,16 @@ def stage_repair(cfg: dict, sc: dict, issues: str) -> None:
     print("  repair: sending the problems back to the director", flush=True)
     _claude_code(cfg, prompt, 3600, "toon repair")
     _run(["npx", "tsc", "--noEmit", "-p", "."], root, timeout=600, what="type-check after repair")
+
+
+def unregister(root: Path, slug: str) -> None:
+    """Drop a Short's import and <Composition> lines from src/Root.tsx (its folder is about to be rebuilt)."""
+    rt = Path(root) / "src/Root.tsx"
+    if rt.exists():
+        comp = comp_id(slug)
+        keep = [ln for ln in rt.read_text().splitlines(keepends=True)
+                if f"./toons/{slug}/" not in ln and f'id="{comp}"' not in ln]
+        rt.write_text("".join(keep))
 
 
 def faces_check(cfg: dict, slug: str) -> tuple[bool | None, str]:
@@ -541,21 +654,68 @@ def _script(cfg: dict, topic, past, recent, guidance, feedback, levers) -> dict:
         fb.append(f"POLICY GUARD: {sc['subject']!r} is too close to {hit[1]!r}. Pick a different story and slug.")
     else:
         raise RuntimeError(f"toon writer: 3 drafts all repeated earlier videos (last: {hit[1]!r})")
-    for _ in range(2):   # a wrong fact costs a whole render if found only at the end
-        issues = precheck_script(cfg, sc)
-        if not issues:
-            break
-        print(f"  script check found {len(issues)} problem(s), rewriting: {issues}", flush=True)
-        sc = write_script(cfg, sc["subject"], past, guidance, fb + [
-            f"SCRIPT CHECK (fix these, keep the same story and subject {sc['subject']!r}): " + " | ".join(issues)], levers)
+    sc = gate_script(cfg, sc, topic, past, guidance, fb, levers)
     kept = check_sources(sc.get("sources") or [])
     if not kept:
         raise RuntimeError("toon writer: none of the cited source URLs load; refusing to publish uncredited")
     sc["sources"] = kept
-    sc["description"] = make_description(sc["summary"], kept, sc.get("hashtags") or [])
-    sc["levers"] = levers
+    sc["description"] = describe(sc)
+    sc["levers"], sc["topic"] = levers, topic or ""
     _done(t0)
     return sc
+
+
+def gate_script(cfg: dict, sc: dict, topic, past, guidance, fb, levers, rewrites: int = 2) -> dict:
+    """The story rules (hard: reject closes the row, fix rewrites, still failing after `rewrites` raises) plus the
+    factual script check (rewrites; QA's script check has the last word)."""
+    for attempt in range(rewrites + 1):
+        story = story_check(cfg, sc, topic or "")
+        if story["verdict"] == "reject":
+            raise StoryRejected(story.get("reason") or "breaks the toon story rules")
+        issues = precheck_script(cfg, sc) if attempt < rewrites or story["verdict"] == "pass" else []
+        if story["verdict"] == "fix":
+            issues = [f"STORY RULE: {i}" for i in (story.get("issues") or [story.get("reason", "")])] + issues
+        if not issues:
+            sc["story_check"] = {"verdict": "pass", "reason": story.get("reason", "")}
+            return sc
+        if attempt == rewrites:
+            break
+        print(f"  script checks found {len(issues)} problem(s), rewriting: {issues}", flush=True)
+        slug = sc["slug"]
+        sc = write_script(cfg, sc["subject"], past, guidance, fb + [
+            f"SCRIPT CHECK (fix these, keep the same story and subject {sc['subject']!r}): " + " | ".join(issues)], levers)
+        sc["slug"] = slug
+    if story["verdict"] != "pass":
+        raise RuntimeError(f"toon script still breaks the story rules after {rewrites} rewrites: {story.get('reason', '')}")
+    sc["story_check"] = {"verdict": "pass", "reason": story.get("reason", "")}
+    return sc
+
+
+def fit_length(cfg: dict, sc: dict, job: Path, timings: dict) -> tuple[dict, dict]:
+    """The voice decides the length: narration outside SPEECH_S gets ONE rewrite of the same story to the word count
+    that measured voice would need, then a re-voice. Still outside -> RuntimeError (never a 75 s 'Short')."""
+    lo, hi = SPEECH_S
+    for attempt in range(2):
+        d = float(timings["duration"])
+        if lo <= d <= hi:
+            return sc, timings
+        if attempt:
+            break
+        words = sum(len(ln["text"].split()) for ln in sc["lines"])
+        want = word_target(words, d)
+        print(f"  narration is {d:.1f} s ({words} words), outside {lo:.0f}-{hi:.0f} s: rewriting to ~{want} words", flush=True)
+        new = write_script(cfg, sc["subject"], [], "", [
+            f"LENGTH: the voiced narration of your last draft ran {d:.0f} seconds at {words} words. Keep the same story, "
+            f"hook and twist but write {want - 5}-{want + 5} words in total (it must voice to 45-60 seconds)."],
+            sc.get("levers") or {})
+        new = gate_script(cfg, {**new, "slug": sc["slug"]}, sc.get("topic"), [], "", [], sc.get("levers") or {}, rewrites=1)
+        new["slug"], new["levers"], new["topic"] = sc["slug"], sc.get("levers"), sc.get("topic", "")
+        new["sources"] = check_sources(new.get("sources") or []) or sc.get("sources") or []
+        new["description"] = describe(new)
+        sc = new
+        (Path(job) / "script.json").write_text(json.dumps(sc, indent=2, ensure_ascii=False))
+        timings = stage_voice(cfg, sc, job)
+    raise RuntimeError(f"toon narration is {timings['duration']:.1f} s even after a shorter rewrite (want {lo:.0f}-{hi:.0f} s)")
 
 
 def _build_toon(cfg: dict, topic, job, *, guidance, feedback, on_script, past, recent, levers, repair, box) -> Path:
@@ -579,6 +739,8 @@ def _build_toon(cfg: dict, topic, job, *, guidance, feedback, on_script, past, r
 
     t0 = _stage("voice (Chatterbox on Kaggle's T4, Whisper-checked takes)")
     timings = stage_voice(cfg, sc, job)
+    sc, timings = fit_length(cfg, sc, job, timings)
+    box.update(sc=sc)
     _done(t0)
     print(f"  {timings['duration']:.1f}s of narration")
 
@@ -622,10 +784,14 @@ def _build_toon(cfg: dict, topic, job, *, guidance, feedback, on_script, past, r
         dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0",
                                     str(job / "video.mp4")], capture_output=True, text=True).stdout.strip())
         from .seo import tags
+        ph = phrases(sc)
         meta = {"title": sc["title"], "description": sc["description"], "format": "toon",
-                "tags": tags(sc.get("subject", ""), sc.get("search_phrases") or [], sc.get("tags") or []),
+                "tags": tags(ph[0] if ph else sc.get("subject", ""), ph[1:], [sc.get("subject", ""), *(sc.get("tags") or [])]),
                 "playlist": None, "duration_s": round(dur, 1), "loudness_lufs": lufs, "peak_dbfs": peak,
-                "speech_coverage": round(cover, 3), "composition": comp_id(slug)}
+                "speech_coverage": round(cover, 3), "composition": comp_id(slug),
+                "search_phrases": sc.get("search_phrases") or [], "hook_text": sc.get("hook_text") or [],
+                "captions": sc.get("captions") or {}, "best_caption": sc.get("best_caption"),
+                "hashtags": sc.get("hashtags") or [], "social": social_meta(sc)}
         bj = job / "build.json"
         if bj.exists():
             meta.update({k: v for k, v in json.loads(bj.read_text()).items() if k in ("voice", "render")})
@@ -675,8 +841,12 @@ def repair_toon(cfg: dict, job: Path, qa_notes: str) -> Path:
             sc.get("levers") or {"title_style": sc.get("title_style")})
         new["slug"], new["levers"] = sc["slug"], sc.get("levers")
         new["sources"] = check_sources(new.get("sources") or []) or sc.get("sources") or []
-        new["description"] = make_description(new["summary"], new["sources"], new.get("hashtags") or [])
+        new["topic"] = sc.get("topic", "")
+        new = gate_script(cfg, new, new["topic"], [], "", [], new.get("levers") or {}, rewrites=1)
+        new["slug"], new["levers"], new["topic"] = sc["slug"], sc.get("levers"), sc.get("topic", "")
+        new["description"] = describe(new)
         root, slug = film_root(cfg), sc["slug"]
+        unregister(root, slug)
         shutil.rmtree(root / "src/toons" / slug, ignore_errors=True)
         for p in (root / "narration" / f"{slug}.json", *(root / "public/voice" / f"{slug}{e}" for e in (".wav", ".json", ".words.json"))):
             p.unlink(missing_ok=True)
