@@ -15,7 +15,10 @@ THE SHORT
 - narration: `public/voice/$slug.wav`, line timings `public/voice/$slug.json`, word timings
   `public/voice/$slug.words.json` (already generated; $duration_s s). The voice starts at frame 0
   (the hook is the first frame). Duration = last word's end frame + 15-30 (the punchline holds 0.5-1 s).
-- Trick object (gets the red ring/glow at the "You see," beat): $trick_object
+- Trick object (gets the ONE red ring at the "You see," beat): $trick_object
+- Hook text (the search-first on-screen hook): "$hook_text". Show it IN THE WORLD (a price tag, a sign, a
+  ticket, a newspaper headline) so it is readable by 2 s, together with frame 0's stakes: never a title card,
+  never a flat overlay.
 - Cast (a NEW look for this Short; paint each with the kit's card painter; extras included):
 $cast
 - Sets (real architecture, clutter, life; the named light preset):
@@ -23,43 +26,47 @@ $sets
 - In-world signs (3D boards, period lettering, auto-fit):
 $signs
 - Lines with frame ranges, beat, action, reaction and camera from the script. Time every shot to these
-  frames, never the other way round:
+  frames with the reference's `cue(line, word)` helper (from the word timings), never hard-coded numbers:
 $numbered
 
 DO
-1. Write the word-by-word ACTION TIMELINE first, as a comment at the top of `src/toons/$slug/Short.tsx`:
+1. Write the word-by-word ACTION TIMELINE first, as a comment at the top of `src/toons/$slug/story.ts`:
    for every clause, the story action (landing 0-3 frames before its word), the reactor, the FX, the
    living background, the foreground parallax object, and the camera move. Check it against TOON.md
    MOTION and CAMERA: at least 4 of the 7 layers per shot (always A or D, plus F and G), a new
-   composition every 2.2 s or less, a fast move into each composition then a drift with roll, at most
+   composition every 2.2 s or less, a fast move into each composition then a drift that ORBITS its subject
+   (orbits add parallax; slow push-ins add almost no moving area once the camera motion is fitted out), at most
    2 hard cuts, the hook happening on frame 0 with a second beat by 2.5 s, an x-ray dive in you_see,
    the analogy as its own character and set, the ending as the biggest spectacle plus reactions or an
    ironic sign.
-2. Write `src/toons/$slug/`: `Short.tsx` (exports the `$comp` component and its duration), `world.tsx`
-   (the sets), `cast.ts` (this Short's cast specs), `Sound.tsx`. New shared poses, faces, props or
-   FX go into `src/toon/` only if they don't change other Shorts' output.
-3. Register it in `src/Root.tsx` just ABOVE the line `{/* TOONS (yt-auto's toon builder ...`:
-   `<Composition id="$comp" component={...} durationInFrames={...} fps={30} width={1080} height={1920} />`
+2. Write `src/toons/$slug/` with the reference's layout: `world.ts` (the sets), `story.ts` (cast, beats from
+   `cue()`, camera shots framed with `aim()`, actors; it must export `camAt(f)`, `heads(f)`, `DURATION` and the
+   Short object that `ToonCanvas` draws) and `Short.tsx`, which exports
+   `export const $comp: React.FC<{thumb?: boolean}>` and `export const ${comp}_DURATION = DURATION;`.
+   `thumb: true` renders a clean frame for thumbnails: no captions, no audio (exactly like the reference).
+   New shared poses, faces, props or FX go into `src/toon/` only if they don't change other Shorts' output.
+3. Register it in `src/Root.tsx`: add `import {$comp, ${comp}_DURATION} from './toons/$slug/Short';` next to the
+   other imports, and just ABOVE the line `{/* TOONS (yt-auto's toon builder ...` add
+   `<Composition id="$comp" component={$comp} defaultProps={{thumb: false}} durationInFrames={${comp}_DURATION} fps={30} width={1080} height={1920} />`
 4. Captions: the kit's `<ToonCaptions words={...} />` from the word timings (1-2 words, Lilita One).
-5. Music + SFX: in `scripts/make_sounds.py` add a `${slug}_score()` (a NEW light, playful bed with a
-   mood shift at the twist) and any new SFX, all code-generated, timed from
-   `public/voice/$slug.words.json`, and call them from main. Run `python3 scripts/make_sounds.py`.
-   Cue about 8 SFX per 10 s in Sound.tsx (whooshes on fast moves, chimes on reveals, foley on actions);
-   the bed sits about 20 dB under the voice, SFX peak about 12 dB under it.
-6. `npx tsc --noEmit -p .` must pass. Then the FACE CHECK: export `camAt(f)`, `heads(f)` and `DURATION`
-   from your story module (see the reference) and run `node scripts/toon_faces.mjs $slug`. It must print
+5. Music + SFX, all code-made: in `scripts/toon_sounds.py` add a function `def $slug():` modelled on `phreak()`
+   (a NEW light, playful bed with its own chords and a mood shift at the twist, plus ~8 SFX hits per 10 s cued
+   from the word timings with `cues('$slug')`: whooshes on fast moves, chimes on reveals, foley on actions), then run
+   `python3 scripts/toon_sounds.py $slug` (it writes `public/sfx/${slug}_bed.wav`). `Short.tsx` plays
+   `staticFile('voice/$slug.wav')` and `staticFile('sfx/${slug}_bed.wav')` at about `volume={0.28}` (the bed sits
+   ~20 dB under the voice, SFX peak ~12 dB under it). Never edit another Short's function.
+6. `npx tsc --noEmit -p .` must pass. Then the FACE CHECK: `node scripts/toon_faces.mjs $slug` must print
    OK: no caption over a face anywhere (captions sit at y ~1250-1350), no face accidentally cut by a frame
-   edge, no face wider than 60% of the frame. Frame shots by intent with the reference's `aim()` helper
-   (which face, where on screen, how big) instead of guessing camera positions, and keep every camera
-   inside its set (rooms are rooms: clamp the keys).
+   edge, no face wider than 60% of the frame. Frame shots by intent with `aim()` (which face, where on screen,
+   how big) instead of guessing camera positions, and keep every camera inside its set (clamp the keys).
 7. STILLS: render one still from the middle of EVERY shot and every punch word in one browser session
    (`node scripts/toon_stills.mjs $comp out/review/beats.jpg --frames=<N>,<N>,... --scale=0.4`, or
    `--every=30` for one frame per second); it tiles a labelled contact sheet. LOOK at it with the Read tool.
    Only ONE red (#FF2A2A) ring in the whole Short, on the trick object at the "You see," beat; nothing
    else glows in rings. The last word lands on a clean, held punchline (0.5-1 s, nothing flying over a
-   face). Frame 0 shows the stakes (a price, a count) in the world, because it is the Shorts thumbnail. Check the QA GATE still list in
-   TOON.md. Fix and re-check; at least two passes. Also time one still: a frame that takes far longer
-   than the others needs simplifying.
+   face). Frame 0 shows the stakes (a price, a count) in the world, because it is the Shorts thumbnail. Check the
+   QA GATE still list in TOON.md. Fix and re-check; at least two passes. Also time one still: a frame that takes
+   far longer than the others needs simplifying.
 8. MOTION GATE: render a proxy of the whole Short
    (`npx remotion render $comp out/review/proxy.mp4 --scale=0.25 --gl=swangle --log=error`) and run
    `python3 scripts/qa_motion.py out/review/proxy.mp4`. It must PASS. If it fails, add story actions,
@@ -68,7 +75,11 @@ DO
 9. Finally write `src/toons/$slug/film.json`:
    {"composition": "$comp", "format": "toon", "shots": <number of compositions>, "qa_motion": <the gate's numbers>}
 
+GPU RULE: every render and still here uses `--gl=swangle` (CPU). Never `--gl=angle-egl`, `angle`, `vulkan` or
+`egl` and never a GPU video encoder: this machine's GPU is off limits. The pipeline renders the final video on
+Kaggle's T4.
+
 DON'T: download or install anything, use photos, stock, AI images or AI audio, trace or copy another
-channel's characters, frames or stories, edit other Shorts' or films' folders, or render the full
-video (the pipeline renders it on the GPU).
+channel's characters, frames or stories, edit other Shorts' or films' folders, or render the full-size
+video (the pipeline renders it).
 Reply with one line: the composition id, the number of compositions and the motion gate result.

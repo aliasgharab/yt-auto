@@ -4,7 +4,9 @@
 #
 # Secrets: CLAUDE_CODE_OAUTH_TOKEN (`claude setup-token`), NOTION_JSON (~/.config/yt-auto/notion.json),
 #          YOUTUBE_CLIENT_SECRET, YOUTUBE_TOKEN (client_secret.json / youtube_token.json), NTFY_TOPIC,
-#          ASSETS_TOKEN (fine-grained PAT: Contents read-only on the private yt-auto-assets repo)
+#          ASSETS_TOKEN (fine-grained PAT: Contents read-only on the private yt-auto-assets repo),
+#          KAGGLE_USERNAME + KAGGLE_KEY (optional: toon voice + render on Kaggle's free T4; without them the
+#          toon voice runs on the runner's CPU and the render uses --gl=angle-egl/llvmpipe, ~36 min)
 # Variables (optional): ASSETS_REPO (default <owner>/yt-auto-assets)
 name: yt-auto
 # The task in the run title lets the once-a-day guard below find earlier nightlies.
@@ -96,6 +98,7 @@ jobs:
       CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
       GH_TOKEN: ${{ github.token }}   # gh release create/upload/download for films
       ZERNIO_API_KEY: ${{ secrets.ZERNIO_API_KEY }}   # TikTok/Instagram cross-posting (social.py); unset = off
+      HAS_KAGGLE: ${{ secrets.KAGGLE_KEY != '' }}     # the Kaggle login itself is only given to the nightly step
     steps:
       - uses: actions/checkout@v4
 
@@ -190,10 +193,15 @@ jobs:
             [ $i = 3 ] && exit 1; sleep $((i * 20))
           done
 
-      # ---- films (default_format: film): Node + Remotion + headless Chrome
+      # ---- films and toons (default_format: film | toon): Node + Remotion + headless Chrome
       - name: Film format?
         if: env.TASK == 'nightly'
-        run: if grep -qE '^default_format:\s*film\b' config.yaml; then echo "FILM=1" >> "$GITHUB_ENV"; fi
+        run: if grep -qE '^default_format:\s*(film|toon)\b' config.yaml; then echo "FILM=1" >> "$GITHUB_ENV"; fi
+
+      - name: Kaggle CLI (toons render + voice on Kaggle's free T4)
+        if: env.TASK == 'nightly' && env.FILM == '1' && env.HAS_KAGGLE == 'true'
+        continue-on-error: true    # without it toons fall back to the runner (CPU voice, llvmpipe render)
+        run: uv tool install kaggle && kaggle --version
 
       - uses: actions/setup-node@v4
         if: env.TASK == 'nightly' && env.FILM == '1'
@@ -208,7 +216,8 @@ jobs:
         run: |
           sudo apt-get install -y -qq libnss3 libdbus-1-3 libatk1.0-0 libatk-bridge2.0-0 libgbm1 libxrandr2 \
             libxkbcommon0 libxfixes3 libxcomposite1 libxdamage1 libpango-1.0-0 libcairo2 libcups2 \
-            libasound2t64 || sudo apt-get install -y -qq libasound2 || true
+            libegl1 libegl-mesa0 libgl1-mesa-dri \
+            libasound2t64 || sudo apt-get install -y -qq libasound2 || true   # mesa: toon fallback --gl=angle-egl (llvmpipe)
           npm ci
           npx remotion browser ensure
 
@@ -219,6 +228,9 @@ jobs:
 
       - name: nightly
         if: env.TASK == 'nightly'
+        env:   # toons: private T4 kernels for the voice + render (toon_kaggle.py); the kaggle CLI reads these two
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
         run: uv run yt-auto nightly ${{ inputs.count && format('--count {0}', inputs.count) || '' }}
 
       - name: publish

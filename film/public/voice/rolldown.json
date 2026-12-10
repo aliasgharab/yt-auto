@@ -1,0 +1,149 @@
+{
+ "duration": 60.57,
+ "lines": [
+  {
+   "text": "An MIT student beat the lottery with math... and the state kept selling him tickets.",
+   "start": 0.0,
+   "end": 4.11,
+   "startFrame": 0,
+   "endFrame": 123,
+   "take": 0
+  },
+  {
+   "text": "The game is Cash WinFall. Every ticket costs two dollars.",
+   "start": 4.18,
+   "end": 7.72,
+   "startFrame": 125,
+   "endFrame": 232,
+   "take": 1
+  },
+  {
+   "text": "Everyone knows the lottery is a sucker's game.",
+   "start": 7.79,
+   "end": 10.0,
+   "startFrame": 234,
+   "endFrame": 300,
+   "take": 1
+  },
+  {
+   "text": "Say you can beat it, and the clerk laughs: \"Sure. And my goldfish runs a bank.\"",
+   "start": 10.07,
+   "end": 14.38,
+   "startFrame": 302,
+   "endFrame": 431,
+   "take": 0
+  },
+  {
+   "text": "James Harvey doesn't argue. He reads the rules.",
+   "start": 14.45,
+   "end": 16.97,
+   "startFrame": 434,
+   "endFrame": 509,
+   "take": 1
+  },
+  {
+   "text": "And in those rules, he spots one strange word: roll-down.",
+   "start": 17.04,
+   "end": 20.46,
+   "startFrame": 511,
+   "endFrame": 614,
+   "take": 0
+  },
+  {
+   "text": "He and friends pool their cash. They buy in huge batches.",
+   "start": 20.53,
+   "end": 24.04,
+   "startFrame": 616,
+   "endFrame": 721,
+   "take": 0
+  },
+  {
+   "text": "Hundreds of thousands of tickets, one drawing.",
+   "start": 24.11,
+   "end": 26.98,
+   "startFrame": 723,
+   "endFrame": 809,
+   "take": 1
+  },
+  {
+   "text": "The printer wheezes like a marathon runner.",
+   "start": 27.05,
+   "end": 29.3,
+   "startFrame": 812,
+   "endFrame": 879,
+   "take": 2
+  },
+  {
+   "text": "Wait, more tickets just means more losing, right?",
+   "start": 29.37,
+   "end": 31.87,
+   "startFrame": 881,
+   "endFrame": 956,
+   "take": 0
+  },
+  {
+   "text": "Not on those weeks. They win, again and again, for years.",
+   "start": 31.94,
+   "end": 35.6,
+   "startFrame": 958,
+   "endFrame": 1068,
+   "take": 1
+  },
+  {
+   "text": "And the state knows. It keeps selling, because it earns on every ticket.",
+   "start": 35.67,
+   "end": 39.3,
+   "startFrame": 1070,
+   "endFrame": 1179,
+   "take": 2
+  },
+  {
+   "text": "You see, when the jackpot hits two million dollars and nobody matches all six numbers...",
+   "start": 39.37,
+   "end": 43.64,
+   "startFrame": 1181,
+   "endFrame": 1309,
+   "take": 0
+  },
+  {
+   "text": "...the money slides down to the smaller prizes.",
+   "start": 43.71,
+   "end": 46.77,
+   "startFrame": 1311,
+   "endFrame": 1403,
+   "take": 3
+  },
+  {
+   "text": "Like a bakery at closing: same price, extra cookies on every plate.",
+   "start": 46.84,
+   "end": 50.72,
+   "startFrame": 1405,
+   "endFrame": 1522,
+   "take": 1
+  },
+  {
+   "text": "On those weeks, the average two-dollar ticket is worth more than two dollars.",
+   "start": 50.79,
+   "end": 54.94,
+   "startFrame": 1524,
+   "endFrame": 1648,
+   "take": 2
+  },
+  {
+   "text": "Buy enough, and luck evens out.",
+   "start": 55.01,
+   "end": 56.78,
+   "startFrame": 1650,
+   "endFrame": 1703,
+   "take": 1
+  },
+  {
+   "text": "The printer keeps humming, and the ticket pile climbs past the clerk's head.",
+   "start": 56.85,
+   "end": 60.5,
+   "startFrame": 1706,
+   "endFrame": 1815,
+   "take": 0
+  }
+ ]
+}

@@ -2,21 +2,22 @@
 channel:
   name: Errata               # branding: tools/branding.py (avatar, banner, description, keywords)
   handle: ErrataStories      # YouTube handle; cross-post captions point here (social.py)
-  niche: >
-    True tech stories told as 2-3 minute animated dark documentaries: famous machines, bugs, hacks,
-    outages, engineering disasters and the people behind them, each built around the flaw, trick or
-    idea that decided its fate (Enigma, the Morris worm, Therac-25, Y2K, Apollo 11's alarms, Stuxnet).
-    Audience: curious teens and adults who like tech, history and how things really work.
-  voice_tone: "calm, low, dry documentary narrator; dramatic facts, understated delivery"
+  niche: >              # switch day 2026-12-10 (docs/toon-format.md section 8): any system with a flaw
+    True stories, told as 45-65 second cartoon Shorts, of people who found the flaw in a system and used it:
+    hackers and phone phreaks, con artists and lottery beaters, card counters, loophole hunters, inventors
+    who broke the rules, and the twist that followed. Any system counts: machines, networks, games, laws,
+    markets and money. Audience: curious teens and adults who love a clever trick and a true story.
+  voice_tone: "lively, fast storyteller, like telling a friend the craziest true story you know"
 
-# Which builder nightly/research use for new Idea rows: film (Remotion documentary, src/yt_auto/film.py)
-# or short (Hiro/Baymax dialogue Shorts, duo.py). A row's own Format column overrides this.
-default_format: film
+# Which builder nightly/research use for new Idea rows: film (Remotion documentary, src/yt_auto/film.py),
+# toon (cartoon story Shorts, src/yt_auto/toon.py) or short (Hiro/Baymax dialogue Shorts, duo.py; retired).
+# A row's own Format column overrides this (a row with Format "toon" builds a toon tonight).
+default_format: toon         # switch day 2026-12-10: the films are done, toons are the channel
 
 # Monthly long-form: the first build night of a month with >= `films` unused Live films makes an 8-10 min
 # compilation (src/yt_auto/cuts.py): voiced intro, chapter cards, the films without their title cards.
 compilation:
-  enabled: true
+  enabled: false             # no new films feed it (switch day 2026-12-10)
   films: 4
 
 # Cross-posting (src/yt_auto/social.py, setup in docs/social.md): every vertical video (film-cut Shorts, toon
@@ -24,13 +25,14 @@ compilation:
 # Off until the ZERNIO_API_KEY secret exists. Zernio: first 2 connected accounts free, then $6/account/month.
 crosspost:
   enabled: true
-  delay_hours: 1             # post this long after the YouTube video goes public
+  delay_hours: 0             # post on the first publish run after the YouTube video goes public (YouTube, TikTok and
+                             # Instagram together: the user, 2026-12-10)
   max_age_days: 7            # never posts a backlog: older videos are skipped
   per_run: 2                 # videos per publish run (every 30 min)
   retry_hours: 3             # a failed platform is retried this often...
   max_tries: 8               # ...this many times, then given up (log only)
   max_seconds: 180
-  hashtags: ["#techhistory", "#errata"]   # after the video's own tags; Instagram allows 5 in total
+  hashtags: ["#truestory", "#errata"]     # after the video's own tags; Instagram allows 5 in total
   ai_label: true             # AI voice + AI-written script: TikTok/Instagram "made with AI" label
   platforms:
     tiktok: {enabled: true}
@@ -43,6 +45,22 @@ film:
   director_model: opus       # Claude Code writes the scenes (src/films/<slug>/) and the script
   director_timeout_min: 150
   words: [290, 350]          # narration words: Enigma's 348 words = 2:29 of voice + 13 s title = 2:43 (keeps 'Under 3 Minutes')
+
+# Toons: 40-65 s vertical cartoon story Shorts made in film/ (rules in film/TOON.md, plan in docs/toon-format.md)
+toon:
+  director_model: opus       # Claude Code builds the Short (src/toons/<slug>/) and writes the script
+  director_timeout_min: 150
+  reference: phreak          # the hand-made reference Short the director copies (film/src/toons/phreak/)
+  takes: 3                   # voice takes per line, each checked by Whisper...
+  retake_rounds: 2           # ...and up to 2 more rounds of takes for lines no take passed
+  repairs: 1                 # motion/face/visual QA failures sent back to the director before giving up
+  kaggle:                    # Kaggle's free T4 (~30 GPU h/week; private datasets + kernels, src/yt_auto/toon_kaggle.py)
+    voice: true              # Chatterbox on CUDA: ~4.3 s a take (CPU fallback: ~70 s)
+    render: true             # Chrome on the T4 (--gl=angle-egl after NVIDIA's GL library fix): ~6.5 min a Short
+    voice_timeout_min: 60
+    render_timeout_min: 90
+  fallback_gl: auto          # when Kaggle fails: angle-egl (Mesa llvmpipe, ~36 min) on the CI runner, swangle (CPU)
+                             # anywhere else. GPU modes never run on the laptop.
 
 llm:
   backend: claude-cli        # headless Claude Code on your subscription; no API key
@@ -106,6 +124,10 @@ formats:
     size: [1920, 1080]
     target_words: [900, 1300]  # ~6-9 min
     scenes: [14, 24]
+  toon:
+    size: [1080, 1920]
+    words: [165, 195]          # narration words when no length lever is set: the storyteller reads ~3.2-3.4 words/s
+                               # (232 words voiced to 72 s on 2026-12-09), so this is ~50-60 s
 
 render:
   fps: 30
@@ -125,6 +147,7 @@ publish:
     film: ["17:00"]
     compilation: ["11:00"]
     short: ["12:00"]
+    toon: ["17:00"]           # built overnight, auto-approved on a QA pass, public at 5 pm Toronto (user, 2026-12-10)
   short_after_film_hours: 12  # a film's Short (Source film-cut) never goes out before film + this (it links to the film)
   build_days: [mon, wed, fri, sun]   # 4 films a week (user, 2026-11-22); other nights only publish
   min_lead_hours: 1           # never schedule closer than this to "now"
@@ -164,6 +187,24 @@ report:
 # override them per format under learning.formats.<fmt>.levers, so a new format brings its own.
 learning:
   enabled: true
+  formats:
+    toon:                    # the idea and title decide toon views (docs/toon-format.md section 1)
+      levers:
+        title_style:         # toon.py uses the writer's title of this style
+          that_did: "TITLE STYLE: 'The <specific object or person> That <did something impossible>' (e.g. 'The Ancient Jar That Warned an Empire')."
+          doesnt_work: "TITLE STYLE: 'Why <perfect or obvious thing> Doesn't Work' (e.g. 'Why Perfect Railroads Don't Work')."
+          nobody: "TITLE STYLE: 'The <job, place or rule> Nobody <expected or wants>' (e.g. 'The Job Nobody Wants in Japan')."
+          why_group: "TITLE STYLE: 'Why <group> <did an odd thing>' (e.g. 'Why Sailors Carried Storm Oil')."
+          breaks_rule: "TITLE STYLE: 'The <X> That Breaks <a law or rule>' (e.g. 'The Window That Breaks a Gambling Law')."
+        hook_style:
+          action: "HOOK: the action formula: an action plus one absurd detail."
+          paradox: "HOOK: the paradox formula: a contradiction stated as fact."
+          you: "HOOK: the you formula: a direct challenge to the viewer."
+          rule: "HOOK: the rule formula: a rule or legend, then the turn."
+        length:              # toon.LENGTHS sets the word budget for each arm
+          s45: "LENGTH: about 45 seconds (135-150 words); cut every line that doesn't move the story."
+          s55: "LENGTH: about 55 seconds (165-180 words)."
+          s65: "LENGTH: about 62 seconds (190-205 words); one more escalation beat, never a longer explanation."
   views_weight: 0.5
   retention_weight: 0.5
   min_trials: 2              # every arm is tried this often before sampling takes over

@@ -1,0 +1,599 @@
+import ast
+import importlib.util
+import json
+from pathlib import Path
+
+import pytest
+
+from yt_auto import agents, heal, pipeline, toon, toon_kaggle
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def _cfg(tmp_path, **extra):
+    return {"_root": tmp_path, "output_dir": "out", "film": {"dir": "film"}, **extra}
+
+
+# ---------------------------------------------------------------- script -> spec
+
+def test_word_range_follows_the_length_lever_else_the_format():
+    cfg = {"formats": {"toon": {"words": [170, 230]}}}
+    assert toon.word_range(cfg, {"length": "s45"}) == (135, 150)
+    assert toon.word_range(cfg, {"length": "s65"}) == (190, 205)
+    assert toon.word_range(cfg, {"length": "nonsense"}) == (170, 230)
+    assert toon.word_range({}, None) == (165, 195)    # 232 words voiced to 72 s: the storyteller reads ~3.2 words/s
+
+
+def test_title_uses_the_lever_style_then_best_then_any():
+    sc = {"subject": "Toy whistle", "best_title": "nobody",
+          "titles": {"that_did": "The Toy Whistle That Hacked a Phone Company", "nobody": "The Call Nobody Paid For",
+                     "why_group": "  Why   Kids Whistled at Phones "}}
+    assert toon.toon_title({**sc, "title_style": "that_did"}) == "The Toy Whistle That Hacked a Phone Company"
+    assert toon.toon_title({**sc, "title_style": "why_group"}) == "Why Kids Whistled at Phones"
+    assert toon.toon_title({**sc, "title_style": "breaks_rule"}) == "The Call Nobody Paid For"   # missing -> best
+    assert toon.toon_title({**sc, "title_style": None, "best_title": "doesnt_work"}) == "The Toy Whistle That Hacked a Phone Company"
+    assert toon.toon_title({"subject": "Just a subject", "titles": {}}) == "Just a subject"
+    assert len(toon.toon_title({"titles": {"nobody": "x" * 300}, "best_title": "nobody"})) == 100
+
+
+def test_clean_slug_is_a_safe_function_name_and_unique():
+    assert toon.clean_slug("Press-Your-Luck!", set()) == "pressyourluck"
+    assert toon.clean_slug("2600hz", set()) == "toon2600hz"
+    assert toon.clean_slug("whistle", {"whistle"}) == "whistle2"
+    assert toon.clean_slug("whistle", {"whistle", "whistle2"}) == "whistle3"
+    assert toon.clean_slug("class", set()) == "class2"            # a Python keyword can't be a toon_sounds function
+    assert toon.clean_slug("x" * 40, set()) == "x" * 20
+
+
+def test_taken_slugs_include_folders_and_sound_functions(tmp_path):
+    film = tmp_path / "film"
+    (film / "src/toons/phreak").mkdir(parents=True)
+    (film / "src/films/enigma").mkdir(parents=True)
+    (film / "scripts").mkdir()
+    (film / "scripts/toon_sounds.py").write_text("def whistle():\n    pass\ndef chime(x):\n    pass\n")
+    taken = toon.taken_slugs(_cfg(tmp_path))
+    assert {"phreak", "enigma", "whistle", "chime"} <= taken
+
+
+def test_caption_merges_keep_only_phrases_the_narration_says():
+    sc = {"lines": [{"text": "A call overseas could cost twelve dollars."},
+                    {"text": "It hit twenty-six hundred, exactly."}],
+          "numbers": [{"spoken": "Twelve dollars", "shown": "$12"}, {"spoken": "twenty-six hundred", "shown": "2600"},
+                      {"spoken": "a hundred and fifty bucks", "shown": "$150"},           # not in the narration
+                      {"spoken": "twelve dollars", "shown": "twelve dollars"},             # shows nothing new
+                      {"spoken": "twenty-six hundred", "shown": "2600 hertz exactly"}]}    # too long for a caption
+    assert toon.caption_merges(sc) == {"twelve dollars": "$12", "twenty-six hundred": "2600"}
+
+
+def test_narration_spec_for_toon_voice():
+    sc = {"lines": [{"text": "This  guy blows a whistle.", "beat": "hook"}, {"text": "Then, a click."}],
+          "numbers": []}
+    spec = toon.narration_spec(sc)
+    assert spec["voice"]["ref"] == "tools/voice/refs/storyteller.wav"
+    assert spec["lines"] == [{"text": "This guy blows a whistle.", "pause": toon.PAUSE}, {"text": "Then, a click.", "pause": toon.PAUSE}]
+    assert spec["captions"] == {"merge": {}}
+
+
+def test_numbered_lines_carry_frames_and_staging():
+    timings = {"lines": [{"text": "Hook line.", "startFrame": 0, "endFrame": 75}]}
+    sc = {"lines": [{"text": "Hook line.", "beat": "hook", "action": "blows whistle", "reaction": "", "camera": "push_in"}]}
+    out = toon.numbered(timings, sc)
+    assert out.startswith(" 1. [0-75] (hook) Hook line.") and "action: blows whistle" in out and "reaction: -" in out
+
+
+def test_finish_script_sets_slug_title_and_description():
+    sc = {"slug": "Phreak", "subject": "s", "summary": "A toy whistle beat the phone company.",
+          "titles": {"nobody": "The Call Nobody Paid For"}, "best_title": "nobody",
+          "sources": [{"title": "Blue box", "url": "https://en.wikipedia.org/wiki/Blue_box"}], "hashtags": ["phreaking"]}
+    out = toon.finish_script(sc, {"title_style": "that_did"}, {"phreak"})
+    assert out["slug"] == "phreak2" and out["title"] == "The Call Nobody Paid For" and out["title_style"] == "that_did"
+    assert "Sources:\n• Blue box: https://en.wikipedia.org/wiki/Blue_box" in out["description"] and "#phreaking" in out["description"]
+
+
+def test_schema_matches_the_writer_prompt():
+    prompt = (ROOT / "src/yt_auto/prompts/toon_writer.md").read_text()
+    for key in toon.TOON_SCHEMA["required"]:
+        if key not in ("best_title",):
+            assert key in prompt, key
+    assert set(toon.TOON_SCHEMA["properties"]["titles"]["required"]) == set(toon.TITLE_STYLES)
+
+
+def test_director_prompt_names_the_files_the_checks_need():
+    p = (ROOT / "src/yt_auto/prompts/toon_director.md").read_text()
+    for needle in ("src/toons/$slug/", "story.ts", "camAt(f)", "heads(f)", "DURATION", "thumb?: boolean", "toon_sounds.py",
+                   "TOONS (yt-auto's toon builder", "film.json", "--gl=swangle"):
+        assert needle in p, needle
+    marker = (ROOT / "film/src/Root.tsx").read_text()
+    assert "{/* TOONS (yt-auto's toon builder" in marker
+
+
+# ---------------------------------------------------------------- render + fallbacks
+
+def test_fallback_gl_never_uses_a_gpu_mode_off_the_runner():
+    assert toon.fallback_gl({}, {}) == "swangle"                                          # the laptop
+    assert toon.fallback_gl({"toon": {"fallback_gl": "angle-egl"}}, {}) == "swangle"      # even if asked
+    assert toon.fallback_gl({}, {"GITHUB_ACTIONS": "true"}) == "angle-egl"               # GPU-less runner: llvmpipe
+    assert toon.fallback_gl({"toon": {"fallback_gl": "swangle"}}, {"GITHUB_ACTIONS": "true"}) == "swangle"
+
+
+def test_concurrency():
+    assert toon.concurrency({}, 12) == 8 and toon.concurrency({}, 4) == 4
+    assert toon.concurrency({"toon": {"concurrency": 3}}, 12) == 3
+
+
+def test_bundle_public_keeps_only_this_shorts_audio(tmp_path):
+    pub = tmp_path / "public"
+    for f in ("voice/mine.wav", "voice/mine.json", "voice/other.wav", "voice/other.json", "sfx/mine_bed.wav",
+              "sfx/other_bed.wav", "cuts/clip.mp4", "thumbs/a.png", "fonts/x.ttf"):
+        (pub / f).parent.mkdir(parents=True, exist_ok=True)
+        (pub / f).write_text("x")
+    out = toon.bundle_public(tmp_path, "mine", tmp_path / "b")
+    got = sorted(str(p.relative_to(out)) for p in out.rglob("*") if p.is_file())
+    assert got == ["fonts/x.ttf", "sfx/mine_bed.wav", "voice/mine.json", "voice/mine.wav", "voice/other.json"]
+
+
+@pytest.fixture
+def render_env(tmp_path, monkeypatch):
+    film = tmp_path / "film"
+    film.mkdir()
+    (film / "package.json").write_text(json.dumps({"dependencies": {"remotion": "4.0.545", "react": "19.3.1"}}))
+    job = tmp_path / "job"
+    job.mkdir()
+    calls = []
+    monkeypatch.setattr(toon, "stage_bundle", lambda cfg, slug, job: (job / "bundle").mkdir(exist_ok=True) or job / "bundle")
+    monkeypatch.setattr(toon, "_run", lambda cmd, cwd, timeout, env=None, what="": calls.append([str(c) for c in cmd]) or "")
+    return _cfg(tmp_path), job, calls
+
+
+def test_render_falls_back_to_this_machine_when_kaggle_fails(render_env, monkeypatch):
+    cfg, job, calls = render_env
+    monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
+    monkeypatch.setattr(toon_kaggle, "available", lambda: (True, "ok"))
+
+    def boom(*a, **k):
+        raise toon_kaggle.KaggleError("quota used up")
+    monkeypatch.setattr(toon_kaggle, "render", boom)
+    toon.stage_render(cfg, {"slug": "phreak"}, job)
+    cmd = calls[-1]
+    assert cmd[:3] == ["npx", "remotion", "render"] and "ToonPhreak" in cmd and "--gl=swangle" in cmd
+    assert json.loads((job / "build.json").read_text())["render"]["where"] == "local-cpu"
+
+
+def test_render_on_the_runner_without_kaggle_uses_llvmpipe(render_env, monkeypatch):
+    cfg, job, calls = render_env
+    monkeypatch.setenv("GITHUB_ACTIONS", "true")
+    monkeypatch.setattr(toon_kaggle, "available", lambda: (False, "no Kaggle token"))
+    toon.stage_render(cfg, {"slug": "phreak"}, job)
+    assert "--gl=angle-egl" in calls[-1]
+    assert json.loads((job / "build.json").read_text())["render"] == {**json.loads((job / "build.json").read_text())["render"],
+                                                                        "where": "github-runner", "gl": "angle-egl"}
+
+
+def test_render_on_kaggle_records_the_t4(render_env, monkeypatch):
+    cfg, job, calls = render_env
+    monkeypatch.setattr(toon_kaggle, "available", lambda: (True, "ok"))
+    seen = {}
+
+    def fake(slug, comp, bundle, out, work, **kw):
+        seen.update(slug=slug, comp=comp, **kw)
+        return {"renderer": ["ANGLE (NVIDIA Corporation, Tesla T4/PCIe/SSE2, OpenGL ES 3.2)"], "_minutes": 7.6}
+    monkeypatch.setattr(toon_kaggle, "render", fake)
+    toon.stage_render(cfg, {"slug": "phreak"}, job)
+    assert not calls and seen["comp"] == "ToonPhreak" and seen["remotion"] == "4.0.545"
+    info = json.loads((job / "build.json").read_text())["render"]
+    assert info["where"] == "kaggle-t4" and "Tesla T4" in info["renderer"][0]
+
+
+def test_voice_falls_back_to_the_cpu_and_skips_when_cached(tmp_path, monkeypatch):
+    cfg = {**_cfg(tmp_path), "toon": {"takes": 2, "retake_rounds": 1}}
+    film = tmp_path / "film"
+    (film / "public/voice").mkdir(parents=True)
+    job = tmp_path / "job"
+    job.mkdir()
+    sc = {"slug": "demo", "lines": [{"text": "One line."}], "numbers": []}
+    calls = []
+
+    def fake_run(cmd, cwd, timeout, env=None, what=""):
+        calls.append([str(c) for c in cmd])
+        for ext, body in (("wav", "x"), ("json", json.dumps({"duration": 1.0, "lines": []})), ("words.json", "[]")):
+            (film / "public/voice" / f"demo.{ext}").write_text(body)
+        return ""
+    monkeypatch.setattr(toon, "_run", fake_run)
+    monkeypatch.setattr(toon_kaggle, "available", lambda: (True, "ok"))
+
+    def boom(*a, **k):
+        raise toon_kaggle.KaggleError("kernel error")
+    monkeypatch.setattr(toon_kaggle, "voice", boom)
+    assert toon.stage_voice(cfg, sc, job)["duration"] == 1.0
+    assert calls[0][1:] == ["scripts/toon_voice.py", "demo", "--takes", "2", "--retake-rounds", "1"]
+    assert json.loads((film / "narration/demo.json").read_text()) == toon.narration_spec(sc)
+    assert json.loads((job / "build.json").read_text())["voice"]["where"] == "cpu"
+    toon.stage_voice(cfg, sc, job)          # same lines, files present -> no second run
+    assert len(calls) == 1
+
+
+# ---------------------------------------------------------------- Kaggle job specs
+
+def test_kernel_and_dataset_are_private_t4_jobs():
+    km = toon_kaggle.kernel_meta("me", "render")
+    assert km["is_private"] is True and km["enable_gpu"] is True and km["machine_shape"] == "NvidiaTeslaT4"
+    assert km["dataset_sources"] == ["me/yt-auto-toon-render-in"] and km["id"] == "me/yt-auto-toon-render"
+    assert toon_kaggle.dataset_meta("me", "voice")["id"] == "me/yt-auto-toon-voice-in"
+    with pytest.raises(ValueError):
+        toon_kaggle.kernel_meta("me", "train")
+
+
+def test_job_script_bakes_in_job_and_nonce():
+    src = toon_kaggle.job_script("voice", "abc123")
+    assert 'JOB = "voice"' in src and 'NONCE = "abc123"' in src and "__NONCE__" not in src
+    ast.parse(src)
+    with pytest.raises(toon_kaggle.KaggleError):
+        toon_kaggle.job_script("voice", "n", template="print('no placeholders')")
+
+
+@pytest.mark.parametrize("text,want", [
+    ('me/yt-auto-toon-render has status "KernelWorkerStatus.COMPLETE"', "complete"),
+    ('me/k has status "KernelWorkerStatus.RUNNING"', "running"),
+    ('me/k has status "KernelWorkerStatus.QUEUED"', "queued"),
+    ('me/k has status "KernelWorkerStatus.ERROR"', "error"),
+    ('me/k has status "KernelWorkerStatus.CANCEL_ACKNOWLEDGED"', "cancelled"),
+    ("", "unknown"),
+])
+def test_parse_status(text, want):
+    assert toon_kaggle.parse_status(text) == want
+
+
+def test_renderers_must_all_be_the_t4():
+    t4 = "ANGLE (NVIDIA Corporation, Tesla T4/PCIe/SSE2, OpenGL ES 3.2)"
+    log = f"[browser] GL_RENDERER={t4}\nnoise\n{{\"data\": \"GL_RENDERER={t4}\\n\"}}"
+    assert toon_kaggle.renderers(log) == [t4]
+    assert toon_kaggle.on_t4([t4])
+    assert not toon_kaggle.on_t4([])
+    assert not toon_kaggle.on_t4(["ANGLE (Mesa, llvmpipe (LLVM 15.0.7, 256 bits), OpenGL ES 3.2)"])
+    assert not toon_kaggle.on_t4([t4, "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device), SwiftShader driver)"])
+
+
+def test_check_results_rejects_other_runs_and_failures():
+    assert toon_kaggle.check_results(None, "n") == "no results.json in the kernel output"
+    assert "another run" in toon_kaggle.check_results({"nonce": "old", "ok": True}, "n")
+    assert toon_kaggle.check_results({"nonce": "n", "ok": False, "error": "no T4"}, "n") == "no T4"
+    assert toon_kaggle.check_results({"nonce": "n", "ok": True}, "n") is None
+
+
+def test_kaggle_credentials(tmp_path):
+    assert toon_kaggle.user({"KAGGLE_USERNAME": "ci"}, tmp_path) == "ci"
+    assert toon_kaggle.user({"KAGGLE_USER": "a", "KAGGLE_USERNAME": "b"}, tmp_path) == "a"
+    (tmp_path / ".kaggle").mkdir()
+    (tmp_path / ".kaggle/kaggle.json").write_text(json.dumps({"username": "kid", "key": "k"}))
+    assert toon_kaggle.user({}, tmp_path) == "kid"
+    assert toon_kaggle.has_token({}, tmp_path)
+    assert not toon_kaggle.has_token({}, tmp_path / "nowhere")
+    ok, why = toon_kaggle.available({"KAGGLE": "/bin/true"}, tmp_path / "nowhere")
+    assert not ok and "token" in why
+    assert toon_kaggle.available({"KAGGLE": "/bin/true"}, tmp_path) == (True, "ok")
+
+
+def test_kernel_script_parses_and_has_placeholders():
+    src = (ROOT / "tools/kaggle/toon_job.py").read_text()
+    ast.parse(src)
+    assert '"__JOB__"' in src and '"__NONCE__"' in src and "--gl=angle-egl" in src and "GL_RENDERER=" in src
+
+
+def test_toon_voice_refuses_cuda_outside_kaggle(monkeypatch):
+    spec = importlib.util.spec_from_file_location("toon_voice", ROOT / "film/scripts/toon_voice.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    monkeypatch.setenv("TOON_VOICE_DEVICE", "cpu")
+    assert mod.synth_device() == "cpu"
+    monkeypatch.setenv("TOON_VOICE_DEVICE", "cuda")
+    if not Path("/kaggle/working").is_dir():
+        with pytest.raises(SystemExit):
+            mod.synth_device()
+
+
+# ---------------------------------------------------------------- QA + pipeline wiring
+
+def test_qa_checks_fail_on_motion_faces_and_loudness(tmp_path, monkeypatch):
+    job = tmp_path / "job"
+    job.mkdir()
+    (job / "video.mp4").write_bytes(b"x")
+    (job / "script.json").write_text(json.dumps({"slug": "demo"}))
+    (job / "metadata.json").write_text(json.dumps({"title": "The Call Nobody Paid For", "speech_coverage": 0.97,
+                                                   "description": "x\n\nSources:\n• A: https://a.org"}))
+    monkeypatch.setattr(agents, "ebur128", lambda v: (-17.2, -3.0))
+    monkeypatch.setattr(agents, "black_gaps", lambda v, d: [])
+    monkeypatch.setattr(toon, "motion_gate", lambda cfg, v, j: {"passed": False, "fails": ["avg moving area %"],
+                                                                "values": {"avg moving area %": 26.6}})
+    monkeypatch.setattr(toon, "faces_check", lambda cfg, slug: (False, "caption  hero frames 10-40\n\n1 problem ranges"))
+    res = []
+    toon.qa_checks(_cfg(tmp_path), job, lambda sev, msg: res.append((sev, msg)), {"duration_s": 55})
+    fails = [m for s, m in res if s == "fail"]
+    assert any("loudness -17.2" in m for m in fails)
+    assert any(m.startswith("motion gate FAIL: avg moving area % 26.60") for m in fails)
+    assert any(m.startswith("face check:") for m in fails)
+    notes = "\n".join(f"[{s}] {m}" for s, m in res if s != "ok")
+    assert heal.diagnose(qa_notes="\n".join(ln for ln in notes.splitlines() if "loudness" not in ln)) == "visual"
+    assert "motion gate" in heal.fail_lines(notes, "visual") and "face check" in heal.fail_lines(notes, "visual")
+    assert ("ok", "1 checked source(s) credited") in res and ("ok", "Whisper heard 97% of the narration") in res
+
+
+def test_qa_checks_pass(tmp_path, monkeypatch):
+    job = tmp_path / "job"
+    job.mkdir()
+    (job / "video.mp4").write_bytes(b"x")
+    (job / "thumbnail.jpg").write_bytes(b"x")
+    (job / "script.json").write_text(json.dumps({"slug": "demo"}))
+    (job / "metadata.json").write_text(json.dumps({"title": "T", "speech_coverage": 0.99, "description": "• A: https://a.org"}))
+    monkeypatch.setattr(agents, "ebur128", lambda v: (-14.0, -3.4))
+    monkeypatch.setattr(agents, "black_gaps", lambda v, d: [])
+    monkeypatch.setattr(toon, "motion_gate", lambda cfg, v, j: {"passed": True, "fails": [], "values": {"avg moving area %": 36.8}})
+    monkeypatch.setattr(toon, "faces_check", lambda cfg, slug: (True, "OK"))
+    res = []
+    toon.qa_checks(_cfg(tmp_path), job, lambda sev, msg: res.append((sev, msg)), {"duration_s": 55})
+    assert [m for s, m in res if s != "ok"] == []
+
+
+def test_pipeline_knows_the_toon_format():
+    assert pipeline.builder_for("toon") is toon.build_toon
+    assert pipeline.repairer_for("toon") is toon.repair_toon
+    assert pipeline.youtube_url("abc", "toon") == "https://youtube.com/shorts/abc"
+    assert pipeline._film_slug(Path("out/20261209-phreak-toon")) == "phreak"
+    assert pipeline.LABELS["toon"] == "Toon Short"
+    assert pipeline._healable({"default_format": "film"}, {"Format": "toon"})
+
+
+def test_config_has_the_toon_format_and_levers():
+    from yt_auto import learn
+    from yt_auto.config import load_config
+    cfg = load_config()
+    assert cfg["formats"]["toon"]["size"] == [1080, 1920]
+    lv = learn.levers_for(cfg, "toon")
+    assert set(lv["title_style"]) == set(toon.TITLE_STYLES)
+    assert set(lv["hook_style"]) == {"action", "paradox", "you", "rule"}
+    assert set(lv["length"]) == set(toon.LENGTHS)
+    assert cfg["publish"]["slots_by_format"]["toon"]
+
+
+# ---------------------------------------------------------------- search-first metadata
+
+def test_hashtags_are_topic_tags_only():
+    assert toon.clean_hashtags(["#Lottery", "fyp", "ForYou", "#viral", "true story", "lottery", "CashWinFall", "x",
+                                "mathhack", "heist", "loophole", "more"]) == \
+        ["Lottery", "truestory", "CashWinFall", "mathhack", "heist", "loophole"]
+
+
+def test_phrases_caption_and_social_meta():
+    sc = {"search_phrases": [{"phrase": " how did mit students beat the lottery ", "intent": "informational"},
+                             {"phrase": "cash winfall loophole", "intent": "problem-solving"}, "old style string"],
+          "captions": {"curiosity": "Lottery tickets that paid more than they cost? Would you have spotted it?",
+                       "direct": "MIT students beat a lottery with math. Save this.", "relatable": "x"},
+          "best_caption": "direct", "hashtags": ["lottery", "fyp", "truestory", "cashwinfall"]}
+    assert toon.phrases(sc) == ["how did mit students beat the lottery", "cash winfall loophole", "old style string"]
+    assert toon.best_caption(sc) == "MIT students beat a lottery with math. Save this."
+    assert toon.best_caption({**sc, "best_caption": "missing"}).startswith("Lottery tickets")
+    assert toon.social_meta(sc) == {"caption": "MIT students beat a lottery with math. Save this.",
+                                    "hashtags": ["lottery", "truestory", "cashwinfall"]}
+
+
+def test_description_leads_with_the_main_search_phrase():
+    sc = {"summary": "Students found weeks when a state lottery paid out more than it took in.",
+          "search_phrases": [{"phrase": "mit students lottery", "intent": "informational"}],
+          "sources": [{"title": "Cash WinFall", "url": "https://en.wikipedia.org/wiki/Cash_WinFall"}],
+          "hashtags": ["lottery", "viral", "truestory"]}
+    d = toon.describe(sc)
+    assert "mit students lottery" in d.split("\n\n")[0].lower()
+    assert d.split("\n\n")[-1] == "#lottery #truestory"
+
+
+def test_writer_prompt_and_schema_carry_the_search_first_fields():
+    prompt = (ROOT / "src/yt_auto/prompts/toon_writer.md").read_text()
+    for needle in ("search_phrases", "informational", "captions", "best_caption", "hook_text", "#fyp", "Evidence only",
+                   "SEED"):
+        assert needle in prompt, needle
+    props = toon.TOON_SCHEMA["properties"]
+    assert props["search_phrases"]["minItems"] == 5 and props["search_phrases"]["maxItems"] == 8
+    assert props["hashtags"]["minItems"] == 4 and props["hashtags"]["maxItems"] == 6
+    assert set(props["captions"]["required"]) == {"curiosity", "direct", "relatable"}
+    assert "$hook_text" in (ROOT / "src/yt_auto/prompts/toon_director.md").read_text()
+
+
+# ---------------------------------------------------------------- the story gate + length guard
+
+def _sc(**kw):
+    return {"slug": "rolldown", "subject": "Cash WinFall", "title": "T", "summary": "s", "levers": {},
+            "lines": [{"text": "one two three", "beat": "hook"}], **kw}
+
+
+def test_story_reject_raises_and_is_never_retried(monkeypatch):
+    monkeypatch.setattr(toon, "story_check", lambda cfg, sc, topic="": {"verdict": "reject", "reason": "people died", "issues": []})
+    with pytest.raises(toon.StoryRejected) as e:
+        toon.gate_script({}, _sc(), "The Therac-25", [], "", [], {})
+    assert e.value.reject_reason == "people died" and not heal.is_transient(e.value)
+    assert not heal.is_transient(toon.StoryRejected("servers timed out for hours"))   # the reason text can't make it transient
+
+
+def test_story_fix_rewrites_then_passes(monkeypatch):
+    verdicts = iter([{"verdict": "fix", "reason": "explainer", "issues": ["reads like an explainer"]},
+                     {"verdict": "pass", "reason": "ok", "issues": []}])
+    monkeypatch.setattr(toon, "story_check", lambda cfg, sc, topic="": next(verdicts))
+    monkeypatch.setattr(toon, "precheck_script", lambda cfg, sc: [])
+    fb = []
+    monkeypatch.setattr(toon, "write_script", lambda cfg, topic, past, g, f, lev: fb.append(f[-1]) or _sc(slug="other"))
+    out = toon.gate_script({}, _sc(), "t", [], "", [], {})
+    assert out["slug"] == "rolldown" and out["story_check"]["verdict"] == "pass"
+    assert "STORY RULE: reads like an explainer" in fb[0]
+
+
+def test_story_still_broken_after_rewrites_fails_the_build(monkeypatch):
+    monkeypatch.setattr(toon, "story_check", lambda cfg, sc, topic="": {"verdict": "fix", "reason": "false mechanism", "issues": ["x"]})
+    monkeypatch.setattr(toon, "precheck_script", lambda cfg, sc: [])
+    monkeypatch.setattr(toon, "write_script", lambda *a: _sc())
+    with pytest.raises(RuntimeError, match="still breaks the story rules"):
+        toon.gate_script({}, _sc(), "t", [], "", [], {}, rewrites=2)
+
+
+def test_story_qa_is_a_hard_fail(monkeypatch):
+    monkeypatch.setattr(toon, "story_check", lambda cfg, sc, topic="": {"verdict": "fix", "reason": "invented arrest", "issues": ["a"]})
+    lines = toon.story_qa({}, _sc())
+    assert lines[0][0] == "fail" and lines[0][1].startswith("script: story rule broken")
+    notes = "\n".join(f"[{s}] {m}" for s, m in lines)
+    assert heal.diagnose(qa_notes=notes) == "script"
+
+    def boom(*a, **k):
+        raise RuntimeError("claude down")
+    monkeypatch.setattr(toon, "story_check", boom)
+    assert toon.story_qa({}, _sc())[0][0] == "fail"                                       # never checked: fail
+    assert toon.story_qa({}, _sc(story_check={"verdict": "pass"}))[0][0] == "warn"        # passed at build time
+
+
+def test_produce_closes_a_rejected_story_as_rejected(cfg, fake_notion):
+    nc = fake_notion([{"Title": "The Therac-25", "Topic": "The Therac-25", "Status": "Idea", "Format": "toon"}])
+
+    def build(cfg_, topic, job, **kw):
+        raise toon.StoryRejected("a tragedy where patients died can't carry a joke every ten seconds")
+    res = pipeline.produce(cfg, nc, nc.rows[0], "", [], build=build, sleep=lambda s: None)
+    assert res["Status"] == "Rejected" and nc.rows[0]["Status"] == "Rejected"
+    assert nc.rows[0]["QA Notes"].startswith("Rejected by the story check: a tragedy")
+
+
+def test_word_target():
+    assert toon.word_target(232, 72.2) == 175
+    assert toon.word_target(150, 40.0) == 205
+
+
+def test_fit_length_rewrites_once_then_gives_up(tmp_path, monkeypatch):
+    job = tmp_path / "job"
+    job.mkdir()
+    sc = _sc(lines=[{"text": " ".join(["w"] * 232)}])
+    durations = iter([58.0, 71.0])
+    monkeypatch.setattr(toon, "write_script", lambda *a: _sc(slug="x"))
+    monkeypatch.setattr(toon, "gate_script", lambda cfg, s, *a, **k: s)
+    monkeypatch.setattr(toon, "check_sources", lambda s: s)
+    monkeypatch.setattr(toon, "describe", lambda s: "d")
+    monkeypatch.setattr(toon, "stage_voice", lambda cfg, s, j: {"duration": next(durations), "lines": []})
+    new, tm = toon.fit_length({}, sc, job, {"duration": 72.2, "lines": []})
+    assert tm["duration"] == 58.0 and new["slug"] == "rolldown"
+    assert json.loads((job / "script.json").read_text())["slug"] == "rolldown"
+    with pytest.raises(RuntimeError, match="even after a shorter rewrite"):
+        toon.fit_length({}, sc, job, {"duration": 72.2, "lines": []})
+    assert toon.fit_length({}, sc, job, {"duration": 50.0, "lines": []})[1]["duration"] == 50.0
+
+
+def test_unregister_drops_the_short_from_root(tmp_path):
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src/Root.tsx").write_text(
+        "import {ToonPhreak} from './toons/phreak/Phreak';\nimport {ToonRolldown, ToonRolldown_DURATION} from './toons/rolldown/Short';\n"
+        '<Composition id="ToonPhreak" />\n<Composition id="ToonRolldown" component={ToonRolldown} />\n')
+    toon.unregister(tmp_path, "rolldown")
+    left = (tmp_path / "src/Root.tsx").read_text()
+    assert "rolldown" not in left.lower() and "ToonPhreak" in left
+
+
+def test_research_uses_the_toon_prompt(monkeypatch):
+    seen = {}
+    monkeypatch.setattr(agents, "gather_signals", lambda film=False: ([], []))
+    monkeypatch.setattr(agents, "load_prompt", lambda name, **kw: seen.setdefault("name", name) or "p")
+    monkeypatch.setattr(agents.helper, "call_json", lambda *a, **k: {"ideas": []})
+    monkeypatch.setattr(agents, "_claude", lambda *a, **k: {"ideas": []})
+    agents.research_ideas({"default_format": "toon", "duo": {"asker": "A", "explainer": "B"},
+                           "channel": {"niche": "n"}}, [], 3)
+    assert seen["name"] == "research_toon"
+    assert (ROOT / "src/yt_auto/prompts/research_toon.md").exists()
+
+
+def test_clear_partial_removes_a_half_built_short(tmp_path):
+    (tmp_path / "src/toons/rolldown").mkdir(parents=True)
+    (tmp_path / "src/toons/rolldown/story.ts").write_text("x")
+    (tmp_path / "src/Root.tsx").write_text("import {ToonRolldown} from './toons/rolldown/Short';\nkeep\n")
+    (tmp_path / "scripts").mkdir()
+    (tmp_path / "scripts/toon_sounds.py").write_text(
+        "def phreak():\n    return 1\n\n\ndef rolldown():\n    return 2\n\n\ndef save(n, x):\n    pass\n\n\nif __name__ == '__main__':\n    pass\n")
+    toon.clear_partial(tmp_path, "rolldown")
+    assert not (tmp_path / "src/toons/rolldown").exists() and (tmp_path / "src/Root.tsx").read_text() == "keep\n"
+    snd = (tmp_path / "scripts/toon_sounds.py").read_text()
+    assert "def rolldown" not in snd and "def phreak" in snd and "def save" in snd and "__main__" in snd
+
+
+def test_inputs_key_tracks_content(tmp_path):
+    a = tmp_path / "a.json"
+    a.write_text("1")
+    d = tmp_path / "bundle"
+    d.mkdir()
+    (d / "index.html").write_text("x")
+    k1 = toon_kaggle.inputs_key({"n.json": a, "bundle": d}, {"slug": "s"})
+    assert k1 == toon_kaggle.inputs_key({"n.json": a, "bundle": d}, {"slug": "s"})
+    assert k1 != toon_kaggle.inputs_key({"n.json": a, "bundle": d}, {"slug": "t"})
+    (d / "index.html").write_text("y")
+    assert k1 != toon_kaggle.inputs_key({"n.json": a, "bundle": d}, {"slug": "s"})
+
+
+def _fake_kaggle(monkeypatch, nonce_out):
+    calls = []
+    monkeypatch.setattr(toon_kaggle, "available", lambda: (True, "ok"))
+    monkeypatch.setattr(toon_kaggle, "user", lambda: "me")
+    monkeypatch.setattr(toon_kaggle.time, "sleep", lambda s: None)
+    monkeypatch.setattr(toon_kaggle, "push_dataset", lambda *a: calls.append(("dataset",)))
+
+    def k(args, timeout=1800, check=True):
+        calls.append(tuple(args[:2]))
+        if args[1] == "push":
+            return "Kernel version 5 successfully pushed."
+        if args[1] == "status":
+            return 'me/yt-auto-toon-voice has status "KernelWorkerStatus.COMPLETE"'
+        if args[1] == "output":
+            d = Path(args[args.index("-p") + 1])
+            (d / "results.json").write_text(json.dumps({"nonce": nonce_out(), "ok": True}))
+        return ""
+    monkeypatch.setattr(toon_kaggle, "_k", k)
+    return calls
+
+
+def test_run_job_waits_for_a_pending_run_instead_of_pushing_again(tmp_path, monkeypatch):
+    f = tmp_path / "narration.json"
+    f.write_text("{}")
+    files, spec = {"narration.json": f}, {"slug": "s"}
+    (tmp_path / "kaggle-voice.pending.json").write_text(json.dumps({"key": toon_kaggle.inputs_key(files, spec), "nonce": "abc"}))
+    calls = _fake_kaggle(monkeypatch, lambda: "abc")
+    res = toon_kaggle.run_job("voice", files, spec, tmp_path, timeout_min=5)
+    assert res["nonce"] == "abc" and ("dataset",) not in calls and ("kernels", "push") not in calls
+    assert not (tmp_path / "kaggle-voice.pending.json").exists()
+
+
+def test_run_job_pushes_when_inputs_changed(tmp_path, monkeypatch):
+    f = tmp_path / "narration.json"
+    f.write_text("{}")
+    (tmp_path / "kaggle-voice.pending.json").write_text(json.dumps({"key": "old", "nonce": "abc"}))
+    pushed = {}
+
+    def nonce():
+        return pushed.get("nonce", "none")
+    calls = _fake_kaggle(monkeypatch, nonce)
+    real_script = toon_kaggle.job_script
+    monkeypatch.setattr(toon_kaggle, "job_script", lambda job, n: pushed.update(nonce=n) or real_script(job, n))
+    res = toon_kaggle.run_job("voice", {"narration.json": f}, {"slug": "s"}, tmp_path, timeout_min=5)
+    assert ("dataset",) in calls and ("kernels", "push") in calls and res["nonce"] == pushed["nonce"] != "abc"
+
+
+def test_bundle_keeps_source_maps(tmp_path, monkeypatch):
+    """`remotion render <bundle>` reads bundle.js.map on start (ENOENT otherwise, 2026-12-10)."""
+    film = tmp_path / "film"
+    (film / "public").mkdir(parents=True)
+
+    def fake_run(cmd, cwd, timeout, env=None, what=""):
+        out = Path(cmd[cmd.index("--out-dir") + 1])
+        out.mkdir(parents=True)
+        (out / "bundle.js").write_text("x")
+        (out / "bundle.js.map").write_text("{}")
+        return ""
+    monkeypatch.setattr(toon, "_run", fake_run)
+    b = toon.stage_bundle(_cfg(tmp_path), "demo", tmp_path / "job")
+    assert (b / "bundle.js.map").exists() and not (tmp_path / "job" / "bundle_public").exists()
+
+
+def test_description_lead_never_repeats_what_the_summary_says():
+    assert toon.lead("How MIT students beat the lottery: a roll-down made tickets pay.", "how did mit students beat the lottery") \
+        == "How MIT students beat the lottery: a roll-down made tickets pay."
+    assert toon.lead("A roll-down made every ticket pay.", "how did mit students beat the lottery") \
+        == "How did mit students beat the lottery? A roll-down made every ticket pay."
+    assert toon.lead("A roll-down made every ticket pay.", "cash winfall loophole") \
+        == "Cash winfall loophole: A roll-down made every ticket pay."

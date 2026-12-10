@@ -1,0 +1,90 @@
+{
+  "voice": {
+    "ref": "tools/voice/refs/storyteller.wav",
+    "exaggeration": 0.72,
+    "cfg_weight": 0.32
+  },
+  "captions": {
+    "merge": {
+      "two dollars": "$2",
+      "two million dollars": "$2M",
+      "six": "6",
+      "two-dollar": "$2",
+      "hundreds of thousands": "100,000s"
+    }
+  },
+  "lines": [
+    {
+      "text": "An MIT student beat the lottery with math... and the state kept selling him tickets.",
+      "pause": 0.07
+    },
+    {
+      "text": "The game is Cash WinFall. Every ticket costs two dollars.",
+      "pause": 0.07
+    },
+    {
+      "text": "Everyone knows the lottery is a sucker's game.",
+      "pause": 0.07
+    },
+    {
+      "text": "Say you can beat it, and the clerk laughs: \"Sure. And my goldfish runs a bank.\"",
+      "pause": 0.07
+    },
+    {
+      "text": "James Harvey doesn't argue. He reads the rules.",
+      "pause": 0.07
+    },
+    {
+      "text": "And in those rules, he spots one strange word: roll-down.",
+      "pause": 0.07
+    },
+    {
+      "text": "He and friends pool their cash. They buy in huge batches.",
+      "pause": 0.07
+    },
+    {
+      "text": "Hundreds of thousands of tickets, one drawing.",
+      "pause": 0.07
+    },
+    {
+      "text": "The printer wheezes like a marathon runner.",
+      "pause": 0.07
+    },
+    {
+      "text": "Wait, more tickets just means more losing, right?",
+      "pause": 0.07
+    },
+    {
+      "text": "Not on those weeks. They win, again and again, for years.",
+      "pause": 0.07
+    },
+    {
+      "text": "And the state knows. It keeps selling, because it earns on every ticket.",
+      "pause": 0.07
+    },
+    {
+      "text": "You see, when the jackpot hits two million dollars and nobody matches all six numbers...",
+      "pause": 0.07
+    },
+    {
+      "text": "...the money slides down to the smaller prizes.",
+      "pause": 0.07
+    },
+    {
+      "text": "Like a bakery at closing: same price, extra cookies on every plate.",
+      "pause": 0.07
+    },
+    {
+      "text": "On those weeks, the average two-dollar ticket is worth more than two dollars.",
+      "pause": 0.07
+    },
+    {
+      "text": "Buy enough, and luck evens out.",
+      "pause": 0.07
+    },
+    {
+      "text": "The printer keeps humming, and the ticket pile climbs past the clerk's head.",
+      "pause": 0.07
+    }
+  ]
+}

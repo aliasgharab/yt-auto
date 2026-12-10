@@ -7,6 +7,8 @@ video ends on a physical image the moment the last word lands.
 CHANNEL NICHE: $niche
 
 TOPIC: $topic
+(The topic is a SEED. It may be a documentary-style subject such as "The Morris Worm": find the real person, the
+trick and the twist inside it and tell THAT story. Never write an explainer of the subject.)
 
 PAST TITLES (never repeat one of these stories, or the same trick in new clothes):
 $past
@@ -17,8 +19,8 @@ $guidance
 REVIEWER FEEDBACK on earlier scripts (apply it):
 $feedback
 
-LENGTH: $words_lo-$words_hi words in total (HARD limit). The voice reads about 3.7 words per second
-with almost no pauses, so 220 words is about 60 seconds.
+LENGTH: $words_lo-$words_hi words in total (HARD limit). The storyteller reads about 3.3 words per second
+with almost no pauses, so 180 words is about 55 seconds and 200 words about 60. Over 210 words runs too long.
 
 THE IDEA DECIDES THE VIEWS (measured: the same production gets 120K views as an explainer and
 8M+ as a story)
@@ -116,8 +118,25 @@ ALSO RETURN
   moving_dissolve, hard_cut (only on a word onset for a jump in place or time; max 2 per video).
   Line 1's action must show the hook happening (never an establishing shot), with a second visual beat
   (reveal, impact, glow) by 2.5 s. Keep lines 4-20 words; 16-30 lines in total.
-- hashtags: 3-5 short hashtags without '#'.
+- numbers: every number in the narration, as written in it (words) and as the caption shows it:
+  [{"spoken": "twenty-six hundred", "shown": "2600"}, {"spoken": "twelve dollars", "shown": "$12"}].
+  "spoken" must appear word for word in one line; "shown" is at most 12 characters.
+SEARCH-FIRST METADATA (YouTube, TikTok and Instagram are search engines too). Rules:
+- Evidence only: never invent search volumes, view counts or engagement numbers, here or anywhere.
+- One topic: every phrase, caption and tag describes only what THIS video actually shows.
+- Real phrasing: the words people really type into TikTok or YouTube search, plain and lowercase, not polished
+  or robotic rewrites ("how did mit students beat the lottery", not "MIT lottery strategy explained").
+- No hashtag spam: never #fyp, #foryou, #viral, #trending or any other generic tag; only topic and niche tags.
+- search_phrases: 5-8 phrases, each {phrase, intent} with intent = informational | how-to | comparison |
+  problem-solving (what the searcher wants). The first is the main one: the description's first sentence uses it.
+- captions: the TikTok/Instagram caption, three options {curiosity, direct, relatable}, each under ~150
+  characters, natural and tight, supporting the hook and the topic (use the search phrases' words), each ending
+  with a natural prompt to comment or save ("Would you have spotted it?", "Save this for your next quiz night.").
+  No hashtags inside captions. best_caption: the key of the strongest one.
+- hook_text: 1-2 on-screen hook lines of at most ~5 words each for the first 2 seconds, reinforcing the core
+  topic ("$2 TICKETS, $1M PROFIT"). The first one is shown as an in-world sign or tag, never as a title card.
+- hashtags: 4-6 without '#': about half broad topic tags (lottery, truestory) and half specific sub-niche tags
+  (cashwinfall, lotteryloophole).
 - tags: 5-12 YouTube search tags.
-- search_phrases: 3-5 ways people would type this into YouTube search, plain and lowercase.
 - sources: 1-3 real, stable, public pages (Wikipedia, museum, university, official) that back the
   mechanism. Exact URLs you are certain exist; broken links are dropped.

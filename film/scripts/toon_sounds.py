@@ -275,6 +275,134 @@ def phreak():
     return mix * 0.9
 
 
+def rolldown():
+    """Cash WinFall: a bouncy G-major pluck bed at 116 bpm; doubt (minor) on "Wait", the twist turns bright on "Not",
+    a curious turn for "You see", a cosy cadence in the bakery, and the ending back home in G."""
+    cue, lines = cues('rolldown')
+    F = lambda fr: fr / FPS  # noqa: E731
+    LS = lambda i: lines[i]['startFrame']  # noqa: E731
+    end = lines[-1]['endFrame'] + 18
+    total = end / FPS + 0.3
+    music = bed(total, 116, ['G', 'Em', 'C', 'D'], bright_from=F(LS(10)),
+                sections=[(F(LS(9)), ['Am', 'Dm', 'E7', 'Am']),       # "Wait, more tickets...": doubt
+                          (F(LS(10)), ['C', 'G', 'Am', 'F']),         # "Not on those weeks": the twist, bright
+                          (F(LS(12) - 8), ['F', 'G', 'Em', 'Am']),    # "You see,": curious
+                          (F(LS(14) - 2), ['C', 'F', 'G', 'C']),      # the bakery
+                          (F(LS(15) - 2), ['F', 'G', 'C', 'Am']),
+                          (F(LS(17)), ['G', 'D', 'Em', 'C'])])        # the ending
+    fx = np.zeros_like(music)
+    hit_ = lambda fr, sig, v: add(fx, sig, F(fr), v)  # noqa: E731
+    wh = lambda fr, d=0.35, v=0.4, up=True: add(fx, whoosh(d, up), max(0, F(fr) - 0.1), v)  # noqa: E731
+    # L0 hook: the slam, the pull-back, the printer burst, the official's cash
+    hit_(2, hit(), 0.75)
+    hit_(3, coin(2600), 0.2)
+    wh(1, 0.45, 0.45, up=False)
+    hit_(cue(0, 'lottery') - 4, ratchet(9, 0.035), 0.45)
+    wh(cue(0, 'math') - 5, 0.3, 0.3)
+    wh(cue(0, 'state') - 6, 0.35, 0.4)
+    hit_(cue(0, 'selling'), register(), 0.35)
+    # L1: terminal beep, the poster lights, coins slide
+    hit_(LS(1), glock(1760, 0.3), 0.2)
+    wh(cue(1, 'cash') - 10, 0.5, 0.4)
+    hit_(cue(1, 'cash'), chime(), 0.45)
+    for k in range(6):
+        hit_(cue(1, 'every') + (k // 2) * 6 + (k % 2) * 3 + 12, coin(2200 + 180 * k), 0.22)
+    hit_(cue(1, '$2'), glock(1568, 0.5), 0.3)
+    # L2: scratch, the toss into the bin
+    for k in range(4):
+        hit_(LS(2) + k * 5, shaker(0.08), 0.35)
+    hit_(cue(2, 'sucker') + 14, boing(0.45, 220, 110), 0.35)
+    # L3: the clerk laughs and sprays coffee; the goldfish; the snicker sting
+    wh(cue(3, 'clerk') - 5, 0.3, 0.35)
+    hit_(cue(3, 'laughs') - 1, shaker(0.25), 0.6)
+    for k, fr in enumerate((cue(3, 'goldfish') - 3, cue(3, 'goldfish') + 3, cue(3, 'goldfish') + 9)):
+        hit_(fr, glock([2093, 2349, 2637][k], 0.3), 0.18)
+    hit_(cue(3, 'runs'), pizz(196, 0.4), 0.5)
+    # L4-L5: rack wipe, name label, the brochure, ROLL-DOWN
+    wh(LS(4) - 7, 0.5, 0.45)
+    hit_(cue(4, 'james') - 2, glock(1568, 0.6), 0.3)
+    hit_(cue(4, 'reads') - 2, shaker(0.18), 0.4)
+    wh(cue(5, 'word') - 9, 0.4, 0.35)
+    hit_(cue(5, 'rolldown'), chime(), 0.5)
+    # L6 (cut to the dorm): envelopes thud, chalk ticks, a cheer
+    hit_(LS(6), pizz(392, 0.4), 0.45)
+    for k in range(3):
+        hit_(cue(6, 'pool') + 8 + k * 6, hit(), 0.25)
+    for k in range(6):
+        hit_(cue(6, 'they') + k * 4, click(), 0.4)
+    hit_(cue(6, 'huge'), glock(1318.5, 0.5), 0.3)
+    # L7 (wipe back): cartons thump up to the ceiling, the jaw drop
+    wh(LS(7) - 9, 0.45, 0.5)
+    for k in range(0, 36, 3):
+        hit_(LS(7) - 1 + int(k * 1.65) + 6, step(), 0.35)
+    hit_(cue(7, 'one'), boing(0.6, 160, 90), 0.4)
+    # L8: the printer wheezes and coughs, the clerk fans
+    wh(LS(8) - 4, 0.3, 0.3)
+    hit_(cue(8, 'wheezes'), whoosh(0.7, up=False), 0.3)
+    hit_(cue(8, 'wheezes') + 2, ratchet(5, 0.06), 0.4)
+    hit_(cue(8, 'like'), ratchet(4, 0.07), 0.35)
+    for k in range(4):
+        hit_(cue(8, 'marathon') - 4 + k * 7, whoosh(0.15), 0.18)
+    # L9: doubt
+    hit_(cue(9, 'wait'), pizz(220, 0.5), 0.45)
+    hit_(cue(9, 'losing'), boing(0.55, 210, 120), 0.35)
+    # L10: the twist: cheques slap down, pages fly, the faint
+    hit_(LS(10), chime(), 0.4)
+    for fr in (cue(10, 'win'), cue(10, 'again', 0), cue(10, 'again', 1)):
+        hit_(fr, register(), 0.3)
+    for k in range(4):
+        hit_(cue(10, 'again', 0) - 6 + k * 8, whoosh(0.2), 0.2)
+    hit_(cue(10, 'years') + 4, hit(), 0.5)
+    hit_(cue(10, 'years') + 6, boing(0.5, 140, 80), 0.3)
+    # L11 (wipe to the office): the clock, coins into STATE CUT, the wink
+    wh(LS(11) - 10, 0.5, 0.45)
+    hit_(cue(11, 'knows'), glock(1046.5, 0.5), 0.25)
+    for k in range(8):
+        hit_(cue(11, 'earns') - 6 + int(k * 2.5) + 6, coin(2400 + 120 * k), 0.2)
+    hit_(cue(11, 'every'), glock(2093, 0.5), 0.3)
+    # L12 "You see,": the dive, the ring, the meter, six balls bounce off
+    add(fx, whoosh(0.6, up=False), F(LS(12) - 8) - 0.1, 0.75)
+    hit_(cue(12, 'jackpot') - 2, chime(), 0.45)
+    hit_(cue(12, 'hits') - 2, ratchet(4, 0.05), 0.3)
+    hit_(cue(12, '$2m') - 2, register(), 0.4)
+    for k in range(6):
+        hit_(cue(12, 'nobody') - 3 + k * 4 + 7, boing(0.25, 420 - 20 * k, 300), 0.18)
+    wh(cue(12, 'numbers') - 4, 0.35, 0.3)
+    # L13: the sack tips, coins pour down the trays
+    hit_(cue(13, 'slides') - 4, whoosh(0.6, up=False), 0.45)
+    for k in range(30):
+        add(fx, coin(2000 + rng.uniform(-400, 700)), F(cue(13, 'slides') + 10 + k * 1.6) + rng.uniform(0, 0.02), 0.12)
+    wh(cue(13, 'down') - 6, 0.35, 0.3)
+    # L14 (wipe to the bakery): the sign flips to CLOSED, cookies plop
+    wh(LS(14) - 9, 0.5, 0.45)
+    hit_(cue(14, 'closing') - 2, glock(1760, 0.5), 0.3)
+    hit_(cue(14, 'closing'), click(), 0.4)
+    for k in range(7):
+        hit_(cue(14, 'extra') - 4 + k * 4, pizz(523.25 + 40 * k, 0.2), 0.25)
+    hit_(cue(14, 'every'), glock(2093, 0.5), 0.25)
+    # L15 (wipe to the dorm): the ticket lands, the scale tips, the tap
+    wh(LS(15) - 9, 0.5, 0.45)
+    hit_(cue(15, 'ticket') + 2, click(), 0.4)
+    hit_(cue(15, 'worth'), boing(0.6, 120, 200), 0.4)
+    hit_(cue(15, '$2', 1) - 3, click(), 0.5)
+    hit_(cue(15, '$2', 1) + 1, glock(1568, 0.5), 0.3)
+    # L16: the wave of WIN tickets flips
+    for k in range(10):
+        hit_(cue(16, 'and') - 8 + k * 4, glock([1046.5, 1318.5, 1568, 2093][k % 4], 0.3), 0.15)
+    hit_(cue(16, 'out'), chime(), 0.35)
+    # L17 (cut): the printer hums, the pile climbs, the head goes under
+    hit_(LS(17), pizz(196, 0.5), 0.45)
+    for k in range(6):
+        hit_(LS(17) + 6 + k * 9, ratchet(3, 0.05), 0.25)
+    wh(cue(17, 'climbs') - 4, 0.6, 0.45)
+    hit_(cue(17, 'head'), hit(), 0.6)
+    hit_(cue(17, 'head') + 2, chime(), 0.45)
+    mix = music * 0.5 + fx
+    mix = mix[: int(total * SR)]
+    mix /= np.max(np.abs(mix)) + 1e-9
+    return mix * 0.9
+
+
 def save(name, x):
     os.makedirs(OUT, exist_ok=True)
     y = (np.clip(x, -1, 1) * 32767).astype(np.int16)

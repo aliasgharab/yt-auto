@@ -17,7 +17,7 @@ rmSync(tmp, {recursive: true, force: true}); mkdirSync(tmp, {recursive: true});
 const serveUrl = await bundle({entryPoint: join(FILM, 'src/index.ts')});
 const chromiumOptions = {gl: opt.gl ?? 'swangle'};
 const composition = await selectComposition({serveUrl, id: comp, chromiumOptions, timeoutInMilliseconds: 240000});
-const frames = opt.frames ? opt.frames.split(',').map(Number).filter((f) => f < composition.durationInFrames)
+const frames = opt.frames ? opt.frames.split(',').map(Number).filter((f) => f < composition.durationInFrames).sort((a, b) => a - b)   // files come back in frame order: keep labels matched
   : Array.from({length: Math.ceil(composition.durationInFrames / Number(opt.every ?? 30))}, (_, i) => i * Number(opt.every ?? 30));
 const t0 = Date.now();
 await renderFrames({composition, serveUrl, outputDir: tmp, imageFormat: 'jpeg', jpegQuality: 85, frames, chromiumOptions,

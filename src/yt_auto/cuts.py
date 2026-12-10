@@ -120,20 +120,26 @@ def persist_film(cfg: dict, job: Path, sc: dict) -> str | None:
     """GitHub Actions runners are wiped after each run. Commit the generated film code (scenes, score,
     narration + timings) back to the repo, and attach the render, script and thumbnails to the release
     `film-<slug>` (needed for compilations and thumbnail tests). Returns the release URL. No-op locally."""
-    if not _on_ci():
-        return None
-    root = cfg["_root"]
     slug = sc["slug"]
     # shared components too: the director adds poses/props to src/components (Hero's offer pose, phone,
     # sleep) and without them the next CI checkout no longer type-checks (5 tsc errors, 2026-12-07)
     paths = [f"film/src/films/{slug}", "film/src/Root.tsx", "film/scripts/make_sounds.py",
              "film/src/components", "film/src/theme.ts", "film/src/looks.ts",
              f"film/narration/{slug}.json", f"film/public/voice/{slug}.json"]
+    return persist(cfg, job, paths, f"film: {sc['subject']} ({slug}) [skip ci]", f"film-{slug}", sc["subject"],
+                   "Film render, script and thumbnail variants (yt-auto).")
+
+
+def persist(cfg: dict, job: Path, paths: list[str], message: str, tag: str, title: str, notes: str) -> str | None:
+    """CI only: commit `paths` back to main and upload the job's video, script and thumbnails to release `tag`."""
+    if not _on_ci():
+        return None
+    root = cfg["_root"]
     try:
         subprocess.run(["git", "add", "--", *[p for p in paths if (root / p).exists()]], cwd=root, check=True)
         ident = ["-c", "user.name=yt-auto", "-c", "user.email=yt-auto@users.noreply.github.com"]
         if subprocess.run(["git", "diff", "--cached", "--quiet"], cwd=root).returncode != 0:
-            subprocess.run(["git", *ident, "commit", "-m", f"film: {sc['subject']} ({slug}) [skip ci]"], cwd=root, check=True)
+            subprocess.run(["git", *ident, "commit", "-m", message], cwd=root, check=True)
             # the runner has other uncommitted files (rendered audio etc.): autostash them around the rebase;
             # the rebase needs an identity too (2026-11-22: "empty ident name" lost the Mars Orbiter code)
             for _ in range(3):
@@ -142,16 +148,14 @@ def persist_film(cfg: dict, job: Path, sc: dict) -> str | None:
                     break
                 time.sleep(10)
             else:
-                print("  persist: could not push the film code after 3 tries", flush=True)
+                print("  persist: could not push the generated code after 3 tries", flush=True)
     except Exception as e:  # noqa: BLE001 - never lose the video over a git hiccup
         print(f"  persist: git push failed: {e}", flush=True)
-    tag = f"film-{slug}"
     assets = [str(job / f) for f in ("video.mp4", "script.json", "thumbnail.jpg", "thumbnail_b.jpg", "thumbnail_c.jpg")
               if (job / f).exists()]
     try:
         if subprocess.run(["gh", "release", "view", tag], cwd=root, capture_output=True).returncode != 0:
-            subprocess.run(["gh", "release", "create", tag, "--title", sc["subject"], "--notes",
-                            "Film render, script and thumbnail variants (yt-auto).", "--latest=false"],
+            subprocess.run(["gh", "release", "create", tag, "--title", title, "--notes", notes, "--latest=false"],
                            cwd=root, check=True, capture_output=True)
         subprocess.run(["gh", "release", "upload", tag, *assets, "--clobber"], cwd=root, check=True, capture_output=True)
         repo = os.environ.get("GITHUB_REPOSITORY", "")

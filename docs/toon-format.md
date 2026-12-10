@@ -1,6 +1,7 @@
 # Toon format: cartoon story Shorts (research + wiring plan)
 
-Started 2026-12-07. Status: **kit built and the 55 s reference Short "phreak" (v2) rendered (2026-12-08); not wired into the nightly yet.**
+Started 2026-12-07. Status: **kit built, the 55 s reference Short "phreak" (v2) rendered (2026-12-08), and the format wired
+into the nightly (2026-12-09, section 9): voice and final render on Kaggle's free T4.**
 
 | File | Role |
 |---|---|
@@ -17,6 +18,10 @@ Started 2026-12-07. Status: **kit built and the 55 s reference Short "phreak" (v
 | `film/scripts/toon_stills.mjs` | Review stills in one CPU browser session, tiled into a labelled contact sheet |
 | `film/scripts/toon_master.py` | Face glow + two-pass loudnorm (-14 LUFS, -2 dBTP) with a CPU encoder |
 | `tools/kaggle/toon_bench.sh` | Kaggle render/voice benchmark (CPU job, T4 job with the NVIDIA GL library fix, full-Short T4 job); its `toon_bench.py` holds the T4 recipe |
+| `src/yt_auto/toon.py` | The builder (`build_toon`, `pipeline.builder_for("toon")`), its QA gates (`qa_checks`) and repair (`repair_toon`) |
+| `src/yt_auto/toon_kaggle.py` | Private Kaggle datasets + T4 kernels for the voice and the render, with the CPU fallbacks' triggers |
+| `tools/kaggle/toon_job.py` | The kernel script: `voice` (Chatterbox on CUDA through `toon_voice.py`) or `render` (NVIDIA GL fix, `--gl=angle-egl`) |
+| `src/yt_auto/prompts/toon_repair.md`, `qa_toon_vision.md` | Director repair pass for QA failures; the visual QA reviewer for toon frames |
 
 ## 1. The reference channel (@RicksClips3000, studied 2026-12-07)
 
@@ -177,10 +182,10 @@ closing line, "Every system has a flaw. Go looking for it.", is now the whole pr
 Keep: the name Errata (a list of mistakes found after the fact), @ErrataStories, the red `#FF2A2A` ring, that
 closing line, the topic thumbnails.
 
-Do the rest on the day the first toon goes live. Items 2 and 4 went live early, on 2026-12-09, at the user's
-request, so the channel already looks like the toon channel while the films are still its only uploads:
-1. **`config.yaml`**
-   - `channel.niche` (the toon writer reads it as `$niche`; today it still says "dark documentaries"):
+Items 2 and 4 went live early, on 2026-12-09, at the user's request; items 1 and 3 landed with the toon wiring
+on 2026-12-10 (section 9). Cross-posting is YouTube + TikTok + Instagram only (Snapchat dropped 2026-12-09).
+1. **DONE 2026-12-10: `config.yaml`**
+   - `channel.niche` (the toon writer reads it as `$niche`):
      > True stories, told as 45-65 second cartoon Shorts, of people who found the flaw in a system and used it:
      > hackers and phone phreaks, con artists and lottery beaters, card counters, loophole hunters, inventors
      > who broke the rules, and the twist that followed. Any system counts: machines, networks, games, laws,
@@ -188,6 +193,9 @@ request, so the channel already looks like the toon channel while the films are 
    - `channel.voice_tone`: "lively, fast storyteller, like telling a friend the craziest true story you know".
    - `default_format: toon`, `compilation.enabled: false` (no new films feed it).
    - `crosspost.hashtags`: `["#truestory", "#errata"]` instead of `#techhistory`.
+   - Also (user, 2026-12-10): toons are fully automatic. `publish.auto_approve: true` (already on), the toon slot
+     `publish.slots_by_format.toon: ["17:00"]` (built overnight, public at 5 pm Toronto), and
+     `crosspost.delay_hours: 0` so TikTok and Instagram go out on the first publish run after YouTube.
 2. **DONE 2026-12-09: `tools/branding.py`, then `tools/branding.py --apply`.** Banner, description and keywords
    are live and were read back through the API. The three example stories in the description were checked first:
    Draper's Cap'n Crunch whistle and the 2600 Hz trunk tone, James Harvey's MIT group and the Cash WinFall roll-downs
@@ -218,14 +226,110 @@ request, so the channel already looks like the toon channel while the films are 
      centre. CPU render (`--gl=swangle`), ~15 s each. The toon engine now takes any frame size
      (`ToonEngine(canvas, {w, h, ink, cardScale})`), and `Outfit.hatLift` raises a hat so that raised brows
      clear the brim.
-3. **Ideas** (`research_toon.md`, wiring step 6): the wider lanes above. Reject tragedies where people died
-   (a joke every 10 s can't carry them), outages, and slow problems with no hero (Y2K). Film topics that already
-   have a person + trick + twist (the Morris worm, Enigma's operators' habits) may be retold as toons.
+3. **DONE 2026-12-10: Ideas** (`src/yt_auto/prompts/research_toon.md`, used when `default_format: toon`): the
+   wider lanes above. Reject tragedies where people died (a joke every 10 s can't carry them), outages, and slow
+   problems with no hero (Y2K). Film topics that already have a person + trick + twist (the Morris worm, Enigma's
+   operators' habits) may be retold as toons. The 41 film Idea rows were switched to Format `toon`
+   (2026-12-10); the writer treats a row's Topic as a seed, and the story check closes the ones that can't be a
+   toon (Therac-25, 737 MAX, the cloud outages) as Rejected with a one-line reason.
 4. **DONE 2026-12-09: YouTube.** All nine films are in the public playlist "Errata Documentaries"
    (`PLJZwVypn76Qg`, oldest first). They also keep their themed playlists. The four film-cut Shorts are not in it.
    Optional, Studio only: Customization → Layout, add the playlist as a home-page section below the Shorts.
 5. Optional: an in-world "ERRATA" sign or poster in every set, for recognition without breaking the
    "no intro, no logo" rule.
+
+## 9. The nightly wiring (built 2026-12-09)
+The nightly builds toons (`default_format: toon` since 2026-12-10; `pipeline.builder_for("toon")`); locally
+`uv run yt-auto make --format toon [--topic "..."]` (resume with `--from out/<date>-<slug>-toon`).
+
+| Stage (`src/yt_auto/toon.py`) | Where | Cached in |
+|---|---|---|
+| script: `toon_writer` (opus, JSON schema incl. cast/sets/signs/numbers), similarity guard, script check (x2), sources checked | here | `job/script.json` |
+| voice: `film/narration/<slug>.json` → `toon_voice.py` (3 takes a line, up to 2 more rounds for lines Whisper didn't fully hear) | **Kaggle T4**, else this CPU | `film/public/voice/<slug>.*` |
+| scenes: headless Claude Code with `toon_director` (story.ts/world.ts/Short.tsx, Root.tsx, `toon_sounds.py <slug>`, stills + proxy motion gate on `--gl=swangle`) | here | `src/toons/<slug>/film.json` |
+| face check `toon_faces.mjs` (one director repair pass if it flags frames), music + SFX | here | |
+| `remotion bundle` (public/ trimmed to this Short's audio) → render | **Kaggle T4** `--gl=angle-egl`, else `swangle` here / llvmpipe on the runner | |
+| `toon_master.py` (face glow, -14 LUFS, -2 dBTP), Whisper speech check, `captions.srt`, `metadata.json` (format `toon`, where the voice and render ran) | here | `job/` |
+| topic thumbnails (`thumbs.make(..., fmt="toon", frame_props={"thumb": True})`, stills on `swangle`) | here | `job/thumbnail*.jpg` |
+| QA (`agents.qa_review` → `toon.qa_checks`): motion gate PASS on the final mp4, `toon_faces.mjs` OK, -14 ± 1 LUFS and true peak ≤ -1, Whisper ≥ 90%, no blank stretch, title/sources; `qa_toon_vision` on 12 frames; script check. Motion/face/visual fails go back to the director once (`toon_repair`) and re-render | here | `job/qa.json` |
+
+**Kaggle (`src/yt_auto/toon_kaggle.py`, kernel `tools/kaggle/toon_job.py`).** Two private datasets
+(`<user>/yt-auto-toon-voice-in`, `-render-in`) and two private T4 kernels (`yt-auto-toon-voice`, `-render`). Each push
+carries a fresh nonce in both the dataset's `job.json` and the kernel script, so a stale dataset version or the
+previous run's output is never mistaken for this run's. The render job installs NVIDIA's GL libraries, probes two
+frames and stops at once if `GL_RENDERER` is not the T4 (no llvmpipe render on GPU quota); the host then checks the
+downloaded logs again: every `GL_RENDERER=` must be the Tesla T4. Any failure (no CLI/token, quota, kernel error,
+timeout) falls back to this machine: the CPU voice, and `--gl=swangle` (laptop) or `--gl=angle-egl` = Mesa llvmpipe
+(the GPU-less CI runner, `toon.fallback_gl`). GPU modes never run on the laptop; `toon_voice.py` refuses
+`TOON_VOICE_DEVICE=cuda` outside a Kaggle job.
+Smoke tests (2026-12-09): the voice job (3 lines, 2 takes each) took 4.7 min door to door, ~4 s a take on CUDA,
+every word heard; the render job drew 60 frames of `ToonPhreak` on the T4 in 22.7 s (2.8 min door to door).
+**Kaggle's queue.** A T4 is not always free: on 2026-12-10 a voice kernel sat in `QUEUED` for over an hour
+(nothing else of ours was running). The host logs the wait every 5 min, falls back after `voice_timeout_min` /
+`render_timeout_min`, and leaves `job/kaggle-<job>.pending.json` (the inputs' fingerprint + nonce): a resumed
+build on the same machine (`--from`) with the same inputs waits for that run instead of pushing and queuing
+again (on CI the job dir does not survive the night, so there the fallback is what counts).
+
+**CI.** Repo secrets `KAGGLE_USERNAME` + `KAGGLE_KEY` (the old-style kaggle.json login, user kernelkids; the CLI
+reads both from the environment) turn the T4 on. They are handed only to the `nightly` step (the job just sees
+`HAS_KAGGLE`); the run installs the CLI (`uv tool install kaggle`) and mesa's EGL for the llvmpipe fallback. Generated code (the Short, `src/toon/`,
+`toon_sounds.py`, narration + timings) is committed back and the render goes to the release `toon-<slug>`
+(`cuts.persist`).
+
+**Levers** (`learning.formats.toon.levers`): `title_style` picks the writer's title of that style, `length` sets the
+word budget (`toon.LENGTHS`: 135-150 / 165-180 / 190-205), `hook_style` goes to the writer as guidance.
+
+**Length.** The storyteller reads ~3.2-3.4 words/s (the first dry-run script, 232 words, voiced to 72 s), so the
+default budget is `formats.toon.words: [165, 195]`. The voice decides: narration outside 38-64 s gets one rewrite
+of the same story to the word count that measured voice needs, then a re-voice (`toon.fit_length`); still outside,
+the build fails rather than ship a 70 s "Short".
+
+**Story rules: a hard gate** (pass and warn both auto-publish). `toon_story_check.md` checks every script before it
+is voiced: a person, a trick and a twist; not an explainer; no tragedy where people died; no outage without a
+clever hero; a true "You see," mechanism; no invented events pinned on real people; no made-up numbers.
+`reject` (the idea itself can't be a toon) raises `toon.StoryRejected`, and `pipeline.produce` closes the row as
+**Rejected** with the reason (never retried, never published). `fix` rewrites (up to twice), and a script still
+breaking a rule fails the build. QA runs the same check again on the finished Short; any break is a `[fail]`.
+
+**Search-first metadata** (the user's SEO brief, applied to YouTube, TikTok and Instagram). The writer returns
+5-8 `search_phrases` labelled with the searcher's intent (informational, how-to, comparison, problem-solving), three
+`captions` (curiosity / direct / relatable, under ~150 characters, each ending on a natural comment or save prompt)
+plus `best_caption`, 1-2 `hook_text` lines (at most ~5 words) and 4-6 topic `hashtags` (broad + sub-niche; generic
+tags like #fyp, #foryou, #viral are stripped in code). Evidence only: no invented volumes or view counts, one topic
+per video, the words people really type. The description's first sentence leads with the main phrase, the YouTube
+tags come from the phrases, the director shows the first hook line in the world by 2 s (never a title card), and
+`metadata.json` carries everything; `social.stash` copies `social: {caption, hashtags}` into the Crosspost column and
+`social.caption` posts the best caption plus the hashtags (Instagram: 5 in total). Toons drop the film-era "Full
+story on YouTube" line: the toon is the whole story and both bios point to YouTube.
+
+### The first dry run: "rolldown" (2026-12-09/10)
+`yt-auto make --format toon --topic "<the MIT students and Massachusetts' Cash WinFall roll-downs>"` →
+`ToonRolldown`, "The Lottery Rule Nobody Read Except One Student", 61.1 s (`film/src/toons/rolldown/`).
+- Script: the story gate's first verdict was `fix` (lines 5-7 invented a mocking scene pinned on the real James
+  Harvey); the rewrite kept him to documented beats. 18 lines, 191 words.
+- Length: the first draft (232 words, before the budget change) voiced to 72 s; the new 165-195 budget gave 60.6 s.
+- Voice: the first attempt ran on Kaggle's T4 (20 lines in 14.8 min). The redo sat in Kaggle's GPU queue for hours
+  (the render kernel queued too: the account's T4 was unavailable all day), so it came from `toon_voice.py` on the
+  laptop CPU (~64 s a take, every line heard; Whisper spells "WinFall" as "windfall").
+- Director (opus, headless): 64 compositions, ~40 min, with opt-in additions to `src/toon/cast.ts` (wink/bored
+  faces, comb-over, chef hat, hood, backpack, tie, cheeks, slim/round bodies, left-hand props, brochure/cup/calculator/
+  envelope/ticket/fan/cheque props); defaults draw every older Short exactly as before. Two director runs died on the
+  5-hour usage limit first; `clear_partial` now resets a half-built Short before a rerun.
+- Render: Kaggle queued past `render_timeout_min` (90) → the fallback rendered on the laptop CPU with
+  `--gl=swangle --concurrency=8` in ~30 min. That fallback also caught a bug: deleting the bundle's source maps
+  breaks `remotion render <bundle>` (fixed, test added).
+- QA v1: warn. Motion gate PASS (47.6% moving area, a new composition every 0.94 s, 1 hard cut), faces OK,
+  -14.0 LUFS / -2.8 dBTP, Whisper 97%, captions 100%, story rules pass. Two warnings were real: a duplicated
+  search-phrase lead in the description (fixed: `toon.lead` only adds the phrase when the summary doesn't already say
+  it) and the gumball machine's red cap across a face at 33 s (scaled the machine to 0.7). Because warn auto-publishes,
+  a prop across a face is now a visual-QA fail.
+- QA v2 (stricter vision rule): **fail** on two more face occlusions (a window mullion across the clerk's face at
+  2.5 s, flying tickets over his face at 58.6 s). The build's own repair pass sent them to the director (`toon_repair`),
+  re-rendered and re-checked: **warn, no fails**. Final: 61.1 s, motion gate PASS (47.3% moving area, a composition
+  change every 0.94 s, 1 hard cut), faces OK on all 1833 frames, -14.0 LUFS / -2.8 dBTP, Whisper 97%, captions 100%,
+  story rules and script check pass. Left as warnings: cheques and a price sign over lower faces (eyes and brows clear),
+  one face half out at the left edge at 22.9 s. Thumbnails: "THE $2M SACK" (the ring), "THEY KNEW", "MOUNTAIN of
+  tickets". Not published (no Notion row); the mp4 and thumbnails are in the main checkout's `out/toon-test/`.
 
 ## Sources
 - ricksclips-style kit (MIT): https://stickstyle.pages.dev/
