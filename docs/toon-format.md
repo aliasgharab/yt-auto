@@ -16,6 +16,7 @@ Started 2026-12-07. Status: **kit built and the 55 s reference Short "phreak" (v
 | `film/scripts/toon_faces.mjs` | Face QA on every frame without rendering: captions over faces, accidental edge crops, faces over 60% wide (`node scripts/toon_faces.mjs phreak`) |
 | `film/scripts/toon_stills.mjs` | Review stills in one CPU browser session, tiled into a labelled contact sheet |
 | `film/scripts/toon_master.py` | Face glow + two-pass loudnorm (-14 LUFS, -2 dBTP) with a CPU encoder |
+| `tools/kaggle/toon_bench.sh` | Kaggle render/voice benchmark (CPU job, T4 job with the NVIDIA GL library fix, full-Short T4 job); its `toon_bench.py` holds the T4 recipe |
 
 ## 1. The reference channel (@RicksClips3000, studied 2026-12-07)
 
@@ -52,15 +53,38 @@ the red ring on the trick object (Errata's accent), every story and script, an o
 code-made sound. We don't use the kit's locked `rick.js` character renderer (it is built to replicate
 that channel's characters as closely as possible).
 
-## 3. Rendering on Kaggle's free GPU (~30 h/week)
-Heavy three.js scenes render at ~3.5 s/frame on CPU (SwiftShader), so a 60 s Short is ~1.75 h on a free
-GitHub runner, and ~1 s/frame on a mid-range desktop GPU (kit measurements).
-Plan: the nightly job on GitHub Actions does script → voice → director (stills and proxy on CPU are
-fine) → `remotion bundle`, then pushes the bundle + voice as a private Kaggle dataset and runs a private
-GPU kernel that renders with `npx remotion render` and the GPU `--gl` mode, then downloads the mp4
-(the same dataset/kernel/output pattern as `tools/rvc/kaggle_run.sh`). If Kaggle fails or the weekly
-quota is used up, render on the runner with `--gl=swangle` (slow but works).
-GPU probe results: see section 6.
+## 3. Rendering on Kaggle's free GPU (~30 h/week): measured 2026-12-09
+Benchmark: `tools/kaggle/toon_bench.sh push cpu|gpu|gpufull` renders the real reference Short ("phreak", 1658 frames,
+1080x1920, ink + DOF passes) from a prebuilt bundle on Kaggle and times it.
+
+| Where | `--gl` | What drew the frames | Real chunks (s/frame) | Whole Short |
+|---|---|---|---|---|
+| Kaggle T4 (after the fix below) | `angle-egl` | Tesla T4 (NVIDIA EGL) | 0.21-0.43 | **6.5 min** (job: 7.6 min of GPU quota) |
+| Kaggle CPU, 4 cores | `angle-egl` | Mesa llvmpipe (CPU) | 0.97-1.85 | 35.8 min |
+| Kaggle CPU, 4 cores | `swangle` | SwiftShader (CPU) | 3.2-6.8 | ~2-3 h (not run) |
+| Laptop CPU, 12 threads | `swangle` | SwiftShader (CPU) | ~1.5 (wall, `--concurrency=8`) | 41.5 min |
+
+- **Kaggle's container only mounts CUDA** (`NVIDIA_DRIVER_CAPABILITIES=compute,utility`), so out of the box Chrome can't
+  draw on the T4: `angle-egl` silently falls back to Mesa llvmpipe, and `angle` / `vulkan` / `egl` fail to start.
+- **The fix (in `tools/kaggle/toon_bench.py`)**: download NVIDIA's `.run` for the running driver version
+  (`nvidia-smi`: 580.178.04; https://us.download.nvidia.com/tesla/<ver>/), extract it (`-x`, no kernel module), copy the
+  user-space EGL/GLES/GLX/Vulkan libraries into `/usr/lib/x86_64-linux-gnu`, register them with glvnd
+  (`/usr/share/glvnd/egl_vendor.d/10_nvidia.json`) and Vulkan (`/etc/vulkan/icd.d/nvidia_icd.json`), `ldconfig`. Then
+  `--gl=angle-egl` reports `ANGLE (NVIDIA Corporation, Tesla T4/PCIe/SSE2, OpenGL ES 3.2)`. About 20 s per job (397 MB
+  download). The kit logs `GL_RENDERER=...` once per tab (`--log=verbose`), so a render can prove what drew it.
+- **Same picture:** the T4 render matches the laptop's CPU render (PSNR 40-49 dB on the picture area) and passes the
+  motion gate on its own (36.4% moving area, 2 hard cuts).
+- **Voice on the T4:** Chatterbox 0.1.7 (Python 3.11 env via `uv`, plus `setuptools==80.10.2` for the watermark
+  module) loads in 37 s and makes a take in ~4.3 s (vs ~70 s on the laptop CPU); Whisper hears every word.
+- **Fallbacks without the T4:** `--gl=angle-egl` on any GPU-less 4-core box (Kaggle CPU kernel, the GitHub runner) uses
+  llvmpipe, about 3.5x faster than `swangle`. Never use `angle-egl` on the laptop: there it takes the MX550.
+
+Plan: the nightly job on GitHub Actions does script → director (stills on CPU) → `remotion bundle`, then pushes the
+bundle + narration script as a private Kaggle dataset and runs a private T4 kernel that voices (Chatterbox, CUDA) and
+renders (`--gl=angle-egl` after the library fix), then downloads the mp4 (the dataset/kernel/output pattern of
+`tools/rvc/kaggle_run.sh`). Voice must come back before the director times the shots, so in practice two kernel runs
+(voice, then render) or the director runs inside the kernel. If Kaggle fails or the quota is used up, render on the
+runner with `--gl=angle-egl` (llvmpipe, ~36 min per Short).
 
 ## 4. Wiring plan
 1. **One-time kit (interactive session, not headless):** `npm i three @remotion/three@4.0.545
@@ -134,8 +158,7 @@ $150 blue boxes, and a 1960s Bell System ad offering three minutes "almost anywh
   re-made on the globe frame (on the booth frame the headline sat on top of the in-world "$12 → $0" tag).
 - v1 (21.6 s, 2026-12-08) was rendered with `--gl=angle-egl` on the laptop's MX550 (0.18 s/frame; `--gl=angle`
   fails to get a WebGL context there, `vulkan` works). The user has since ruled the laptop GPU out: render on
-  the CPU (`swangle`) or on Kaggle. Kaggle GPU probe: `kernelkids/yt-auto-gpu-probe` (`kaggle kernels status
-  kernelkids/yt-auto-gpu-probe`; results in `results.json` of its output).
+  the CPU (`swangle`) or on Kaggle. The Kaggle benchmark (section 3) renders this Short in 6.5 min on a T4.
 
 Known gaps: characters still walk front-on (no side view); one Short is not yet a style range (one street,
 one vault, one room).
