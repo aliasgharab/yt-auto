@@ -16,19 +16,27 @@ It posts through **[Zernio](https://zernio.com)**, one API for both apps:
 
 Nothing posts, and nothing is queued, until the `ZERNIO_API_KEY` secret exists.
 
+**Status (set up 2026-12-09):**
+
+| | Account | State |
+|---|---|---|
+| Instagram | **@erratastories** | Creator account, category Digital creator; toon picture and bio set. The YouTube link is still to add: Instagram only edits links in its phone app |
+| TikTok | **@errata55** | Toon picture and bio set. TikTok's website refused every username change (erratastories included, although no account has it); try Edit profile → Username in the app |
+| Zernio | profile "Default" | TikTok and Instagram both Connected (free tier, 2 accounts). `ZERNIO_API_KEY` secret saved; `yt-auto crosspost --accounts` lists both |
+
 ---
 
 ## 1. Profile kit (use the same everywhere)
 
 | | |
 |---|---|
-| Handle | **erratastories** (free on TikTok and Instagram on 2026-12-08) |
+| Handle | **erratastories** on Instagram; TikTok is still **errata55** (see Status above) |
 | Name | **Errata** |
 | Picture | `assets/branding/avatar.png` (800×800), the toon avatar (redrawn 2026-12-09): our host character's white face inside the red ring, on a warm sunset street. Send it to your phone with LocalSend. Use the same picture in YouTube Studio (Customization → Branding), which has no API for it |
 | Link | `https://youtube.com/@ErrataStories` |
 | Bio, Instagram (150 max) | `Real people. Real tricks. One twist. True cartoon stories about the flaw hiding in every system.` |
 | Bio, TikTok (80 max) | `Real people. Real tricks. One twist. More on YouTube: @ErrataStories` |
-| Category (Instagram) | Education (or Digital creator) |
+| Category (Instagram) | Digital creator |
 
 Sign up with an email you control. Keep each password in your password manager, and turn on two-factor login in
 each app's security settings.
@@ -39,7 +47,7 @@ each app's security settings.
 1. Install Instagram. Sign up with your email, then choose the username `erratastories` and the name `Errata`.
 2. Add the picture, bio and link (Edit profile).
 3. Switch to a professional account: Settings → *Account type and tools* → *Switch to professional account* →
-   **Creator** → category Education. Zernio needs a Creator or Business account. Personal accounts can't be posted to.
+   **Creator** → category Digital creator. Zernio needs a Creator or Business account. Personal accounts can't be posted to.
 
 **TikTok**
 1. Install TikTok. Sign up with your email, then set the username `erratastories` and the name `Errata`.
@@ -62,7 +70,8 @@ each app's security settings.
    ```bash
    read -rs ZERNIO_API_KEY && export ZERNIO_API_KEY && uv run yt-auto crosspost --accounts
    ```
-   You should see a `tiktok` and an `instagram` line with `@erratastories`.
+   You should see a `tiktok` line (`@errata55` until the username changes) and an `instagram` line
+   (`@erratastories`).
 
 The pipeline is paused (2026-12-07), so cross-posting starts with the first vertical video published after you
 re-enable the workflows.
