@@ -1,8 +1,9 @@
-# Errata on TikTok, Instagram and Snapchat
+# Errata on TikTok and Instagram
 
 Every **vertical** video the pipeline publishes on YouTube (the Short cut from each film, and later the toon
 Shorts) is also posted to **TikTok** and **Instagram Reels**, about an hour after it goes public on YouTube.
 Full 16:9 films stay on YouTube only. Code: `src/yt_auto/social.py`. Settings: `crosspost:` in `config.yaml`.
+The channel lives on **YouTube, TikTok and Instagram only**: Snapchat was dropped on 2026-12-09.
 
 It posts through **[Zernio](https://zernio.com)**, one API for both apps:
 
@@ -12,11 +13,16 @@ It posts through **[Zernio](https://zernio.com)**, one API for both apps:
   Zernio uses Instagram's own login instead.
 - **Cost:** your first 2 connected Zernio accounts are free (TikTok + Instagram). There is no card and no post cap.
   Each further account is $6/month.
-- **Snapchat:** Snap's posting API is only open to allowlisted partners, and Zernio's Snapchat is still in
-  closed beta. Make the account now. Posting stays off (`crosspost.platforms.snapchat.enabled: false`) until
-  Zernio opens it, and turning it on then means a 3rd Zernio account ($6/month).
 
 Nothing posts, and nothing is queued, until the `ZERNIO_API_KEY` secret exists.
+
+**Status (set up 2026-12-09):**
+
+| | Account | State |
+|---|---|---|
+| Instagram | **@erratastories** | Creator account, category Digital creator; toon picture and bio set. The YouTube link is still to add: Instagram only edits links in its phone app |
+| TikTok | **@errata55** | Toon picture and bio set. TikTok's website refused every username change (erratastories included, although no account has it); try Edit profile → Username in the app |
+| Zernio | profile "Default" | TikTok and Instagram both Connected (free tier, 2 accounts). `ZERNIO_API_KEY` secret saved; `yt-auto crosspost --accounts` lists both |
 
 ---
 
@@ -24,13 +30,13 @@ Nothing posts, and nothing is queued, until the `ZERNIO_API_KEY` secret exists.
 
 | | |
 |---|---|
-| Handle | **erratastories** (free on all three on 2026-12-08) |
+| Handle | **erratastories** on Instagram; TikTok is still **errata55** (see Status above) |
 | Name | **Errata** |
 | Picture | `assets/branding/avatar.png` (800×800), the toon avatar (redrawn 2026-12-09): our host character's white face inside the red ring, on a warm sunset street. Send it to your phone with LocalSend. Use the same picture in YouTube Studio (Customization → Branding), which has no API for it |
 | Link | `https://youtube.com/@ErrataStories` |
-| Bio, Instagram and Snapchat (150 max) | `Real people. Real tricks. One twist. True cartoon stories about the flaw hiding in every system.` |
+| Bio, Instagram (150 max) | `Real people. Real tricks. One twist. True cartoon stories about the flaw hiding in every system.` |
 | Bio, TikTok (80 max) | `Real people. Real tricks. One twist. More on YouTube: @ErrataStories` |
-| Category (Instagram) | Education (or Digital creator) |
+| Category (Instagram) | Digital creator |
 
 Sign up with an email you control. Keep each password in your password manager, and turn on two-factor login in
 each app's security settings.
@@ -41,7 +47,7 @@ each app's security settings.
 1. Install Instagram. Sign up with your email, then choose the username `erratastories` and the name `Errata`.
 2. Add the picture, bio and link (Edit profile).
 3. Switch to a professional account: Settings → *Account type and tools* → *Switch to professional account* →
-   **Creator** → category Education. Zernio needs a Creator or Business account. Personal accounts can't be posted to.
+   **Creator** → category Digital creator. Zernio needs a Creator or Business account. Personal accounts can't be posted to.
 
 **TikTok**
 1. Install TikTok. Sign up with your email, then set the username `erratastories` and the name `Errata`.
@@ -49,12 +55,6 @@ each app's security settings.
 3. Optional: Settings → *Account* → *Switch to Business Account*. It adds analytics, and in most regions a website
    link without the 1,000-follower minimum. Business accounts can't use TikTok's music library, but our videos
    carry their own code-made sound, so nothing is lost.
-
-**Snapchat**
-1. Install Snapchat. Sign up, then set the username `erratastories` and the display name `Errata`.
-2. Profile → *Create Public Profile*, then add the picture and bio. Snapchat may want the account to be a day old
-   first.
-3. That's all for now: auto-posting starts once Zernio's Snapchat support opens (see the top of this page).
 
 ## 3. Connect them to the pipeline (on the laptop)
 
@@ -70,7 +70,8 @@ each app's security settings.
    ```bash
    read -rs ZERNIO_API_KEY && export ZERNIO_API_KEY && uv run yt-auto crosspost --accounts
    ```
-   You should see a `tiktok` and an `instagram` line with `@erratastories`.
+   You should see a `tiktok` line (`@errata55` until the username changes) and an `instagram` line
+   (`@erratastories`).
 
 The pipeline is paused (2026-12-07), so cross-posting starts with the first vertical video published after you
 re-enable the workflows.
@@ -83,7 +84,7 @@ re-enable the workflows.
   its YouTube time and at most `max_age_days` (7) after it, so no backlog is ever dumped. At most `per_run` (2) videos
   go out per run.
 - **Caption:** the title, a one-line summary, "Full story on YouTube: @ErrataStories", and up to 5 hashtags (the
-  video's own plus `#techhistory #errata`). Snapchat gets one 160-character line.
+  video's own plus `#techhistory #errata`).
 - **Labels:** posts are marked "made with AI" (`ai_label: true`), because the narrator voice and the scripts are
   AI-made. This matches the synthetic-media flag on the YouTube uploads.
 - **Consent:** TikTok requires each post to be previewed and agreed to. Here that's your **Approve** in Notion: only
