@@ -302,6 +302,35 @@ tags come from the phrases, the director shows the first hook line in the world 
 `social.caption` posts the best caption plus the hashtags (Instagram: 5 in total). Toons drop the film-era "Full
 story on YouTube" line: the toon is the whole story and both bios point to YouTube.
 
+### The first dry run: "rolldown" (2026-12-09/10)
+`yt-auto make --format toon --topic "<the MIT students and Massachusetts' Cash WinFall roll-downs>"` →
+`ToonRolldown`, "The Lottery Rule Nobody Read Except One Student", 61.1 s (`film/src/toons/rolldown/`).
+- Script: the story gate's first verdict was `fix` (lines 5-7 invented a mocking scene pinned on the real James
+  Harvey); the rewrite kept him to documented beats. 18 lines, 191 words.
+- Length: the first draft (232 words, before the budget change) voiced to 72 s; the new 165-195 budget gave 60.6 s.
+- Voice: the first attempt ran on Kaggle's T4 (20 lines in 14.8 min). The redo sat in Kaggle's GPU queue for hours
+  (the render kernel queued too: the account's T4 was unavailable all day), so it came from `toon_voice.py` on the
+  laptop CPU (~64 s a take, every line heard; Whisper spells "WinFall" as "windfall").
+- Director (opus, headless): 64 compositions, ~40 min, with opt-in additions to `src/toon/cast.ts` (wink/bored
+  faces, comb-over, chef hat, hood, backpack, tie, cheeks, slim/round bodies, left-hand props, brochure/cup/calculator/
+  envelope/ticket/fan/cheque props); defaults draw every older Short exactly as before. Two director runs died on the
+  5-hour usage limit first; `clear_partial` now resets a half-built Short before a rerun.
+- Render: Kaggle queued past `render_timeout_min` (90) → the fallback rendered on the laptop CPU with
+  `--gl=swangle --concurrency=8` in ~30 min. That fallback also caught a bug: deleting the bundle's source maps
+  breaks `remotion render <bundle>` (fixed, test added).
+- QA v1: warn. Motion gate PASS (47.6% moving area, a new composition every 0.94 s, 1 hard cut), faces OK,
+  -14.0 LUFS / -2.8 dBTP, Whisper 97%, captions 100%, story rules pass. Two warnings were real: a duplicated
+  search-phrase lead in the description (fixed: `toon.lead` only adds the phrase when the summary doesn't already say
+  it) and the gumball machine's red cap across a face at 33 s (scaled the machine to 0.7). Because warn auto-publishes,
+  a prop across a face is now a visual-QA fail.
+- QA v2 (stricter vision rule): **fail** on two more face occlusions (a window mullion across the clerk's face at
+  2.5 s, flying tickets over his face at 58.6 s). The build's own repair pass sent them to the director (`toon_repair`),
+  re-rendered and re-checked: **warn, no fails**. Final: 61.1 s, motion gate PASS (47.3% moving area, a composition
+  change every 0.94 s, 1 hard cut), faces OK on all 1833 frames, -14.0 LUFS / -2.8 dBTP, Whisper 97%, captions 100%,
+  story rules and script check pass. Left as warnings: cheques and a price sign over lower faces (eyes and brows clear),
+  one face half out at the left edge at 22.9 s. Thumbnails: "THE $2M SACK" (the ring), "THEY KNEW", "MOUNTAIN of
+  tickets". Not published (no Notion row); the mp4 and thumbnails are in the main checkout's `out/toon-test/`.
+
 ## Sources
 - ricksclips-style kit (MIT): https://stickstyle.pages.dev/
 - Revid format study: https://www.revid.ai/true-story-cartoon-shorts

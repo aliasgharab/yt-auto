@@ -4,23 +4,27 @@
 export const INK = '#1b1822';
 const HEAD = '#fbfaf7', HEAD_SH = '#d9d5df';
 
-export type Expr = 'neutral' | 'smile' | 'grin' | 'smug' | 'shock' | 'worried' | 'laugh' | 'whistle' | 'think' | 'angry' | 'sly' | 'deadpan';
+export type Expr = 'neutral' | 'smile' | 'grin' | 'smug' | 'shock' | 'worried' | 'laugh' | 'whistle' | 'think' | 'angry' | 'sly' | 'deadpan' | 'wink' | 'bored';
 export type Arm = 'hang' | 'hip' | 'up' | 'wave' | 'point' | 'mouth' | 'ear' | 'shrug' | 'cross' | 'hold' | 'lean';
 export type Outfit = {
   shirt: string; shirt2?: string; pattern?: 'plain' | 'stripes' | 'vest' | 'apron'; pants: string; shoes?: string;
-  hat?: 'none' | 'cap' | 'capBack' | 'beanie' | 'flat'; hatCol?: string; hair?: 'none' | 'tuft' | 'side' | 'curly'; hairCol?: string;
+  hat?: 'none' | 'cap' | 'capBack' | 'beanie' | 'flat' | 'chef'; hatCol?: string; hair?: 'none' | 'tuft' | 'side' | 'curly' | 'comb'; hairCol?: string;
   glasses?: boolean; moustache?: boolean; size?: 'kid' | 'teen' | 'adult' | 'big';
   /** raise the hat by this fraction of the head radius, so raised brows clear the brim (default 0) */
   hatLift?: number;
+  /** optional extras (all off by default, so older casts draw exactly as before) */
+  hood?: string; backpack?: string; tie?: string; cheeks?: string; slim?: boolean; round?: boolean; bushy?: boolean; apronStripe?: string;
 };
 export type Pose = {
   expr: Expr; look?: number; armL?: Arm; armR?: Arm; armL2?: Arm; armR2?: Arm; mixL?: number; mixR?: number;
   walk?: number; blink?: number; talk?: number; headTilt?: number; lean?: number; props?: Prop[];
   propHand?: 'L' | 'R'; squash?: number; bob?: number;
+  /** props held in the LEFT hand (props/propHand stay as they were) */
+  propsL?: Prop[];
 };
 
 type Pt = [number, number];
-export type Prop = 'whistle' | 'phone' | 'coin';
+export type Prop = 'whistle' | 'phone' | 'coin' | 'brochure' | 'brochureOpen' | 'cup' | 'calc' | 'envelope' | 'ticket' | 'fan' | 'check';
 const D2R = Math.PI / 180;
 
 // hand targets relative to the shoulder, for the LEFT arm (o = outward, + is away from the body; dy down)
@@ -55,7 +59,7 @@ const rrect = (g: CanvasRenderingContext2D, x: number, y: number, w: number, h: 
 const BROWS: Record<Expr, [number, number, number, number]> = { // [angleL, raiseL, angleR, raiseR] (deg, px up)
   neutral: [4, 0, 4, 0], smile: [8, 4, 8, 4], grin: [10, 8, 10, 8], smug: [-6, -2, 14, 12], shock: [14, 18, 14, 18],
   worried: [22, 8, 22, 8], laugh: [10, 8, 10, 8], whistle: [6, 6, 6, 6], think: [-4, -2, 12, 10], angry: [-24, -6, -24, -6],
-  sly: [-12, -4, 6, 6], deadpan: [0, -4, 0, -4],
+  sly: [-12, -4, 6, 6], deadpan: [0, -4, 0, -4], wink: [-8, -2, 14, 12], bored: [2, -6, 2, -6],
 };
 function face(g: CanvasRenderingContext2D, R: number, p: Pose) {
   const e = p.expr, lk = (p.look ?? 0) * 10, ex = 0.36 * R, ey = -0.02 * R, blink = p.blink ?? 0;
@@ -65,7 +69,8 @@ function face(g: CanvasRenderingContext2D, R: number, p: Pose) {
     if (blink >= 1 || e === 'deadpan') stroke(g, [[x - 15, y], [x + 15, y]], 8);
     else if (e === 'laugh') stroke(g, [[x + s * 12, y - 11], [x - s * 10, y], [x + s * 12, y + 11]], 7);   // > <
     else if (e === 'shock') { ell(g, x, y, 21, 23, '#ffffff', 5); ell(g, x + lk * 0.4, y + 2, 7, 7, INK); }
-    else if (e === 'grin' || e === 'smile') { g.beginPath(); g.ellipse(x, y + 4, 11, 13, 0, Math.PI, 0); g.lineWidth = 8; g.strokeStyle = INK; g.lineCap = 'round'; g.stroke(); }
+    else if (e === 'grin' || e === 'smile' || (e === 'wink' && s < 0)) { g.beginPath(); g.ellipse(x, y + 4, 11, 13, 0, Math.PI, 0); g.lineWidth = 8; g.strokeStyle = INK; g.lineCap = 'round'; g.stroke(); }
+    else if (e === 'bored') { ell(g, x, y + 3, 10, 9, INK); g.fillStyle = HEAD; g.fillRect(x - 13, y - 12, 26, 12); stroke(g, [[x - 14, y], [x + 14, y]], 7); }
     else {
       ell(g, x, y, 9.5, 14.5 * (blink ? 0.5 : 1), INK);
       if (e === 'smug' || e === 'angry' || e === 'sly') { g.fillStyle = HEAD; g.fillRect(x - 13, y - 17, 26, 13); stroke(g, [[x - 13, y - 4], [x + 13, y - 4]], 6); }
@@ -91,7 +96,7 @@ function face(g: CanvasRenderingContext2D, R: number, p: Pose) {
     if (e === 'whistle') { ell(g, -0.62 * R, 0.24 * R, 14, 9, 'rgba(240,120,120,.45)'); ell(g, 0.62 * R, 0.24 * R, 14, 9, 'rgba(240,120,120,.45)'); }
   } else if (e === 'worried' || e === 'angry') {
     g.beginPath(); g.moveTo(-26 + lk, my + 14); g.quadraticCurveTo(lk, my - 8, 26 + lk, my + 14); g.lineWidth = 8; g.strokeStyle = INK; g.lineCap = 'round'; g.stroke();
-  } else if (e === 'smug' || e === 'sly') {
+  } else if (e === 'smug' || e === 'sly' || e === 'wink') {
     g.beginPath(); g.moveTo(-24 + lk, my + 4); g.quadraticCurveTo(6 + lk, my + 16, 30 + lk, my - 8); g.lineWidth = 8; g.strokeStyle = INK; g.lineCap = 'round'; g.stroke();
   } else if (e === 'smile' || e === 'think') {
     g.beginPath(); g.moveTo(-28 + lk, my); g.quadraticCurveTo(lk, my + (e === 'think' ? 6 : 24), 28 + lk, my); g.lineWidth = 8; g.strokeStyle = INK; g.lineCap = 'round'; g.stroke();
@@ -105,6 +110,17 @@ function hat(g: CanvasRenderingContext2D, R: number, o: Outfit, look: number) {
   if (o.hair === 'tuft') { stroke(g, [[-10, -R + 6], [-22, -R - 26]], 10); stroke(g, [[4, -R + 4], [6, -R - 30]], 10); stroke(g, [[16, -R + 6], [30, -R - 22]], 10); }
   if (o.hair === 'side') { g.beginPath(); g.ellipse(0, -0.5 * R, R * 1.02, R * 0.56, 0, Math.PI * 1.02, Math.PI * 1.98); g.quadraticCurveTo(-R * 0.1, -R * 0.42, -R * 0.9, -R * 0.3); g.fillStyle = o.hairCol ?? '#4a3326'; g.fill(); g.lineWidth = 7; g.strokeStyle = INK; g.stroke(); }
   if (o.hair === 'curly') for (let i = -4; i <= 4; i++) ell(g, i * R * 0.2, -R * 0.86 + Math.abs(i) * 6, R * 0.17, R * 0.15, o.hairCol ?? '#2d2018', 6);
+  if (o.hair === 'comb') {                                        // a comb-over: side tufts plus three thin strands across the top
+    for (const s of [-1, 1]) { g.beginPath(); g.ellipse(s * R * 0.92, -0.18 * R, R * 0.2, R * 0.34, 0, 0, Math.PI * 2); g.fillStyle = o.hairCol ?? '#9a9aa4'; g.fill(); g.lineWidth = 6; g.strokeStyle = INK; g.stroke(); }
+    for (let k = 0; k < 3; k++) { g.beginPath(); g.moveTo(-R * 0.95, -0.3 * R - k * 12); g.quadraticCurveTo(-R * 0.1, -R * (1.12 - k * 0.05), R * 0.8, -0.62 * R + k * 8); g.lineWidth = 9; g.strokeStyle = INK; g.lineCap = 'round'; g.stroke(); g.lineWidth = 4; g.strokeStyle = o.hairCol ?? '#9a9aa4'; g.stroke(); }
+  }
+  if (o.hat === 'chef') {                                         // tall puffy toque: band on the crown, puffs above
+    const cc = o.hatCol ?? '#ffffff';
+    for (const [x, y, r] of [[-0.55, -1.75, 0.42], [0.55, -1.75, 0.42], [0, -1.95, 0.48]] as [number, number, number][]) ell(g, x * R, y * R, r * R, r * R * 0.9, cc, 8);
+    rrect(g, -0.72 * R, -1.75 * R, 1.44 * R, 0.95 * R, 18); g.fillStyle = cc; g.fill(); g.lineWidth = 8; g.strokeStyle = INK; g.stroke();
+    rrect(g, -0.82 * R, -0.98 * R, 1.64 * R, 0.3 * R, 12); g.fillStyle = cc; g.fill(); g.stroke();
+    for (const x of [-0.3, 0.3]) stroke(g, [[x * R, -1.65 * R], [x * R, -1.05 * R]], 4, 'rgba(0,0,0,.25)');
+  }
   if (o.hat === 'cap' || o.hat === 'capBack') {
     g.beginPath(); g.ellipse(0, -0.5 * R, R * 1.04, R * 0.62, 0, Math.PI, 0); g.closePath(); g.fillStyle = c; g.fill(); g.lineWidth = 9; g.strokeStyle = INK; g.stroke();
     stroke(g, [[0, -1.1 * R], [0, -0.52 * R]], 4, 'rgba(0,0,0,.35)'); ell(g, 0, -1.1 * R, 9, 6, c, 5);
@@ -122,7 +138,11 @@ function hat(g: CanvasRenderingContext2D, R: number, o: Outfit, look: number) {
   }
   g.restore();
   if (o.glasses) { for (const s of [-1, 1]) ell(g, s * 0.36 * R + look * 6, -0.02 * R, 27, 25, null, 6); stroke(g, [[-0.36 * R + 27 + look * 6, -0.06 * R], [0.36 * R - 27 + look * 6, -0.06 * R]], 6); }
-  if (o.moustache) { g.beginPath(); g.ellipse(-18, 0.26 * R, 24, 11, 0.25, 0, Math.PI * 2); g.ellipse(18, 0.26 * R, 24, 11, -0.25, 0, Math.PI * 2); g.fillStyle = o.hairCol ?? '#3a2a20'; g.fill(); g.lineWidth = 5; g.strokeStyle = INK; g.stroke(); }
+  if (o.moustache) {
+    const k = o.bushy ? 1.45 : 1;
+    g.beginPath(); g.ellipse(-18 * k, 0.26 * R, 24 * k, 11 * k, 0.25, 0, Math.PI * 2); g.ellipse(18 * k, 0.26 * R, 24 * k, 11 * k, -0.25, 0, Math.PI * 2); g.fillStyle = o.hairCol ?? '#3a2a20'; g.fill(); g.lineWidth = 5; g.strokeStyle = INK; g.stroke();
+  }
+  if (o.cheeks) { for (const s of [-1, 1]) { ell(g, s * 0.64 * R, 0.24 * R, 17, 11, o.cheeks); for (let k = 0; k < 4; k++) ell(g, s * (0.56 + 0.07 * (k % 2)) * R, (0.16 + 0.05 * k) * R, 3.5, 3.5, '#ffffff'); } }
 }
 
 function prop(g: CanvasRenderingContext2D, kind: Prop, hand: Pt) {
@@ -136,15 +156,45 @@ function prop(g: CanvasRenderingContext2D, kind: Prop, hand: Pt) {
     ell(g, 0, -66, 24, 16, '#2f2c38', 6); ell(g, 0, 66, 24, 16, '#2f2c38', 6); g.restore();
   } else if (kind === 'coin') {
     ell(g, hand[0], hand[1] - 6, 18, 18, '#f0b93a', 5); stroke(g, [[hand[0] - 6, hand[1] - 10], [hand[0] + 4, hand[1] - 14]], 4, '#fff3c0');
+  } else {
+    g.save(); g.translate(hand[0], hand[1]); g.lineWidth = 6; g.strokeStyle = INK;
+    const card = (w: number, h: number, fill: string, r = 6) => { rrect(g, -w / 2, -h / 2, w, h, r); g.fillStyle = fill; g.fill(); g.stroke(); };
+    if (kind === 'brochure') {                                    // a folded rule brochure (tri-fold, lines of print)
+      g.rotate(-0.18); g.translate(0, -34); card(62, 84, '#f6f0dc');
+      stroke(g, [[-10, -38], [-10, 38]], 4, '#b9ae90'); for (let k = 0; k < 5; k++) stroke(g, [[2, -26 + k * 12], [22, -26 + k * 12]], 4, '#6a6a7a');
+      g.fillStyle = '#2f8f9a'; g.fillRect(-26, -36, 12, 14);
+    } else if (kind === 'brochureOpen') {                         // held open in front of the chest
+      card(170, 110, '#f6f0dc'); stroke(g, [[-28, -52], [-28, 52]], 4, '#b9ae90'); stroke(g, [[28, -52], [28, 52]], 4, '#b9ae90');
+      for (let k = 0; k < 6; k++) for (const x0 of [-76, -20, 36]) stroke(g, [[x0, -36 + k * 14], [x0 + 38, -36 + k * 14]], 4, k === 3 && x0 === -20 ? '#f0b93a' : '#6a6a7a');
+    } else if (kind === 'cup') {                                  // paper coffee cup with a lid and sleeve
+      g.translate(0, -30); g.beginPath(); g.moveTo(-24, -34); g.lineTo(24, -34); g.lineTo(18, 34); g.lineTo(-18, 34); g.closePath(); g.fillStyle = '#fbf6ee'; g.fill(); g.stroke();
+      rrect(g, -21, -6, 42, 22, 4); g.fillStyle = '#8a5a3a'; g.fill(); g.stroke(); rrect(g, -28, -44, 56, 13, 5); g.fillStyle = '#4a3a44'; g.fill(); g.stroke();
+    } else if (kind === 'calc') {                                 // a gold calculator
+      g.rotate(0.15); g.translate(0, -30); card(58, 78, '#e8b83a', 8); rrect(g, -20, -30, 40, 16, 3); g.fillStyle = '#c9e6c0'; g.fill(); g.stroke();
+      for (let r2 = 0; r2 < 3; r2++) for (let c2 = 0; c2 < 3; c2++) ell(g, -14 + c2 * 14, 2 + r2 * 13, 4.5, 4.5, INK);
+    } else if (kind === 'envelope') {                             // a fat envelope of cash
+      g.rotate(-0.2); g.translate(0, -24); card(84, 54, '#e9dfc4', 4); stroke(g, [[-42, -27], [0, 4], [42, -27]], 5);
+      rrect(g, -30, -40, 50, 16, 3); g.fillStyle = '#7cc47a'; g.fill(); g.stroke();
+    } else if (kind === 'ticket') {                               // one lottery ticket held up
+      g.rotate(0.12); g.translate(0, -44); card(56, 92, '#fff8e6', 4); g.fillStyle = '#f19ab8'; g.fillRect(-25, -43, 50, 18);
+      for (let k = 0; k < 4; k++) stroke(g, [[-16, -8 + k * 12], [16, -8 + k * 12]], 4, '#6a6a7a');
+    } else if (kind === 'fan') {                                  // a rolled-open magazine used as a fan
+      g.rotate(-0.5); g.translate(0, -40); card(70, 96, '#5fb3d9', 4); g.fillStyle = '#ffe9a8'; g.fillRect(-30, -42, 60, 20);
+    } else if (kind === 'check') {                                // a big prize cheque
+      g.rotate(-0.08); g.translate(0, -36); card(170, 74, '#f3fbef', 6); stroke(g, [[-70, 14], [40, 14]], 4, '#6a6a7a');
+      g.fillStyle = '#2f8a5a'; g.font = '30px "Lilita One"'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('$$$', 52, -12);
+    }
+    g.restore();
   }
 }
 
 /** Draw one character in the card's 600x1000 design space. */
 export function drawToon(g: CanvasRenderingContext2D, o: Outfit, p: Pose) {
   const size = o.size ?? 'adult';
-  const sc = size === 'kid' ? 0.74 : size === 'teen' ? 0.88 : 1, wide = size === 'big' ? 1.18 : 1;
+  const sc = size === 'kid' ? 0.74 : size === 'teen' ? 0.88 : 1, wide = (size === 'big' ? 1.18 : 1) * (o.round ? 1.2 : 1) * (o.slim ? 0.9 : 1);
+  const tall = o.slim ? 1.06 : 1;
   g.save();
-  g.translate(300, 975 + (p.bob ?? 0) * 1000); g.scale(sc * wide * (1 + (p.squash ?? 0)), sc * (1 - (p.squash ?? 0))); g.translate(-300, -975);
+  g.translate(300, 975 + (p.bob ?? 0) * 1000); g.scale(sc * wide * (1 + (p.squash ?? 0)), sc * tall * (1 - (p.squash ?? 0))); g.translate(-300, -975);
   const cx = 300, hipY = 975 - LEG, shY = hipY - 190, R = size === 'kid' ? 128 : 112;
   const lean = (p.lean ?? 0) * D2R;
   const tilt = (pt: Pt): Pt => { const dx = pt[0] - cx, dy = pt[1] - hipY; return [cx + dx * Math.cos(lean) - dy * Math.sin(lean), hipY + dx * Math.sin(lean) + dy * Math.cos(lean)]; };
@@ -161,12 +211,23 @@ export function drawToon(g: CanvasRenderingContext2D, o: Outfit, p: Pose) {
   // torso "shirt" (pill), leaning from the hips
   g.save(); g.translate(cx, hipY); g.rotate(lean); g.translate(-cx, -hipY);
   const tw = 156;
+  if (o.backpack) { rrect(g, cx - tw / 2 - 26, shY - 10, tw + 52, 170, 40); g.fillStyle = o.backpack; g.fill(); g.lineWidth = 9; g.strokeStyle = INK; g.stroke(); }
   rrect(g, cx - tw / 2, shY - 30, tw, hipY - shY + 62, 64); g.fillStyle = o.shirt; g.fill();
   if (o.pattern === 'stripes') { g.save(); g.clip(); g.fillStyle = o.shirt2 ?? '#ffffff'; for (let y = shY - 20; y < hipY + 40; y += 34) g.fillRect(cx - tw, y, tw * 2, 13); g.restore(); }
   if (o.pattern === 'vest') { g.save(); g.clip(); g.fillStyle = o.shirt2 ?? '#3a3a48'; g.fillRect(cx - tw / 2, shY - 40, tw * 0.34, 400); g.fillRect(cx + tw * 0.16, shY - 40, tw * 0.34, 400); g.restore(); }
-  if (o.pattern === 'apron') { rrect(g, cx - 52, shY + 40, 104, hipY - shY + 10, 18); g.fillStyle = o.shirt2 ?? '#f4f0e6'; g.fill(); g.lineWidth = 6; g.strokeStyle = INK; g.stroke(); }
+  if (o.pattern === 'apron') {
+    rrect(g, cx - 52, shY + 40, 104, hipY - shY + 10, 18); g.fillStyle = o.shirt2 ?? '#f4f0e6'; g.fill();
+    if (o.apronStripe) { g.save(); g.clip(); g.fillStyle = o.apronStripe; for (let x = cx - 52; x < cx + 52; x += 26) g.fillRect(x + 4, shY + 40, 9, 300); g.restore(); rrect(g, cx - 52, shY + 40, 104, hipY - shY + 10, 18); }
+    g.lineWidth = 6; g.strokeStyle = INK; g.stroke();
+  }
   rrect(g, cx - tw / 2, shY - 30, tw, hipY - shY + 62, 64); g.lineWidth = 11; g.strokeStyle = INK; g.stroke();
   stroke(g, [[cx - 22, shY - 22], [cx, shY - 2], [cx + 22, shY - 22]], 6);              // collar
+  if (o.tie) { g.beginPath(); g.moveTo(cx - 10, shY - 6); g.lineTo(cx + 10, shY - 6); g.lineTo(cx + 15, shY + 96); g.lineTo(cx, shY + 116); g.lineTo(cx - 15, shY + 96); g.closePath(); g.fillStyle = o.tie; g.fill(); g.lineWidth = 5; g.strokeStyle = INK; g.stroke(); }
+  if (o.backpack) for (const s of [-1, 1]) { rrect(g, cx + s * 50 - 11, shY - 26, 22, 150, 9); g.fillStyle = o.backpack; g.fill(); g.lineWidth = 6; g.strokeStyle = INK; g.stroke(); }
+  if (o.hood) {                                                   // hoodie: a soft hood rolled behind the neck, two drawstrings
+    g.beginPath(); g.ellipse(cx, shY - 22, 92, 34, 0, Math.PI * 0.98, Math.PI * 2.02); g.fillStyle = o.hood; g.fill(); g.lineWidth = 8; g.strokeStyle = INK; g.stroke();
+    for (const s of [-1, 1]) stroke(g, [[cx + s * 16, shY - 4], [cx + s * 20, shY + 60]], 5, '#f4f0e6');
+  }
   g.restore();
   // arms (two-bone IK, elbows bend outward/down)
   const hands: Record<'L' | 'R', Pt> = {L: [0, 0], R: [0, 0]};
@@ -187,7 +248,9 @@ export function drawToon(g: CanvasRenderingContext2D, o: Outfit, p: Pose) {
   face(g, R, p);
   hat(g, R, o, p.look ?? 0);
   g.restore();
-  for (const k of p.props ?? []) prop(g, k, k === 'whistle' ? [hc[0] + 6, hc[1] + 0.4 * R] : k === 'phone' ? [hc[0] - R * 1.02, hc[1] + 6] : hands[p.propHand ?? 'R']);
+  for (const k of p.props ?? []) prop(g, k, k === 'whistle' ? [hc[0] + 6, hc[1] + 0.4 * R] : k === 'phone' ? [hc[0] - R * 1.02, hc[1] + 6]
+    : k === 'brochureOpen' ? [(hands.L[0] + hands.R[0]) / 2, Math.min(hands.L[1], hands.R[1]) - 30] : hands[p.propHand ?? 'R']);
+  for (const k of p.propsL ?? []) prop(g, k, hands.L);
   g.restore();
 }
 
