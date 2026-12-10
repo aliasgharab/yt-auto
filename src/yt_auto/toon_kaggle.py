@@ -134,6 +134,19 @@ def check_results(res: dict | None, nonce: str) -> str | None:
     return None
 
 
+def inputs_key(files: dict[str, Path], spec: dict) -> str:
+    """A fingerprint of a job's inputs: the same narration (or bundle) and spec give the same key."""
+    import hashlib
+    h = hashlib.sha1(json.dumps(spec, sort_keys=True).encode())
+    for name in sorted(files):
+        src = Path(files[name])
+        for f in sorted(src.rglob("*")) if src.is_dir() else [src]:
+            if f.is_file():
+                h.update(str(f.relative_to(src) if src.is_dir() else name).encode())
+                h.update(f.read_bytes())
+    return h.hexdigest()[:16]
+
+
 # ---------------------------------------------------------------- the CLI
 
 def _k(args: list[str], timeout: int = 1800, check: bool = True) -> str:
@@ -173,38 +186,48 @@ def run_job(job: str, files: dict[str, Path], spec: dict, out_dir: Path, timeout
     if not ok:
         raise KaggleError(why)
     u = user()
-    nonce = uuid.uuid4().hex[:12]
+    kid = kernel_id(u, job)
     work = out_dir / f"kaggle-{job}"
+    pend = out_dir / f"kaggle-{job}.pending.json"      # a push still queued/running when an earlier build stopped
+    key = inputs_key(files, spec)
+    old = json.loads(pend.read_text()) if pend.exists() else {}
+    t0 = time.time()
     shutil.rmtree(work, ignore_errors=True)
     ds, kd, got = work / "ds", work / "kernel", work / "out"
     for d in (ds, kd, got):
         d.mkdir(parents=True)
-    for name, src in files.items():
-        dst = ds / name
-        if Path(src).is_dir():
-            shutil.copytree(src, dst)
-        else:
-            shutil.copy(src, dst)
-    (ds / "job.json").write_text(json.dumps({**spec, "nonce": nonce}))
-    t0 = time.time()
-    print(f"  kaggle {job}: uploading inputs to {dataset_id(u, job)} (private)", flush=True)
-    push_dataset(u, job, ds, f"{spec.get('slug', job)} {nonce}")
-    (kd / "job.py").write_text(job_script(job, nonce))
-    (kd / "kernel-metadata.json").write_text(json.dumps(kernel_meta(u, job)))
-    kid = kernel_id(u, job)
-    out = _k(["kernels", "push", "-p", str(kd)], timeout=600)
-    shutil.rmtree(ds, ignore_errors=True)          # the upload copy (a bundle is tens of MB)
-    if re.search(r"error|quota|limit", out, re.I) and "successfully" not in out.lower():
-        raise KaggleError(f"kernel push refused: {out[-800:]}")
-    print(f"  kaggle {job}: T4 kernel {kid} started ({out.strip().splitlines()[-1][:120] if out.strip() else 'pushed'})", flush=True)
+    if old.get("key") == key and old.get("nonce"):
+        nonce = old["nonce"]
+        print(f"  kaggle {job}: same inputs as the run pushed at {old.get('at', '?')}: waiting for it instead of a new push",
+              flush=True)
+    else:
+        nonce = uuid.uuid4().hex[:12]
+        for name, src in files.items():
+            dst = ds / name
+            if Path(src).is_dir():
+                shutil.copytree(src, dst)
+            else:
+                shutil.copy(src, dst)
+        (ds / "job.json").write_text(json.dumps({**spec, "nonce": nonce}))
+        print(f"  kaggle {job}: uploading inputs to {dataset_id(u, job)} (private)", flush=True)
+        push_dataset(u, job, ds, f"{spec.get('slug', job)} {nonce}")
+        (kd / "job.py").write_text(job_script(job, nonce))
+        (kd / "kernel-metadata.json").write_text(json.dumps(kernel_meta(u, job)))
+        out = _k(["kernels", "push", "-p", str(kd)], timeout=600)
+        shutil.rmtree(ds, ignore_errors=True)          # the upload copy (a bundle is tens of MB)
+        if re.search(r"error|quota|limit", out, re.I) and "successfully" not in out.lower():
+            raise KaggleError(f"kernel push refused: {out[-800:]}")
+        pend.write_text(json.dumps({"key": key, "nonce": nonce, "kernel": kid, "at": time.strftime("%Y-%m-%d %H:%M")}))
+        print(f"  kaggle {job}: T4 kernel {kid} started ({out.strip().splitlines()[-1][:120] if out.strip() else 'pushed'})",
+              flush=True)
     deadline = t0 + timeout_min * 60
-    res, last = None, ""
+    res, last, said = None, "", time.time()
     time.sleep(min(60, poll_s * 2))
     while time.time() < deadline:
         st = parse_status(_k(["kernels", "status", kid], timeout=120, check=False))
-        if st != last:
+        if st != last or time.time() - said > 300:     # a T4 can sit in Kaggle's queue for a while: say so
             print(f"  kaggle {job}: {st} ({(time.time() - t0) / 60:.1f} min)", flush=True)
-            last = st
+            last, said = st, time.time()
         if st in ("complete", "error", "cancelled"):
             shutil.rmtree(got, ignore_errors=True)
             got.mkdir()
@@ -215,11 +238,13 @@ def run_job(job: str, files: dict[str, Path], spec: dict, out_dir: Path, timeout
             if res and res.get("nonce") == nonce:
                 _k(["kernels", "output", kid, "-p", str(got), "-o", "-q"], timeout=3600, check=False)
                 break
-            if time.time() - t0 > 600:    # 10 min and still the previous run's output: something is wrong
+            if time.time() - t0 > 600:    # 10 min and still another run's output: ours never ran (or was replaced)
+                pend.unlink(missing_ok=True)
                 raise KaggleError(f"kernel {kid} is {st} but its output is not this run's")
         time.sleep(poll_s)
-    else:
+    else:   # still queued or running: keep the pending note, so a resumed build waits for this run
         raise KaggleError(f"kernel {kid} did not finish within {timeout_min:.0f} min (last status {last})")
+    pend.unlink(missing_ok=True)
     why = check_results(res, nonce)
     if why:
         raise KaggleError(f"kaggle {job}: {why}")

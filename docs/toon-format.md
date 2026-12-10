@@ -182,10 +182,10 @@ closing line, "Every system has a flaw. Go looking for it.", is now the whole pr
 Keep: the name Errata (a list of mistakes found after the fact), @ErrataStories, the red `#FF2A2A` ring, that
 closing line, the topic thumbnails.
 
-Do the rest on the day the first toon goes live. Items 2 and 4 went live early, on 2026-12-09, at the user's
-request, so the channel already looks like the toon channel while the films are still its only uploads:
-1. **`config.yaml`**
-   - `channel.niche` (the toon writer reads it as `$niche`; today it still says "dark documentaries"):
+Items 2 and 4 went live early, on 2026-12-09, at the user's request; items 1 and 3 landed with the toon wiring
+on 2026-12-10 (section 9). Cross-posting is YouTube + TikTok + Instagram only (Snapchat dropped 2026-12-09).
+1. **DONE 2026-12-10: `config.yaml`**
+   - `channel.niche` (the toon writer reads it as `$niche`):
      > True stories, told as 45-65 second cartoon Shorts, of people who found the flaw in a system and used it:
      > hackers and phone phreaks, con artists and lottery beaters, card counters, loophole hunters, inventors
      > who broke the rules, and the twist that followed. Any system counts: machines, networks, games, laws,
@@ -193,6 +193,9 @@ request, so the channel already looks like the toon channel while the films are 
    - `channel.voice_tone`: "lively, fast storyteller, like telling a friend the craziest true story you know".
    - `default_format: toon`, `compilation.enabled: false` (no new films feed it).
    - `crosspost.hashtags`: `["#truestory", "#errata"]` instead of `#techhistory`.
+   - Also (user, 2026-12-10): toons are fully automatic. `publish.auto_approve: true` (already on), the toon slot
+     `publish.slots_by_format.toon: ["17:00"]` (built overnight, public at 5 pm Toronto), and
+     `crosspost.delay_hours: 0` so TikTok and Instagram go out on the first publish run after YouTube.
 2. **DONE 2026-12-09: `tools/branding.py`, then `tools/branding.py --apply`.** Banner, description and keywords
    are live and were read back through the API. The three example stories in the description were checked first:
    Draper's Cap'n Crunch whistle and the 2600 Hz trunk tone, James Harvey's MIT group and the Cash WinFall roll-downs
@@ -223,9 +226,12 @@ request, so the channel already looks like the toon channel while the films are 
      centre. CPU render (`--gl=swangle`), ~15 s each. The toon engine now takes any frame size
      (`ToonEngine(canvas, {w, h, ink, cardScale})`), and `Outfit.hatLift` raises a hat so that raised brows
      clear the brim.
-3. **Ideas** (`research_toon.md`, wiring step 6): the wider lanes above. Reject tragedies where people died
-   (a joke every 10 s can't carry them), outages, and slow problems with no hero (Y2K). Film topics that already
-   have a person + trick + twist (the Morris worm, Enigma's operators' habits) may be retold as toons.
+3. **DONE 2026-12-10: Ideas** (`src/yt_auto/prompts/research_toon.md`, used when `default_format: toon`): the
+   wider lanes above. Reject tragedies where people died (a joke every 10 s can't carry them), outages, and slow
+   problems with no hero (Y2K). Film topics that already have a person + trick + twist (the Morris worm, Enigma's
+   operators' habits) may be retold as toons. The 41 film Idea rows were switched to Format `toon`
+   (2026-12-10); the writer treats a row's Topic as a seed, and the story check closes the ones that can't be a
+   toon (Therac-25, 737 MAX, the cloud outages) as Rejected with a one-line reason.
 4. **DONE 2026-12-09: YouTube.** All nine films are in the public playlist "Errata Documentaries"
    (`PLJZwVypn76Qg`, oldest first). They also keep their themed playlists. The four film-cut Shorts are not in it.
    Optional, Studio only: Customization → Layout, add the playlist as a home-page section below the Shorts.
@@ -233,9 +239,8 @@ request, so the channel already looks like the toon channel while the films are 
    "no intro, no logo" rule.
 
 ## 9. The nightly wiring (built 2026-12-09)
-A Notion row with Format `toon` builds a toon in the nightly (`pipeline.builder_for("toon")`); locally
-`uv run yt-auto make --format toon [--topic "..."]` (resume with `--from out/<date>-<slug>-toon`). `default_format`
-is still `film`: flipping it to `toon` is switch-day item 1 (section 8).
+The nightly builds toons (`default_format: toon` since 2026-12-10; `pipeline.builder_for("toon")`); locally
+`uv run yt-auto make --format toon [--topic "..."]` (resume with `--from out/<date>-<slug>-toon`).
 
 | Stage (`src/yt_auto/toon.py`) | Where | Cached in |
 |---|---|---|
@@ -260,13 +265,37 @@ timeout) falls back to this machine: the CPU voice, and `--gl=swangle` (laptop) 
 Smoke tests (2026-12-09): the voice job (3 lines, 2 takes each) took 4.7 min door to door, ~4 s a take on CUDA,
 every word heard; the render job drew 60 frames of `ToonPhreak` on the T4 in 22.7 s (2.8 min door to door).
 
-**CI.** Secrets `KAGGLE_USERNAME` + `KAGGLE_KEY` (Kaggle → Settings → API) turn the T4 on; the nightly installs the
-CLI (`uv tool install kaggle`) and mesa's EGL for the llvmpipe fallback. Generated code (the Short, `src/toon/`,
+**CI.** Repo secrets `KAGGLE_USERNAME` + `KAGGLE_KEY` (the old-style kaggle.json login, user kernelkids; the CLI
+reads both from the environment) turn the T4 on. They are handed only to the `nightly` step (the job just sees
+`HAS_KAGGLE`); the run installs the CLI (`uv tool install kaggle`) and mesa's EGL for the llvmpipe fallback. Generated code (the Short, `src/toon/`,
 `toon_sounds.py`, narration + timings) is committed back and the render goes to the release `toon-<slug>`
 (`cuts.persist`).
 
 **Levers** (`learning.formats.toon.levers`): `title_style` picks the writer's title of that style, `length` sets the
-word budget (`toon.LENGTHS`: 150-170 / 180-200 / 210-230), `hook_style` goes to the writer as guidance.
+word budget (`toon.LENGTHS`: 135-150 / 165-180 / 190-205), `hook_style` goes to the writer as guidance.
+
+**Length.** The storyteller reads ~3.2-3.4 words/s (the first dry-run script, 232 words, voiced to 72 s), so the
+default budget is `formats.toon.words: [165, 195]`. The voice decides: narration outside 38-64 s gets one rewrite
+of the same story to the word count that measured voice needs, then a re-voice (`toon.fit_length`); still outside,
+the build fails rather than ship a 70 s "Short".
+
+**Story rules: a hard gate** (pass and warn both auto-publish). `toon_story_check.md` checks every script before it
+is voiced: a person, a trick and a twist; not an explainer; no tragedy where people died; no outage without a
+clever hero; a true "You see," mechanism; no invented events pinned on real people; no made-up numbers.
+`reject` (the idea itself can't be a toon) raises `toon.StoryRejected`, and `pipeline.produce` closes the row as
+**Rejected** with the reason (never retried, never published). `fix` rewrites (up to twice), and a script still
+breaking a rule fails the build. QA runs the same check again on the finished Short; any break is a `[fail]`.
+
+**Search-first metadata** (the user's SEO brief, applied to YouTube, TikTok and Instagram). The writer returns
+5-8 `search_phrases` labelled with the searcher's intent (informational, how-to, comparison, problem-solving), three
+`captions` (curiosity / direct / relatable, under ~150 characters, each ending on a natural comment or save prompt)
+plus `best_caption`, 1-2 `hook_text` lines (at most ~5 words) and 4-6 topic `hashtags` (broad + sub-niche; generic
+tags like #fyp, #foryou, #viral are stripped in code). Evidence only: no invented volumes or view counts, one topic
+per video, the words people really type. The description's first sentence leads with the main phrase, the YouTube
+tags come from the phrases, the director shows the first hook line in the world by 2 s (never a title card), and
+`metadata.json` carries everything; `social.stash` copies `social: {caption, hashtags}` into the Crosspost column and
+`social.caption` posts the best caption plus the hashtags (Instagram: 5 in total). Toons drop the film-era "Full
+story on YouTube" line: the toon is the whole story and both bios point to YouTube.
 
 ## Sources
 - ricksclips-style kit (MIT): https://stickstyle.pages.dev/

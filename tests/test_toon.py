@@ -499,3 +499,76 @@ def test_research_uses_the_toon_prompt(monkeypatch):
                            "channel": {"niche": "n"}}, [], 3)
     assert seen["name"] == "research_toon"
     assert (ROOT / "src/yt_auto/prompts/research_toon.md").exists()
+
+
+def test_clear_partial_removes_a_half_built_short(tmp_path):
+    (tmp_path / "src/toons/rolldown").mkdir(parents=True)
+    (tmp_path / "src/toons/rolldown/story.ts").write_text("x")
+    (tmp_path / "src/Root.tsx").write_text("import {ToonRolldown} from './toons/rolldown/Short';\nkeep\n")
+    (tmp_path / "scripts").mkdir()
+    (tmp_path / "scripts/toon_sounds.py").write_text(
+        "def phreak():\n    return 1\n\n\ndef rolldown():\n    return 2\n\n\ndef save(n, x):\n    pass\n\n\nif __name__ == '__main__':\n    pass\n")
+    toon.clear_partial(tmp_path, "rolldown")
+    assert not (tmp_path / "src/toons/rolldown").exists() and (tmp_path / "src/Root.tsx").read_text() == "keep\n"
+    snd = (tmp_path / "scripts/toon_sounds.py").read_text()
+    assert "def rolldown" not in snd and "def phreak" in snd and "def save" in snd and "__main__" in snd
+
+
+def test_inputs_key_tracks_content(tmp_path):
+    a = tmp_path / "a.json"
+    a.write_text("1")
+    d = tmp_path / "bundle"
+    d.mkdir()
+    (d / "index.html").write_text("x")
+    k1 = toon_kaggle.inputs_key({"n.json": a, "bundle": d}, {"slug": "s"})
+    assert k1 == toon_kaggle.inputs_key({"n.json": a, "bundle": d}, {"slug": "s"})
+    assert k1 != toon_kaggle.inputs_key({"n.json": a, "bundle": d}, {"slug": "t"})
+    (d / "index.html").write_text("y")
+    assert k1 != toon_kaggle.inputs_key({"n.json": a, "bundle": d}, {"slug": "s"})
+
+
+def _fake_kaggle(monkeypatch, nonce_out):
+    calls = []
+    monkeypatch.setattr(toon_kaggle, "available", lambda: (True, "ok"))
+    monkeypatch.setattr(toon_kaggle, "user", lambda: "me")
+    monkeypatch.setattr(toon_kaggle.time, "sleep", lambda s: None)
+    monkeypatch.setattr(toon_kaggle, "push_dataset", lambda *a: calls.append(("dataset",)))
+
+    def k(args, timeout=1800, check=True):
+        calls.append(tuple(args[:2]))
+        if args[1] == "push":
+            return "Kernel version 5 successfully pushed."
+        if args[1] == "status":
+            return 'me/yt-auto-toon-voice has status "KernelWorkerStatus.COMPLETE"'
+        if args[1] == "output":
+            d = Path(args[args.index("-p") + 1])
+            (d / "results.json").write_text(json.dumps({"nonce": nonce_out(), "ok": True}))
+        return ""
+    monkeypatch.setattr(toon_kaggle, "_k", k)
+    return calls
+
+
+def test_run_job_waits_for_a_pending_run_instead_of_pushing_again(tmp_path, monkeypatch):
+    f = tmp_path / "narration.json"
+    f.write_text("{}")
+    files, spec = {"narration.json": f}, {"slug": "s"}
+    (tmp_path / "kaggle-voice.pending.json").write_text(json.dumps({"key": toon_kaggle.inputs_key(files, spec), "nonce": "abc"}))
+    calls = _fake_kaggle(monkeypatch, lambda: "abc")
+    res = toon_kaggle.run_job("voice", files, spec, tmp_path, timeout_min=5)
+    assert res["nonce"] == "abc" and ("dataset",) not in calls and ("kernels", "push") not in calls
+    assert not (tmp_path / "kaggle-voice.pending.json").exists()
+
+
+def test_run_job_pushes_when_inputs_changed(tmp_path, monkeypatch):
+    f = tmp_path / "narration.json"
+    f.write_text("{}")
+    (tmp_path / "kaggle-voice.pending.json").write_text(json.dumps({"key": "old", "nonce": "abc"}))
+    pushed = {}
+
+    def nonce():
+        return pushed.get("nonce", "none")
+    calls = _fake_kaggle(monkeypatch, nonce)
+    real_script = toon_kaggle.job_script
+    monkeypatch.setattr(toon_kaggle, "job_script", lambda job, n: pushed.update(nonce=n) or real_script(job, n))
+    res = toon_kaggle.run_job("voice", {"narration.json": f}, {"slug": "s"}, tmp_path, timeout_min=5)
+    assert ("dataset",) in calls and ("kernels", "push") in calls and res["nonce"] == pushed["nonce"] != "abc"

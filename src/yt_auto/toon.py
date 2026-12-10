@@ -391,6 +391,7 @@ def stage_direct(cfg: dict, sc: dict, timings: dict) -> dict:
         print("  scenes exist, skipping")
         return json.loads(fj.read_text())
     comp = comp_id(slug)
+    clear_partial(root, slug)          # a director run that died midway (usage limit, timeout) left half a Short
     prompt = load_prompt("toon_director", slug=slug, comp=comp, reference=tcfg(cfg)["reference"],
                          duration_s=round(timings["duration"], 1), trick_object=sc.get("trick_object", ""),
                          cast=bullets(sc.get("cast"), ["id", "role", "look"]),
@@ -416,6 +417,19 @@ def stage_repair(cfg: dict, sc: dict, issues: str) -> None:
     print("  repair: sending the problems back to the director", flush=True)
     _claude_code(cfg, prompt, 3600, "toon repair")
     _run(["npx", "tsc", "--noEmit", "-p", "."], root, timeout=600, what="type-check after repair")
+
+
+def clear_partial(root: Path, slug: str) -> None:
+    """Remove a Short's folder, its Root.tsx lines and its toon_sounds.py function before the director starts over."""
+    root = Path(root)
+    unregister(root, slug)
+    shutil.rmtree(root / "src/toons" / slug, ignore_errors=True)
+    sp = root / "scripts/toon_sounds.py"
+    if sp.exists():
+        txt = sp.read_text()
+        new = re.sub(rf"^def {re.escape(slug)}\(\):\n.*?(?=^def |^if __name__)", "", txt, flags=re.S | re.M)
+        if new != txt:
+            sp.write_text(new)
 
 
 def unregister(root: Path, slug: str) -> None:
