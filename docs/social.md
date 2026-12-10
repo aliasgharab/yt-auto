@@ -26,10 +26,10 @@ Nothing posts, and nothing is queued, until the `ZERNIO_API_KEY` secret exists.
 |---|---|
 | Handle | **erratastories** (free on all three on 2026-12-08) |
 | Name | **Errata** |
-| Picture | `assets/branding/avatar.png` (800×800). Send it to your phone with LocalSend |
+| Picture | `assets/branding/avatar.png` (800×800). Send it to your phone with LocalSend. It is still the documentary-style picture: swap it for the toon redraw on switch day (`docs/toon-format.md` §8) |
 | Link | `https://youtube.com/@ErrataStories` |
-| Bio, Instagram and Snapchat (150 max) | `True tech stories, explained in minutes. Hacks, bugs and engineering disasters, animated. Full films on YouTube.` |
-| Bio, TikTok (80 max) | `True tech stories, explained in minutes. Full films on YouTube: @ErrataStories` |
+| Bio, Instagram and Snapchat (150 max) | `Real people. Real tricks. One twist. True cartoon stories about the flaw hiding in every system.` |
+| Bio, TikTok (80 max) | `Real people. Real tricks. One twist. More on YouTube: @ErrataStories` |
 | Category (Instagram) | Education (or Digital creator) |
 
 Sign up with an email you control. Keep each password in your password manager, and turn on two-factor login in
