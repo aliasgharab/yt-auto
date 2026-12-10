@@ -1,6 +1,8 @@
 import json
 from datetime import datetime, timedelta, timezone
 
+import pytest
+
 from yt_auto import analytics as an
 
 NOW = datetime(2026, 11, 19, 12, 0, tzinfo=timezone.utc)
@@ -242,6 +244,24 @@ def test_sweep_end_to_end(cfg, fake_notion, no_push):
     s2 = an.sweep(cfg, nc, yt, now=NOW)
     assert s2["followups"] == 0 and len([r for r in nc.rows if r.get("Source") == "follow-up"]) == 1
     assert len(yt.deep_calls) == 1
+
+
+def test_sweep_failure_after_a_followup_does_not_queue_it_twice(cfg, fake_notion, no_push):
+    nc = make_nc(fake_notion)
+    yt = FakeYT({"b0": live(900), "b1": live(900), "b2": live(900), "w": live(1000), "y": live(7)})
+    real = nc.update_row
+
+    def flaky(rid, values):   # the batched writes start with B0's, which fails (after the follow-up exists)
+        if rid == row(nc, "B0")["_id"]:
+            raise RuntimeError("Notion 502")
+        return real(rid, values)
+    nc.update_row = flaky
+    with pytest.raises(RuntimeError):
+        an.sweep(cfg, nc, yt, now=NOW)
+    assert row(nc, "Winner")["Verdict"] == "winner"
+    nc.update_row = real
+    an.sweep(cfg, nc, yt, now=NOW)
+    assert len([r for r in nc.rows if r.get("Source") == "follow-up"]) == 1
 
 
 def test_sweep_deep_failure_is_survivable(cfg, fake_notion):

@@ -14,10 +14,12 @@ all work for any format. To change style, write a new **format builder** and reg
 
 | Item | State |
 |---|---|
-| GitHub workflows `yt-auto`, `heartbeat`, `doctor` | **Disabled 2026-12-07** (paused by the user to switch to a new video format). Ran 2026-11-22 to 12-07 with `default_format: film`: 13 videos live |
+| GitHub workflows `yt-auto`, `heartbeat`, `doctor` | **Disabled 2026-12-07** (paused by the user to switch to a new video format). Ran 2026-11-22 to 12-07 with `default_format: film`: 13 videos live. Only the user re-enables them |
+| New format | **Toon Shorts** (decided 2026-12-08): 40-65 s vertical cartoon stories, 3D sets in three.js inside Remotion (`film/src/toons/`), rendered on Kaggle's free T4 with a CPU fallback. Stories widened to "any system with a flaw" on 2026-12-09. Plan and measurements: `docs/toon-format.md`. The documentary films (§6) are replaced by toons |
 | `pages-build-deployment` (privacy/terms site) | Still on. Keep it: the OAuth consent screen needs it |
-| Notion "Content Pipeline" | Nothing pending. The 4 private Needs Approval videos were deleted from YouTube on 2026-11-22 and their rows set to Rejected |
-| Secrets / tokens | `YOUTUBE_TOKEN` renewed 2026-11-22 with `youtube.force-ssl` (caption upload); rest unchanged |
+| Notion "Content Pipeline" | All 41 Idea rows switched to Format `toon` (2026-12-09). Nothing else pending |
+| Channel | Rebranded in the toon style on 2026-12-09 (avatar, banner, text; `tools/branding.py`). Cross-posting to TikTok and Instagram through Zernio is set up (`docs/social.md`) |
+| Secrets / tokens | `YOUTUBE_TOKEN` renewed 2026-11-22 with `youtube.force-ssl` (caption upload). `ZERNIO_API_KEY`, `KAGGLE_USERNAME` and `KAGGLE_KEY` added 2026-12-09 |
 
 **Restart:**
 ```bash
@@ -33,24 +35,34 @@ If more than about 7 days have passed, check the YouTube token first: `uv run yt
 ## 2. The big picture
 
 ```
-            ┌──────────── scheduler (GitHub Actions; heartbeat.yml dispatches on time) ────────────┐
-            │ preflight 07:15Z │ nightly 07:30Z │ publish every 30 min │ weekly Sun 15:00Z         │
-            └────────┬──────────────────┬──────────────────┬───────────────────┬──────────────────┘
-                     │                  │                  │                   │
-              logins check       IDEA → BUILD → QA     schedule/flip      research + stats + analyze
-                                        │                  │                   │
-                                        ▼                  ▼                   ▼
-   ┌──────────────────────── Notion "Content Pipeline" DB = the ONLY state ─────────────────────────┐
-   │ Idea → Scripted → Rendered → Needs Approval → Scheduled → Live    (Rejected / Failed)          │
-   │ + "What Works" page (analyst guidance fed back into the script writer)                         │
-   └────────────────────────────────────────────────────────────────────────────────────────────────┘
-                                        │
-                     YouTube Data API: private upload → publishAt at next free slot → public
+            ┌──────────── scheduler (GitHub Actions; heartbeat.yml dispatches on time) ─────────────────┐
+            │ preflight 07:15Z │ nightly 07:30Z │ publish every 30 min        │ weekly Sun 15:00Z      │
+            └────────┬──────────────────┬──────────────────┬────────────────────────┬────────────────┘
+                     │                  │                  │                        │
+              logins check     heal Failed rows,     schedule / flip Live,   research + stats +
+                               then IDEA → BUILD     crosspost, stats --due  analyze + report
+                                        │                  │                        │
+              BUILD (format builder)    │                  │                        │
+              toon: script (Claude) → voice + render on    │                        │
+              Kaggle's T4, else the runner's CPU →         │                        │
+              QA → repair → private YouTube preview        │                        │
+                                        ▼                  ▼                        ▼
+   ┌──────────────────────── Notion "Content Pipeline" DB = the ONLY state ──────────────────────────────┐
+   │ Idea → Scripted → Rendered → Needs Approval → Scheduled → Live    (Rejected / Failed → healed)      │
+   │ + "What Works" page (analyst guidance + scoreboard fed back into the script writer)                 │
+   │ + JSON columns: Checkpoints, Levers (learn.py), Crosspost (social.py), Thumb Test (thumbtest.py)    │
+   └─────────────────────────────────────────────────────────────────────────────────────────────────────┘
+                     │                                   │                           │
+     YouTube Data API: private upload →      Zernio: TikTok + Instagram     GitHub releases (public repo):
+     publishAt at the next free slot →       Reels, 1 h after the video     film-<slug> renders, the
+     public; Analytics API for stats         is public on YouTube           `crosspost` queue of vertical renders
                      ntfy.sh: ONE push a week, the metrics summary (yt-auto report)
 ```
 
 The runners are ephemeral, so all state lives in Notion rows. Video files live only in the job dir
 until they are uploaded to YouTube as **private**. Approving a row then just sets `publishAt`. Nothing is re-uploaded.
+Vertical renders also go to the `crosspost` release until Zernio has posted them, and a film's render, script and
+thumbnails go to its `film-<slug>` release (healing, compilations and thumbnail tests read them back).
 
 ---
 
@@ -64,8 +76,9 @@ until they are uploaded to YouTube as **private**. Approving a row then just set
   Verdict, Ratio 72h, Series, Alerts (dedupe + state tags: `heal:N`, `err:*`, `qa:*`, `healed`, `requeue:N`),
   Levers (learn.py experiment JSON).
 - `pipeline.py` commands: `nightly`, `publish`, `stats`, `research`, `analyze`, `requeue`, `ntfy-topic`;
-  `report.py`: `report` (the weekly push).
-  A file lock stops two runs from overlapping.
+  `report.py`: `report` (the weekly push); `social.py`: `crosspost`; `heal.py`: `preflight`.
+  A file lock stops two runs from overlapping on one machine. On GitHub Actions each run has its own runner, so
+  only the workflow's `concurrency` groups keep runs apart (nightly and publish are in different groups).
 
 ### 3.2 Ideas: `agents.py` (researcher), analytics follow-ups
 - The researcher pulls HN, Reddit and YouTube search signals. A helper LLM turns them into new **Idea** rows, deduplicated by title.
@@ -80,8 +93,9 @@ and expects a **job dir** back (contract in §4). Today's builders:
 | Builder | Style | Steps |
 |---|---|---|
 | `build_short` → `duo.py` (**RETIRED 2026-12-07**, `duo.enabled: false`: other people's copyrighted characters, cloned voices and gameplay; rows of Format `short` are closed as Rejected by `produce()`, never built. Film-cut Shorts are unaffected) | Hiro asks / Baymax explains over Minecraft parkour, ≤ 29 s, 9:16 | Claude writes dialogue JSON (`prompts/duo_writer.md`), helper LLM edits it (`duo_editor.md`), similarity guard. Voices are Chatterbox zero-shot clones (RVC/Kokoro behind a flag), tempo, max-seconds cap. `cards.py` makes animated emoji pop-up cards. `captions.py` aligns words with faster-whisper. ffmpeg composites over a random gameplay segment |
-| `build(cfg, "long")` | Old slide explainer, 16:9, 6–9 min | `script.py` makes scenes, `render.py` (Pillow, Ayu dark) makes keyframes, `tts.py` (Kokoro) narrates, then captions, then `assemble.py` (ffmpeg xfade), plus `thumbnail.py` |
-| `tools/story_test.py` | Single-narrator story / "what if" world, 60–150 s | Test only. Not wired into the nightly |
+| `build(cfg, "long")` | Old slide explainer, 16:9, 6–9 min | `script.py` makes scenes, `render.py` (Pillow, Ayu dark) makes keyframes, `tts.py` (Kokoro) narrates, then captions, then `assemble.py` (ffmpeg xfade), plus `thumbnail.py`. Not used by the nightly; only `yt-auto make --format long` reaches it |
+| `film.build_film` (**replaced by toons 2026-12-08**) | 2–3 min Remotion documentary, 16:9, plus a vertical Short cut from it (`cuts.py`) and monthly compilations | See §6 |
+| `toon.build_toon` (being wired into the nightly) | 40–65 s vertical cartoon story Short (three.js sets in Remotion) | Claude writes the script, Chatterbox voices it, Claude Code directs the scenes from the `phreak` reference, Remotion renders on Kaggle's T4 (CPU fallback on the runner). Plan: `docs/toon-format.md` |
 
 ### 3.4 QA: `agents.qa` → `qa.json`
 - Python checks first (ffprobe: duration, resolution, audio present, loudness, word count).
@@ -153,17 +167,21 @@ and expects a **job dir** back (contract in §4). Today's builders:
 
 ### 3.8 LLM policy: `helper.py`
 - Only the Claude subscription costs money. There is no API key: everything runs headless `claude -p`.
-- A free helper model (opencode `deepseek-v4.1-flash-free`) runs first for editor, story_editor, research,
+- A free helper model (opencode `deepseek-v4.1-flash-free`) runs first for editor, research,
   analyze, compilation and retitle. Claude is the fallback. Script *writing* and vision QA always use Claude.
 
 ### 3.9 Infra
 - GitHub Actions on a public repo (free runners). Big assets (gameplay, voices, models) are in a
   release on the private `yt-auto-assets` repo, fetched by `deploy/ci/fetch_assets.sh`. Heavy setup steps run only for the nightly.
-- `heartbeat.yml` is a self-re-dispatching runner that triggers tasks on time, because native cron fires 8–9 h late.
-  A `gate` job stops a second nightly on the same day.
+- `heartbeat.yml` is a self-re-dispatching runner that triggers tasks on time, because native cron fires hours late.
+  It hands over to the next heartbeat at a :45 tick before its 350-min timeout (fixed 2026-12-10: until then every
+  dispatched heartbeat timed out and only the late native cron restarted the chain). A `gate` job stops a second
+  nightly on the same day.
 - `deploy/systemd/*` has the same schedule as user timers (laptop alternative, not installed).
 - Secrets: `CLAUDE_CODE_OAUTH_TOKEN`, `NOTION_JSON`, `YOUTUBE_CLIENT_SECRET`, `YOUTUBE_TOKEN`,
-  `NTFY_TOPIC`, `ASSETS_TOKEN`.
+  `NTFY_TOPIC`, `ASSETS_TOKEN`, `ZERNIO_API_KEY` (cross-posting), `KAGGLE_USERNAME` + `KAGGLE_KEY` (toon voice and
+  render on Kaggle). The repo is public: run logs and run artifacts can be read by anyone, so nothing may print a
+  secret or personal data.
 
 ---
 
@@ -321,8 +339,11 @@ src/yt_auto/
   heal.py       retry / diagnose / preflight        notify.py    ntfy.sh (send) + event (log only)
   learn.py      levers (Thompson) + live retitles   report.py    weekly metrics push
   social.py     TikTok/Instagram cross-posts (Zernio)
-  prompts/      duo_writer, duo_editor, story_*, qa_vision, research, analyze
-tools/          story_test.py, branding.py, make_ref.py, clean_voice.py, rvc/, clone/ (Chatterbox venv)
+  film.py       documentary films (replaced)        cuts.py      film Shorts, compilations, releases
+  seo.py        playlists + search terms            thumbs.py    film thumbnails (design + review)
+  thumbtest.py  thumbnail A/B/C rotation            config.py    config.yaml + font lookup
+  prompts/      writer/director/repair prompts per format, qa_*, research*, analyze, thumb_*
+tools/          branding.py, kaggle/, make_ref.py + clean_voice.py + rvc/ (duo voice cloning, retired), clone/ (Chatterbox venv)
 deploy/         ci/*.sh (assets, fonts, rvc), systemd/*.timer, install.sh
 .github/workflows/  yt-auto.yml, heartbeat.yml, doctor.yml
 docs/           ci-setup, youtube-setup, analytics, rvc-kaggle, privacy/terms (GitHub Pages)

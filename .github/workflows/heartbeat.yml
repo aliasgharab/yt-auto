@@ -9,7 +9,7 @@ name: heartbeat
 on:
   workflow_dispatch:
   schedule:
-    - cron: "7 */6 * * *"   # restarts a broken chain, if GitHub cron ever works
+    - cron: "7 */6 * * *"   # restarts a broken chain (this cron does fire, but often 1-2 h late)
 
 concurrency:
   group: heartbeat           # one chain; a newer pending run replaces an older pending one
@@ -43,6 +43,9 @@ jobs:
             done
             echo "::warning::could not dispatch $1"
           }
+          handover_ok() {   # $1 = UTC hour (HH), $2 = ISO weekday (7 = Sunday)
+            [ "$1" != 06 ] && [ "$1" != 07 ] && ! { [ "$2" = 7 ] && [ "$1" = 14 ]; }
+          }
           while :; do
             # sleep to the next quarter hour
             now=$(date +%s); sleep $(( 900 - now % 900 + 5 ))
@@ -53,10 +56,17 @@ jobs:
               15:00) [ "$dow" = 7 ] && go weekly || go publish ;;
               *:00|*:30) go publish ;;
             esac
-            # hand over after ~5 h, at a :45 tick, away from the 07:xx and Sunday 15:xx jobs
-            if [ $(( $(date +%s) - start )) -gt 18000 ] && [ "${hm#*:}" = 45 ] \
-               && [ "${hm%:*}" != 06 ] && [ "${hm%:*}" != 07 ] && ! { [ "$dow" = 7 ] && [ "${hm%:*}" = 14 ]; }; then
-              break
+            # Hand over at a :45 tick, never in 06:xx/07:xx (preflight, nightly) or Sunday 14:xx (weekly): at the
+            # last allowed :45 tick before ~5 h 40 min, as the job is killed at timeout-minutes (5 h 50 min).
+            # (The old rule "past 5 h, then the next allowed :45" never fired for a run dispatched at :45: its
+            # 5th :45 tick comes a few seconds short of 5 h and the 6th is past the timeout, so every
+            # dispatched heartbeat ended "cancelled" without starting the next one, 2026-11-24 to 12-07.)
+            if [ "${hm#*:}" = 45 ] && handover_ok "${hm%:*}" "$dow"; then
+              t=$(date +%s); nx=3600   # seconds to the next :45 tick that allows a hand-over
+              while ! handover_ok "$(date -u -d "@$((t + nx))" +%H)" "$(date -u -d "@$((t + nx))" +%u)"; do
+                nx=$((nx + 3600))
+              done
+              if [ $((t - start + nx)) -gt 20400 ]; then break; fi
             fi
           done
           gh workflow run heartbeat.yml -R "$R" --ref main && echo "next heartbeat dispatched"
