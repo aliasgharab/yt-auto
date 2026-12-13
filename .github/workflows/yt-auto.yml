@@ -102,6 +102,8 @@ jobs:
       CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
       GH_TOKEN: ${{ github.token }}   # gh release create/upload/download for films
       ZERNIO_API_KEY: ${{ secrets.ZERNIO_API_KEY }}   # TikTok/Instagram cross-posting (social.py); unset = off
+      FREELLMAPI_URL: ${{ secrets.FREELLMAPI_URL }}   # FreeLLMAPI fallback pool (freellm.py); unset = off. Reached via Tailscale Funnel on the home machine
+      FREELLMAPI_KEY: ${{ secrets.FREELLMAPI_KEY }}
       HAS_KAGGLE: ${{ secrets.KAGGLE_KEY != '' }}     # the Kaggle login itself is only given to the nightly step
     steps:
       - uses: actions/checkout@v4

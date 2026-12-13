@@ -21,9 +21,10 @@ def pub(i, views, ret=None, fmt="film", picks=None, days=10, **kw):
 def test_ask_title_without_claude_binary_returns_empty(monkeypatch):
     # publish-task runners install no claude/opencode: retitle starts must skip quietly, not
     # raise FileNotFoundError into a per-row warning on every 30-min sweep.
-    from yt_auto import helper
+    from yt_auto import freellm, helper
     monkeypatch.setattr(helper, "call_json", lambda *a, **k: None)
     monkeypatch.setattr(learn.shutil, "which", lambda name: None)
+    monkeypatch.setattr(freellm, "call_json", lambda *a, **k: None)   # no pool either: truly nothing left
     assert learn._ask_title({}, {"Title": "T"}, "T", "STYLE") == ""
 
 

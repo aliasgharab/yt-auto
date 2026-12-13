@@ -371,7 +371,18 @@ def stage_direct(cfg: dict, sc: dict, timings: dict) -> dict:
     res = subprocess.run(cmd, input=prompt, cwd=str(root), capture_output=True, text=True, timeout=t,
                          env={**scrub, **env})
     if res.returncode != 0:
-        raise RuntimeError(f"film director failed: {(res.stderr or res.stdout)[-2500:]}")
+        from . import freellm   # subscription exhausted -> FreeLLMAPI Anthropic surface (toon._claude_code does the same)
+        fenv = freellm.director_env(cfg, {**scrub, **env})
+        if fenv is not None:
+            print(f"  director: Claude failed, retrying via FreeLLMAPI ({freellm.re_base_url(cfg)})", flush=True)
+            res2 = subprocess.run(cmd, input=prompt, cwd=str(root), capture_output=True, text=True, timeout=t, env=fenv)
+            if res2.returncode == 0:
+                res = res2
+            else:
+                res = res2
+                raise RuntimeError(f"film director failed (subscription and FreeLLMAPI): {(res.stderr or res.stdout)[-2500:]}")
+        else:
+            raise RuntimeError(f"film director failed: {(res.stderr or res.stdout)[-2500:]}")
     if not fj.exists():
         raise RuntimeError(f"film director finished without writing {fj.relative_to(root)}: "
                            f"{json.loads(res.stdout).get('result', '')[-1500:] if res.stdout.strip().startswith('{') else res.stdout[-1500:]}")

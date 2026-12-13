@@ -260,10 +260,16 @@ def _ask_title(cfg: dict, row: dict, current: str, style_text: str) -> str:
               f"{style_text}\nRules: max 70 characters; must be true to the video; put the words people search "
               "for near the start; different from the current title; no ALL CAPS, no emoji.")
     res = helper.call_json(prompt, RETITLE_SCHEMA, cfg, "retitle")
+    if res is None and shutil.which("claude"):
+        try:
+            res = _claude(prompt, cfg, RETITLE_SCHEMA)   # itself falls back to FreeLLMAPI (agents._claude)
+        except Exception:  # noqa: BLE001 - claude present but exhausted/broken: freellm below still gets a try
+            res = None
+    if res is None:   # publish runners install no claude: the FreeLLMAPI pool is the retitle brain there
+        from . import freellm
+        res = freellm.call_json(prompt, RETITLE_SCHEMA, cfg, "retitle")
     if res is None:
-        if not shutil.which("claude"):   # publish-task runner: no Claude installed -- retitles start in the weekly sweep
-            return ""
-        res = _claude(prompt, cfg, RETITLE_SCHEMA)
+        return ""
     return " ".join(str(res.get("title", "")).split())[:100]
 
 

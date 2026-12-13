@@ -16,7 +16,7 @@ all work for any format. To change style, write a new **format builder** and reg
 |---|---|
 | GitHub workflows `yt-auto`, `heartbeat`, `doctor` | **Enabled, heartbeat chain restarted 2026-12-13** (was disabled 2026-12-07→12-13 for the format switch; before that ran 2026-11-22 to 12-07 with `default_format: film`: 13 videos live). To pause again: `gh workflow disable yt-auto.yml heartbeat.yml doctor.yml` and cancel the running heartbeat |
 | New format | **Toon Shorts** (live since the 2026-12-13 restart): 90 s vertical cartoon stories, 3D sets in three.js inside Remotion (`film/src/toons/`), voiced + rendered on Kaggle's free T4 with CPU fallbacks. Stories: "any system with a flaw". Plan and measurements: `docs/toon-format.md`. The documentary films (§6) are replaced by toons |
-| Cloud hardening (2026-12-12 review) | Orphan sweeper for killed nightlies (`pipeline._sweep_orphans`); preview-upload failure fails the build instead of stranding the row; publish rescues missing renders from the `toon-<slug>` release and counts failures (`pub:n`, alert, then Failed for heal); voice wav persisted to the release; incremental persist after voice/scenes (release-only after a failure, never un-type-checked code to main); ONE Actions concurrency group for all tasks (cross-runner slot races); heartbeat checks native cron per task; ntfy refuses an invented topic on CI and a failed weekly push reddens the run; director subprocesses get secret-free envs; pinned claude-code/kaggle (`--with six`); gameplay bundle skipped while duo is retired; assets-release preflight check |
+| Cloud hardening (2026-12-12 review) | Orphan sweeper for killed nightlies (`pipeline._sweep_orphans`); preview-upload failure fails the build instead of stranding the row; publish rescues missing renders from the `toon-<slug>` release and counts failures (`pub:n`, alert, then Failed for heal); voice wav persisted to the release; incremental persist after voice/scenes (release-only after a failure, never un-type-checked code to main); ONE Actions concurrency group for all tasks (cross-runner slot races); heartbeat checks native cron per task; ntfy refuses an invented topic on CI and a failed weekly push reddens the run; director subprocesses get secret-free envs; pinned claude-code/kaggle (`--with six`); gameplay bundle skipped while duo is retired; assets-release preflight check. **FreeLLMAPI fallback (2026-12-13):** Claude → free pool for every JSON task + director retry via the Anthropic surface; preflight-checked; CI reaches it over Tailscale Funnel (`FREELLMAPI_URL`/`FREELLMAPI_KEY` secrets) |
 | `pages-build-deployment` (privacy/terms site) | Still on. Keep it: the OAuth consent screen needs it |
 | Notion "Content Pipeline" | All 41 Idea rows switched to Format `toon` (2026-12-09). Nothing else pending |
 | Channel | Rebranded in the toon style on 2026-12-09 (avatar, banner, text; `tools/branding.py`). Cross-posting to TikTok and Instagram through Zernio is set up (`docs/social.md`) |
@@ -168,10 +168,20 @@ and expects a **job dir** back (contract in §4). Today's builders:
   test (no push). Merging re-queues that run's rows; the heal pass also keeps retrying them.
 - `preflight` checks all logins before the nightly runs.
 
-### 3.8 LLM policy: `helper.py`
+### 3.8 LLM policy: `helper.py` + `freellm.py`
 - Only the Claude subscription costs money. There is no API key: everything runs headless `claude -p`.
 - A free helper model (opencode `deepseek-v4.1-flash-free`) runs first for editor, research,
   analyze, compilation and retitle. Claude is the fallback. Script *writing* and vision QA always use Claude.
+- **FreeLLMAPI fallback (2026-12-13):** when Claude is exhausted — the org monthly limit (`429
+  usage_limit_reached`) took the pipeline down on 2026-12-13 — `agents._claude` retries the same
+  prompt+schema against the owner's FreeLLMAPI pool (`auto` → `fusion`, OpenAI-compatible), and the
+  toon/film directors retry once via its Anthropic surface (`ANTHROPIC_BASE_URL`, `director_env`).
+  Tool/vision calls keep the original error (a chat completion can't honor `Read`). Unconfigured
+  (no `FREELLMAPI_URL`/`FREELLMAPI_KEY` secret, no local unified-key file) = silent no-op.
+  In CI the pool is reached over Tailscale Funnel on the home machine (`https://fedora.taild39900.ts.net/v1`);
+  `preflight` checks it like any other login. Quality on the fallback is lower — it's a bridge to
+  the reset, not the default path. The already-scheduled automation at limit-reset stays as a belt
+  to this braces.
 
 ### 3.9 Infra
 - GitHub Actions on a public repo (free runners). Big assets (gameplay, voices, models) are in a

@@ -41,9 +41,21 @@ def _claude(prompt: str, cfg: dict, schema: dict, *, tools: str = "", add_dirs: 
         cmd += ["--allowedTools", tools]
     for d in add_dirs:
         cmd += ["--add-dir", str(d)]
-    res = subprocess.run(cmd, input=prompt, capture_output=True, text=True, timeout=timeout,
-                         cwd=str(cwd) if cwd else None)
-    return _parse_claude_output(res)
+    try:
+        res = subprocess.run(cmd, input=prompt, capture_output=True, text=True, timeout=timeout,
+                             cwd=str(cwd) if cwd else None)
+        return _parse_claude_output(res)
+    except Exception as claude_err:
+        # Subscription exhausted (429 usage_limit_reached) or claude missing: FreeLLMAPI pool
+        # answers instead (freellm.py). Tool calls (QA vision via Read) cannot be honored by a
+        # plain chat completion -- those keep the original error.
+        if tools:
+            raise
+        from . import freellm
+        obj = freellm.call_json(prompt, schema, cfg, task="claude")
+        if obj is not None:
+            return obj
+        raise claude_err
 
 
 def _parse_claude_output(res: subprocess.CompletedProcess) -> dict:

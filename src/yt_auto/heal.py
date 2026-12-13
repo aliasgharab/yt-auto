@@ -225,6 +225,13 @@ def _check_kaggle(cfg, opener=None):
     return u
 
 
+def _check_freellmapi(cfg):
+    """The fallback pool itself: configured-but-unreachable is alert-worthy (it is the only thing
+    standing between a Claude limit and a dead pipeline); unconfigured is a clean skip."""
+    from . import freellm
+    return freellm.ping(cfg)
+
+
 def _check_assets(cfg):
     """CI only: the private yt-auto-assets release is reachable with ASSETS_TOKEN. The Assets step
     is a hard nightly gate, but nothing checked it: an expired token failed setup with no alert
@@ -248,7 +255,7 @@ def _check_assets(cfg):
 
 CHECKS = {"notion": _check_notion, "youtube": _check_youtube, "claude": _check_claude,
           "chatterbox": _check_chatterbox, "zernio": _check_zernio, "kaggle": _check_kaggle,
-          "assets": _check_assets}
+          "assets": _check_assets, "freellmapi": _check_freellmapi}
 QUICK = ("notion", "youtube", "zernio", "kaggle")     # no model call, no model load: cheap enough every 6 h
 
 # what to do, in one line, for each broken login (shown in the phone alert)
@@ -259,6 +266,7 @@ FIX = {
     "chatterbox": "the CPU voice model failed to load (see the run log)",
     "zernio": "reconnect TikTok/Instagram in Zernio (Connections), or save a new ZERNIO_API_KEY secret",
     "kaggle": "save a new Kaggle key as the KAGGLE_KEY secret; voice and render use the CPU meanwhile",
+    "freellmapi": "the FreeLLMAPI fallback is unreachable: check the FREELLMAPI_URL/FREELLMAPI_KEY secrets and that the machine hosting it is on (Tailscale Funnel)",
 }
 
 

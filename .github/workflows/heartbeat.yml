@@ -26,10 +26,12 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       R: ${{ github.repository }}
+      HEALTHCHECK_URL: ${{ secrets.HEALTHCHECK_URL }}   # optional dead-man's switch (e.g. healthchecks.io ping URL); unset = off
     steps:
       - name: Dispatch yt-auto tasks on time, then hand over to the next heartbeat
         run: |
           start=$(date +%s)
+          [ -n "${HEALTHCHECK_URL:-}" ] && curl -fsS -m 10 "$HEALTHCHECK_URL" >/dev/null 2>&1 || true   # dead-man's switch: silence = alerts verify the chain lives
           native_cron_alive() {   # $1 = task: a SCHEDULE run OF THAT TASK in the last 45 min => its cron works.
             # (Per-task since 2026-12-12: the old any-task check was always suppressed by the every-30-min
             # publish cron, so the on-time nightly dispatch never happened -- the exact 16:17Z delay it
