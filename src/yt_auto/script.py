@@ -62,16 +62,26 @@ VISUAL_GUIDE = """Visual types (pick the one that best SHOWS what the narration 
 def _call_claude(prompt: str, cfg: dict, schema: dict | None = None) -> dict:
     llm = cfg["llm"]
     if llm["backend"] == "claude-cli":
+        schema = schema or SCRIPT_SCHEMA
         cmd = ["claude", "-p", "--output-format", "json", "--model", llm["model"],
-               "--json-schema", json.dumps(schema or SCRIPT_SCHEMA), "--tools", "",
+               "--json-schema", json.dumps(schema), "--tools", "",
                "--no-session-persistence"]
-        res = subprocess.run(cmd, input=prompt, capture_output=True, text=True, timeout=900)
-        if res.returncode != 0:
-            raise RuntimeError(f"claude CLI failed: {res.stderr[-2000:]}")
-        out = json.loads(res.stdout)
-        if isinstance(out.get("structured_output"), dict):
-            return out["structured_output"]
-        return _extract_json(out.get("result", ""))
+        try:
+            res = subprocess.run(cmd, input=prompt, capture_output=True, text=True, timeout=900)
+            if res.returncode != 0:
+                raise RuntimeError(f"claude CLI failed: {res.stderr[-2000:]}")
+            out = json.loads(res.stdout)
+            if out.get("is_error"):
+                raise RuntimeError(f"claude CLI error: {str(out.get('result'))[:500]}")
+            if isinstance(out.get("structured_output"), dict):
+                return out["structured_output"]
+            return _extract_json(out.get("result", ""))
+        except Exception as claude_err:   # subscription exhausted -> FreeLLMAPI pool (agents._claude does the same)
+            from . import freellm
+            obj = freellm.call_json(prompt, schema, cfg, task="claude")
+            if obj is not None:
+                return obj
+            raise claude_err
     raise ValueError(f"unknown llm backend {llm['backend']}")
 
 

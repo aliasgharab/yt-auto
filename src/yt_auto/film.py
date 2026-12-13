@@ -161,8 +161,15 @@ def _claude_json(prompt: str, cfg: dict, schema: dict, model: str | None = None,
     from .agents import _parse_claude_output
     cmd = ["claude", "-p", "--output-format", "json", "--model", model or cfg["llm"]["model"],
            "--json-schema", json.dumps(schema), "--tools", "", "--no-session-persistence"]
-    res = subprocess.run(cmd, input=prompt, capture_output=True, text=True, timeout=timeout)
-    return _parse_claude_output(res)
+    try:
+        res = subprocess.run(cmd, input=prompt, capture_output=True, text=True, timeout=timeout)
+        return _parse_claude_output(res)
+    except Exception as claude_err:   # subscription exhausted -> FreeLLMAPI pool (agents._claude does the same)
+        from . import freellm
+        obj = freellm.call_json(prompt, schema, cfg, task="claude")
+        if obj is not None:
+            return obj
+        raise claude_err
 
 
 def write_script(cfg: dict, topic: str | None, past: list[str], guidance: str = "",
@@ -455,9 +462,17 @@ def stage_repair(cfg: dict, sc: dict, issues: str) -> None:
     cmd = ["claude", "-p", "--output-format", "json", "--model", fcfg(cfg)["director_model"],
            "--permission-mode", "acceptEdits", "--allowedTools", *tools, "--no-session-persistence"]
     print("  repair: sending QA issues back to the director", flush=True)
-    res = subprocess.run(cmd, input=prompt, cwd=str(root), capture_output=True, text=True, timeout=3600)
+    scrub = {k: v for k, v in os.environ.items()   # same scrub as the director (stage_scenes)
+             if not k.startswith(("KAGGLE_", "ZERNIO_")) and k not in ("GH_TOKEN", "GITHUB_TOKEN")}
+    res = subprocess.run(cmd, input=prompt, cwd=str(root), capture_output=True, text=True, timeout=3600, env=scrub)
     if res.returncode != 0:
-        raise RuntimeError(f"film repair failed: {(res.stderr or res.stdout)[-1500:]}")
+        from . import freellm   # subscription exhausted -> FreeLLMAPI Anthropic surface, one retry
+        fenv = freellm.director_env(cfg, scrub)
+        if fenv is not None:
+            print("  repair: Claude failed, retrying via FreeLLMAPI", flush=True)
+            res = subprocess.run(cmd, input=prompt, cwd=str(root), capture_output=True, text=True, timeout=3600, env=fenv)
+        if res.returncode != 0:
+            raise RuntimeError(f"film repair failed: {(res.stderr or res.stdout)[-1500:]}")
     _run(["npx", "tsc", "--noEmit", "-p", "."], root, timeout=600, what="type-check after repair")
 
 

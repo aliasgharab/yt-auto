@@ -99,6 +99,20 @@ def test_claude_fallback_to_freellm(monkeypatch):
         agents._claude("p", CFG, SCHEMA, tools="Read")
 
 
+def test_film_and_script_claude_fallbacks(monkeypatch):
+    """film._claude_json and script._call_claude are separate CLI sites (toon/film/duo scripts):
+    both must fall back too, not just agents._claude (missed on 2026-12-13, first CI proof)."""
+    from yt_auto import film, script
+
+    def boom(*a, **k):
+        return subprocess.CompletedProcess([], 1, stdout="", stderr="429 usage_limit_reached")
+    monkeypatch.setattr(film.subprocess, "run", boom)
+    monkeypatch.setattr(script.subprocess, "run", boom)
+    monkeypatch.setattr(freellm, "call_json", lambda *a, **k: {"title": "pool"})
+    assert film._claude_json("p", CFG, SCHEMA) == {"title": "pool"}
+    assert script._call_claude("p", CFG, SCHEMA) == {"title": "pool"}
+
+
 def test_preflight_freellmapi_skipped_when_unconfigured(monkeypatch, tmp_path):
     monkeypatch.delenv("FREELLMAPI_KEY", raising=False)
     monkeypatch.setattr(freellm, "LOCAL_KEY_FILE", tmp_path / "missing")
