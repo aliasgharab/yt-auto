@@ -4,6 +4,34 @@ from pathlib import Path
 from yt_auto import film, pipeline
 
 
+def test_make_short_generates_sfx_when_missing(tmp_path, monkeypatch):
+    """Fresh-runner heal re-cuts died on missing sfx/impact.wav (gitignored, generated):
+    make_short must run stage_sounds first when the wav is absent, and skip it when present."""
+    from yt_auto import cuts
+    cfg = {"_root": tmp_path, "film": {"dir": "film"}}
+    film_job = tmp_path / "out" / "20261201-x-film"
+    film_job.mkdir(parents=True)
+    (film_job / "video.mp4").write_bytes(b"v")
+    sc = {"slug": "x", "subject": "Subject", "summary": "Sum", "hashtags": ["#a"],
+          "lines": [{"text": "one", "pause": 1.0}, {"text": "two", "pause": 0.2}]}
+    timings = {"lines": [{"text": "one", "start": 0.0, "end": 2.0, "startFrame": 0, "endFrame": 60},
+                         {"text": "two", "start": 2.0, "end": 4.0, "startFrame": 60, "endFrame": 120}]}
+    made = []
+    monkeypatch.setattr(cuts, "_public_copy", lambda *a: "x.mp4")
+    monkeypatch.setattr(cuts, "_render", lambda cfg_, comp, out, props: out.write_bytes(b"r"))
+    monkeypatch.setattr(cuts, "master_audio", lambda raw, out: out.write_bytes(b"v"))
+    monkeypatch.setattr(cuts, "_ffprobe_s", lambda p: 30.0)
+    monkeypatch.setattr(cuts, "stage_sounds", lambda c: made.append(1))
+    cuts.make_short(cfg, sc, timings, film_job)
+    assert made == [1]                      # impact.wav absent on a fresh runner: generated
+    (tmp_path / "film/public/sfx").mkdir(parents=True, exist_ok=True)
+    (tmp_path / "film/public/sfx/impact.wav").write_bytes(b"w")
+    import shutil
+    shutil.rmtree(film_job / "short")
+    cuts.make_short(cfg, sc, timings, film_job)
+    assert made == [1]                      # present now: no regeneration
+
+
 def test_minutes_rounds_up():
     assert film.minutes_for(163) == 3
     assert film.minutes_for(119.5) == 2

@@ -73,6 +73,11 @@ def make_short(cfg: dict, sc: dict, timings: dict, film_job: Path) -> Path:
     if (job / "video.mp4").exists():
         return job
     job.mkdir(exist_ok=True)
+    if not (film_root(cfg) / "public/sfx/impact.wav").exists():
+        # ShortCut plays sfx/impact.wav; the wavs are gitignored/generated, so a FRESH runner
+        # (heal nights re-cutting from the release) must make them first -- 2026-12-13: four
+        # film-cut heals died on "Failed to load .../sfx/impact.wav".
+        stage_sounds(cfg)
     n = short_end_line(sc, timings)
     pause = sc["lines"][n - 1].get("pause", 0.8)
     to = timings["lines"][n - 1]["endFrame"] + VOICE_AT + int(min(pause, 1.2) * FPS)
