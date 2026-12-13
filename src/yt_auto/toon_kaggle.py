@@ -163,6 +163,13 @@ def _k(args: list[str], timeout: int = 1800, check: bool = True) -> str:
     return out
 
 
+def _cancel_kernel(kid: str) -> None:
+    """Delete a queued kernel (`kernels delete -y`: headless, no [yes/no] prompt)."""
+    out = _k(["kernels", "delete", kid, "-y"], timeout=120, check=False)
+    if "deleted" not in out.lower():
+        raise KaggleError(f"kaggle kernels delete {kid}: {out[-400:]}")
+
+
 def push_dataset(u: str, job: str, folder: Path, note: str) -> None:
     (folder / "dataset-metadata.json").write_text(json.dumps(dataset_meta(u, job)))
     did = dataset_id(u, job)
@@ -184,8 +191,9 @@ def run_job(job: str, files: dict[str, Path], spec: dict, out_dir: Path, timeout
     """Upload `files` (+ job.json = spec + nonce) as the job's dataset, run the T4 kernel, wait, download its
     output into out_dir and return its results.json. Raises KaggleError on any failure, and also when the kernel
     is still QUEUED (no T4 free) after queue_timeout_min, so the caller falls back to the CPU at once instead of
-    waiting out the whole timeout (2026-12-10: the account got no T4 all day). The pending note stays, so a
-    resumed build with the same inputs still picks that run up if it ever starts."""
+    waiting out the whole timeout (2026-12-10: the account got no T4 all day). On queue-timeout the queued kernel
+    is CANCELLED and the pending note dropped (a zombie squats one of only 2 batch GPU sessions); the pending
+    note stays only when a kernel is still RUNNING at the overall timeout, for a same-night resume."""
     ok, why = available()
     if not ok:
         raise KaggleError(why)
@@ -233,6 +241,15 @@ def run_job(job: str, files: dict[str, Path], spec: dict, out_dir: Path, timeout
             print(f"  kaggle {job}: {st} ({(time.time() - t0) / 60:.1f} min)", flush=True)
             last, said = st, time.time()
         if st == "queued" and queue_timeout_min and time.time() - t0 > queue_timeout_min * 60:
+            # Cancel the queued kernel: left alone it squats one of the account's 2 batch GPU
+            # sessions (2026-12-13: two zombies -> every later push refused) long after this
+            # runner fell back to CPU. The next attempt pushes fresh (pending note dropped).
+            pend.unlink(missing_ok=True)
+            try:
+                _cancel_kernel(kid)
+                print(f"  kaggle {job}: cancelled queued kernel {kid} (frees a batch GPU session)", flush=True)
+            except Exception as e:  # noqa: BLE001 - best effort; the CPU fallback proceeds either way
+                print(f"  kaggle {job}: could not cancel queued kernel {kid}: {e}", flush=True)
             raise KaggleError(f"kernel {kid} still queued after {queue_timeout_min:.0f} min: no T4 free")
         if st in ("complete", "error", "cancelled"):
             shutil.rmtree(got, ignore_errors=True)

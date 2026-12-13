@@ -622,8 +622,11 @@ def test_run_job_gives_up_early_while_no_t4_is_free(tmp_path, monkeypatch):
             return 'me/yt-auto-toon-voice has status "KernelWorkerStatus.QUEUED"'
         return ""
     monkeypatch.setattr(toon_kaggle, "_k", k)
+    cancelled = []
+    monkeypatch.setattr(toon_kaggle, "_cancel_kernel", cancelled.append)
     with pytest.raises(toon_kaggle.KaggleError, match="still queued after 20 min"):
         toon_kaggle.run_job("voice", {"narration.json": f}, {"slug": "s"}, tmp_path, timeout_min=60, queue_timeout_min=20)
     assert clock[0] - 1000 < 25 * 60                               # long before the 60 min timeout
-    assert (tmp_path / "kaggle-voice.pending.json").exists()      # a resumed build can still pick that run up
+    assert cancelled == ["me/yt-auto-toon-voice"]                  # zombie cancelled: frees a batch GPU session
+    assert not (tmp_path / "kaggle-voice.pending.json").exists()   # pending note dropped with it (next push is fresh)
     assert toon._queue_min(toon.tcfg({})) == 20.0 and toon._queue_min({"kaggle": {"queue_timeout_min": 0}}) is None
