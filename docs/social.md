@@ -73,8 +73,8 @@ each app's security settings.
    You should see a `tiktok` line (`@errata55` until the username changes) and an `instagram` line
    (`@erratastories`).
 
-The pipeline is paused (2026-12-07), so cross-posting starts with the first vertical video published after you
-re-enable the workflows.
+Cross-posting runs in the cloud with the pipeline (restarted 2026-12-13): the `ZERNIO_API_KEY` secret is set, so
+vertical videos cross-post to TikTok + Instagram as they go Live on YouTube.
 
 ## 4. How it runs
 

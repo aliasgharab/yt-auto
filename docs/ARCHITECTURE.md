@@ -10,12 +10,13 @@ all work for any format. To change style, write a new **format builder** and reg
 
 ---
 
-## 1. Current state (Errata, paused 2026-12-07 for a format switch)
+## 1. Current state (Errata, RUNNING headless in the cloud since 2026-12-13)
 
 | Item | State |
 |---|---|
-| GitHub workflows `yt-auto`, `heartbeat`, `doctor` | **Disabled 2026-12-07** (paused by the user to switch to a new video format). Ran 2026-11-22 to 12-07 with `default_format: film`: 13 videos live. Only the user re-enables them |
-| New format | **Toon Shorts** (decided 2026-12-08): 40-65 s vertical cartoon stories, 3D sets in three.js inside Remotion (`film/src/toons/`), rendered on Kaggle's free T4 with a CPU fallback. Stories widened to "any system with a flaw" on 2026-12-09. Plan and measurements: `docs/toon-format.md`. The documentary films (§6) are replaced by toons |
+| GitHub workflows `yt-auto`, `heartbeat`, `doctor` | **Enabled, heartbeat chain restarted 2026-12-13** (was disabled 2026-12-07→12-13 for the format switch; before that ran 2026-11-22 to 12-07 with `default_format: film`: 13 videos live). To pause again: `gh workflow disable yt-auto.yml heartbeat.yml doctor.yml` and cancel the running heartbeat |
+| New format | **Toon Shorts** (live since the 2026-12-13 restart): 90 s vertical cartoon stories, 3D sets in three.js inside Remotion (`film/src/toons/`), voiced + rendered on Kaggle's free T4 with CPU fallbacks. Stories: "any system with a flaw". Plan and measurements: `docs/toon-format.md`. The documentary films (§6) are replaced by toons |
+| Cloud hardening (2026-12-12 review) | Orphan sweeper for killed nightlies (`pipeline._sweep_orphans`); preview-upload failure fails the build instead of stranding the row; publish rescues missing renders from the `toon-<slug>` release and counts failures (`pub:n`, alert, then Failed for heal); voice wav persisted to the release; incremental persist after voice/scenes (release-only after a failure, never un-type-checked code to main); ONE Actions concurrency group for all tasks (cross-runner slot races); heartbeat checks native cron per task; ntfy refuses an invented topic on CI and a failed weekly push reddens the run; director subprocesses get secret-free envs; pinned claude-code/kaggle (`--with six`); gameplay bundle skipped while duo is retired; assets-release preflight check |
 | `pages-build-deployment` (privacy/terms site) | Still on. Keep it: the OAuth consent screen needs it |
 | Notion "Content Pipeline" | All 41 Idea rows switched to Format `toon` (2026-12-09). Nothing else pending |
 | Channel | Rebranded in the toon style on 2026-12-09 (avatar, banner, text; `tools/branding.py`). Cross-posting to TikTok and Instagram through Zernio is set up (`docs/social.md`) |
@@ -95,7 +96,7 @@ and expects a **job dir** back (contract in §4). Today's builders:
 | `build_short` → `duo.py` (**RETIRED 2026-12-07**, `duo.enabled: false`: other people's copyrighted characters, cloned voices and gameplay; rows of Format `short` are closed as Rejected by `produce()`, never built. Film-cut Shorts are unaffected) | Hiro asks / Baymax explains over Minecraft parkour, ≤ 29 s, 9:16 | Claude writes dialogue JSON (`prompts/duo_writer.md`), helper LLM edits it (`duo_editor.md`), similarity guard. Voices are Chatterbox zero-shot clones (RVC/Kokoro behind a flag), tempo, max-seconds cap. `cards.py` makes animated emoji pop-up cards. `captions.py` aligns words with faster-whisper. ffmpeg composites over a random gameplay segment |
 | `build(cfg, "long")` | Old slide explainer, 16:9, 6–9 min | `script.py` makes scenes, `render.py` (Pillow, Ayu dark) makes keyframes, `tts.py` (Kokoro) narrates, then captions, then `assemble.py` (ffmpeg xfade), plus `thumbnail.py`. Not used by the nightly; only `yt-auto make --format long` reaches it |
 | `film.build_film` (**replaced by toons 2026-12-08**) | 2–3 min Remotion documentary, 16:9, plus a vertical Short cut from it (`cuts.py`) and monthly compilations | See §6 |
-| `toon.build_toon` (being wired into the nightly) | 40–65 s vertical cartoon story Short (three.js sets in Remotion) | Claude writes the script, Chatterbox voices it, Claude Code directs the scenes from the `phreak` reference, Remotion renders on Kaggle's T4 (CPU fallback on the runner). Plan: `docs/toon-format.md` |
+| `toon.build_toon` (**the live default format**) | 90 s vertical cartoon story Short (three.js sets in Remotion) | Claude writes the script, Chatterbox voices it, Claude Code directs the scenes from the `phreak` reference, Remotion renders on Kaggle's T4 (CPU fallback on the runner). Plan: `docs/toon-format.md`. Stage order + incremental persist: `toon._build_toon` |
 
 ### 3.4 QA: `agents.qa` → `qa.json`
 - Python checks first (ffprobe: duration, resolution, audio present, loudness, word count).
