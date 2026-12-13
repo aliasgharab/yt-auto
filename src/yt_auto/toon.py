@@ -661,6 +661,12 @@ def persist_toon(cfg: dict, job: Path, sc: dict, release_only: bool = False) -> 
     wav = film_root(cfg) / "public/voice" / f"{slug}.wav"
     if wav.exists():
         shutil.copy2(wav, Path(job) / "voice.wav")   # without it every heal night re-voices from scratch
+    # the narration spec + timings ride along too: stage_voice's cache needs all of them to skip
+    for src, name in ((film_root(cfg) / "narration" / f"{slug}.json", "narration.json"),
+                      (film_root(cfg) / "public/voice" / f"{slug}.json", "voice-timings.json"),
+                      (film_root(cfg) / "public/voice" / f"{slug}.words.json", "voice-words.json")):
+        if src.exists():
+            shutil.copy2(src, Path(job) / name)
     paths = [] if release_only else [f"film/src/toons/{slug}", "film/src/toon", "film/src/Root.tsx",
                                      "film/scripts/toon_sounds.py", f"film/narration/{slug}.json",
                                      f"film/public/voice/{slug}.json", f"film/public/voice/{slug}.words.json"]
@@ -752,21 +758,25 @@ def gate_script(cfg: dict, sc: dict, topic, past, guidance, fb, levers, rewrites
 
 
 def fit_length(cfg: dict, sc: dict, job: Path, timings: dict) -> tuple[dict, dict]:
-    """The voice decides the length: narration outside SPEECH_S gets ONE rewrite of the same story to the word count
-    that measured voice would need, then a re-voice. Still outside -> RuntimeError (never a 75 s 'Short')."""
+    """The voice decides the length: narration outside SPEECH_S gets up to TWO rewrites of the same story to the
+    word count that measured voice would need, re-voicing after each. One rewrite is not always enough: the pace
+    drifts between drafts (2026-12-13: 303 words at 96 s, the ~280-word rewrite voiced at 102 s -- CPU pace is
+    not the T4 pace, and line lengths move it too). Still outside -> RuntimeError (heal.diagnose maps it to
+    timeout/resume, never a 75 s 'Short', never a bug)."""
     lo, hi = SPEECH_S
-    for attempt in range(2):
+    for attempt in range(3):
         d = float(timings["duration"])
         if lo <= d <= hi:
             return sc, timings
-        if attempt:
+        if attempt == 2:
             break
         words = sum(len(ln["text"].split()) for ln in sc["lines"])
         want = word_target(words, d)
         print(f"  narration is {d:.1f} s ({words} words), outside {lo:.0f}-{hi:.0f} s: rewriting to ~{want} words", flush=True)
         new = write_script(cfg, sc["subject"], [], "", [
-            f"LENGTH: the voiced narration of your last draft ran {d:.0f} seconds at {words} words. Keep the same story, "
-            f"hook and twist but write {want - 5}-{want + 5} words in total (it must voice to {lo:.0f}-{hi:.0f} seconds)."],
+            f"LENGTH: the voiced narration of your last draft ran {d:.0f} seconds at {words} words "
+            f"({words / max(d, 1):.1f} words/second). Keep the same story, hook and twist but write "
+            f"{want - 5}-{want + 5} words in total (it must voice to {lo:.0f}-{hi:.0f} seconds)."],
             sc.get("levers") or {})
         new = gate_script(cfg, {**new, "slug": sc["slug"]}, sc.get("topic"), [], "", [], sc.get("levers") or {}, rewrites=1)
         new["slug"], new["levers"], new["topic"] = sc["slug"], sc.get("levers"), sc.get("topic", "")

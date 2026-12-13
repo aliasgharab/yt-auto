@@ -152,8 +152,9 @@ def persist(cfg: dict, job: Path, paths: list[str], message: str, tag: str, titl
                     print("  persist: could not push the generated code after 3 tries", flush=True)
         except Exception as e:  # noqa: BLE001 - never lose the video over a git hiccup
             print(f"  persist: git push failed: {e}", flush=True)
-    assets = [str(job / f) for f in ("video.mp4", "script.json", "voice.wav", "thumbnail.jpg", "thumbnail_b.jpg",
-                                     "thumbnail_c.jpg") if (job / f).exists()]
+    assets = [str(job / f) for f in ("video.mp4", "script.json", "voice.wav", "narration.json", "voice-timings.json",
+                                     "voice-words.json", "thumbnail.jpg", "thumbnail_b.jpg", "thumbnail_c.jpg")
+              if (job / f).exists()]
     try:
         if subprocess.run(["gh", "release", "view", tag], cwd=root, capture_output=True).returncode != 0:
             subprocess.run(["gh", "release", "create", tag, "--title", title, "--notes", notes, "--latest=false"],

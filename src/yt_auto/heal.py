@@ -90,7 +90,10 @@ _SCRIPT_RX = re.compile(r"\[fail\][^\n]*script", re.I)
 def diagnose(exc: BaseException | None = None, qa_notes: str = "") -> str:
     if exc is not None:
         if any(isinstance(e, subprocess.TimeoutExpired) for e in _chain(exc)) or \
-                re.search(r"timed out after \d+", str(exc), re.I):
+                re.search(r"timed out after \d+", str(exc), re.I) or \
+                re.search(r"even after a rewrite to length", str(exc), re.I):
+            # length give-up resumes like a timeout: cached voice -> next night rewrites to a fresh
+            # measured target. It is NOT a bug: the doctor must not fire for pace drift (2026-12-13).
             return "timeout"
         return "transient" if is_transient(exc) else "bug"
     notes = qa_notes or ""

@@ -41,6 +41,11 @@ def test_retry_succeeds_after_transient_failures():
     assert n["c"] == 3 and len(sleeps) == 2 and sleeps[1] > sleeps[0] * 0.9
 
 
+def test_diagnose_length_giveup_is_timeout_not_bug():
+    e = RuntimeError("toon narration is 102.5 s even after a rewrite to length (want 82-95 s)")
+    assert heal.diagnose(e) == "timeout"   # resumes next night with a fresh measured target; no doctor PR
+
+
 def test_retry_does_not_retry_permanent():
     n = {"c": 0}
 

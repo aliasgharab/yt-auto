@@ -720,20 +720,25 @@ def _restore_job(cfg: dict, row: dict) -> Path | None:
                         "--clobber"], cwd=cfg["_root"], check=True, capture_output=True, timeout=600)
         if not (job / "script.json").exists():
             return None
-        # The voice wav rides the release too (persist_toon copies it into the job dir): without it
-        # every heal night re-voices from scratch on the fresh runner. Old releases lack it: best effort.
-        try:
-            subprocess.run(["gh", "release", "download", f"{fmt}-{_film_slug(job)}", "-p", "voice.wav",
-                            "-D", str(job), "--clobber"], cwd=cfg["_root"], check=True, capture_output=True,
-                           timeout=600)
-            vw = job / "voice.wav"
-            if vw.exists():
-                from .film import film_root
-                dest = film_root(cfg) / "public/voice"
-                dest.mkdir(parents=True, exist_ok=True)
-                shutil.copy2(vw, dest / f"{_film_slug(job)}.wav")
-        except Exception as e:  # noqa: BLE001 - re-voicing is the fallback, not a restore failure
-            log.info("no voice.wav in the %s release (will re-voice): %s", fmt, e)
+        # The voice wav + narration spec + timings ride the release too (persist_toon copies them
+        # into the job dir): without them stage_voice's cache never hits on a fresh runner and
+        # every heal night re-voices from scratch. Old releases lack them: each is best effort.
+        from .film import film_root
+        slug = _film_slug(job)
+        extras = {"voice.wav": film_root(cfg) / "public/voice" / f"{slug}.wav",
+                  "narration.json": film_root(cfg) / "narration" / f"{slug}.json",
+                  "voice-timings.json": film_root(cfg) / "public/voice" / f"{slug}.json",
+                  "voice-words.json": film_root(cfg) / "public/voice" / f"{slug}.words.json"}
+        for name, dest in extras.items():
+            try:
+                subprocess.run(["gh", "release", "download", f"{fmt}-{slug}", "-p", name,
+                                "-D", str(job), "--clobber"], cwd=cfg["_root"], check=True,
+                               capture_output=True, timeout=600)
+                if (job / name).exists():
+                    dest.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copy2(job / name, dest)
+            except Exception as e:  # noqa: BLE001 - re-voicing is the fallback, not a restore failure
+                log.info("no %s in the %s release (will re-voice): %s", name, fmt, e)
         return job
     except Exception as e:  # noqa: BLE001 - no release yet: rebuild from the topic instead
         log.info("could not restore %s: %s", job, e)

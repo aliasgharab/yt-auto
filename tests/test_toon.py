@@ -462,7 +462,7 @@ def test_word_target():
     assert toon.word_target(300, 100.0) == 265
 
 
-def test_fit_length_rewrites_once_then_gives_up(tmp_path, monkeypatch):
+def test_fit_length_rewrites_twice_then_gives_up(tmp_path, monkeypatch):
     job = tmp_path / "job"
     job.mkdir()
     cfg = {"_root": tmp_path, "film": {"dir": "film"}}
@@ -470,7 +470,7 @@ def test_fit_length_rewrites_once_then_gives_up(tmp_path, monkeypatch):
     scenes.mkdir(parents=True)
     (scenes / "film.json").write_text("{}")   # stale scenes from the old lines: a rewrite must drop them
     sc = _sc(lines=[{"text": " ".join(["w"] * 232)}])
-    durations = iter([88.0, 71.0])
+    durations = iter([88.0, 71.0, 70.0])   # rewrite 1 lands (88), rewrite 2 misses (71), rewrite 3 still misses (70)
     monkeypatch.setattr(toon, "write_script", lambda *a: _sc(slug="x"))
     monkeypatch.setattr(toon, "gate_script", lambda cfg, s, *a, **k: s)
     monkeypatch.setattr(toon, "check_sources", lambda s: s)
