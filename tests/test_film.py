@@ -12,7 +12,7 @@ def test_make_short_generates_sfx_when_missing(tmp_path, monkeypatch):
     film_job = tmp_path / "out" / "20261201-x-film"
     film_job.mkdir(parents=True)
     (film_job / "video.mp4").write_bytes(b"v")
-    sc = {"slug": "x", "subject": "Subject", "summary": "Sum", "hashtags": ["#a"],
+    sc = {"slug": "x", "subject": "Subject", "summary": "Sum", "hashtags": ["#a"], "tags": ["a"],
           "lines": [{"text": "one", "pause": 1.0}, {"text": "two", "pause": 0.2}]}
     timings = {"lines": [{"text": "one", "start": 0.0, "end": 2.0, "startFrame": 0, "endFrame": 60},
                          {"text": "two", "start": 2.0, "end": 4.0, "startFrame": 60, "endFrame": 120}]}
