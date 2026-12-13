@@ -366,8 +366,10 @@ def stage_direct(cfg: dict, sc: dict, timings: dict) -> dict:
            "--permission-mode", "acceptEdits", "--allowedTools", *tools, "--no-session-persistence"]
     t = int(fcfg(cfg)["director_timeout_min"]) * 60
     print(f"  director: Claude Code is animating {comp} (up to {t // 60} min)", flush=True)
+    scrub = {k: v for k, v in os.environ.items()   # director LLM in a public repo: no job secrets in its env
+             if not k.startswith(("KAGGLE_", "ZERNIO_")) and k not in ("GH_TOKEN", "GITHUB_TOKEN")}
     res = subprocess.run(cmd, input=prompt, cwd=str(root), capture_output=True, text=True, timeout=t,
-                         env={**os.environ, **env})
+                         env={**scrub, **env})
     if res.returncode != 0:
         raise RuntimeError(f"film director failed: {(res.stderr or res.stdout)[-2500:]}")
     if not fj.exists():

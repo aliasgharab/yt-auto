@@ -135,24 +135,25 @@ def persist(cfg: dict, job: Path, paths: list[str], message: str, tag: str, titl
     if not _on_ci():
         return None
     root = cfg["_root"]
-    try:
-        subprocess.run(["git", "add", "--", *[p for p in paths if (root / p).exists()]], cwd=root, check=True)
-        ident = ["-c", "user.name=yt-auto", "-c", "user.email=yt-auto@users.noreply.github.com"]
-        if subprocess.run(["git", "diff", "--cached", "--quiet"], cwd=root).returncode != 0:
-            subprocess.run(["git", *ident, "commit", "-m", message], cwd=root, check=True)
-            # the runner has other uncommitted files (rendered audio etc.): autostash them around the rebase;
-            # the rebase needs an identity too (2026-11-22: "empty ident name" lost the Mars Orbiter code)
-            for _ in range(3):
-                if subprocess.run(["git", *ident, "pull", "--rebase", "--autostash", "-q", "origin", "main"], cwd=root).returncode == 0 \
-                        and subprocess.run(["git", "push", "-q", "origin", "HEAD:main"], cwd=root).returncode == 0:
-                    break
-                time.sleep(10)
-            else:
-                print("  persist: could not push the generated code after 3 tries", flush=True)
-    except Exception as e:  # noqa: BLE001 - never lose the video over a git hiccup
-        print(f"  persist: git push failed: {e}", flush=True)
-    assets = [str(job / f) for f in ("video.mp4", "script.json", "thumbnail.jpg", "thumbnail_b.jpg", "thumbnail_c.jpg")
-              if (job / f).exists()]
+    if paths:   # empty paths = release-only persist (partial build): never commit un-type-checked code to main
+        try:
+            subprocess.run(["git", "add", "--", *[p for p in paths if (root / p).exists()]], cwd=root, check=True)
+            ident = ["-c", "user.name=yt-auto", "-c", "user.email=yt-auto@users.noreply.github.com"]
+            if subprocess.run(["git", "diff", "--cached", "--quiet"], cwd=root).returncode != 0:
+                subprocess.run(["git", *ident, "commit", "-m", message], cwd=root, check=True)
+                # the runner has other uncommitted files (rendered audio etc.): autostash them around the rebase;
+                # the rebase needs an identity too (2026-11-22: "empty ident name" lost the Mars Orbiter code)
+                for _ in range(3):
+                    if subprocess.run(["git", *ident, "pull", "--rebase", "--autostash", "-q", "origin", "main"], cwd=root).returncode == 0 \
+                            and subprocess.run(["git", "push", "-q", "origin", "HEAD:main"], cwd=root).returncode == 0:
+                        break
+                    time.sleep(10)
+                else:
+                    print("  persist: could not push the generated code after 3 tries", flush=True)
+        except Exception as e:  # noqa: BLE001 - never lose the video over a git hiccup
+            print(f"  persist: git push failed: {e}", flush=True)
+    assets = [str(job / f) for f in ("video.mp4", "script.json", "voice.wav", "thumbnail.jpg", "thumbnail_b.jpg",
+                                     "thumbnail_c.jpg") if (job / f).exists()]
     try:
         if subprocess.run(["gh", "release", "view", tag], cwd=root, capture_output=True).returncode != 0:
             subprocess.run(["gh", "release", "create", tag, "--title", title, "--notes", notes, "--latest=false"],

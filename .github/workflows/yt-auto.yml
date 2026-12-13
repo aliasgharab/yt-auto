@@ -31,10 +31,13 @@ on:
         required: false
         default: ""
 
-# publish (every 30 min) gets its own group: sharing one with the nightly let a queued publish cancel the
-# pending nightly (a group keeps only ONE pending run). preflight + nightly share "build" (preflight first).
+# ONE group for every task (was split board/build/weekly, 2026-12-12 review): the groups run in
+# parallel on different runners and the file lock is per-runner disk, so nightly's own publish()
+# could race the publish cron -- same slot handed to two videos, Notion flipped Live against a
+# different YouTube slot. Serializing costs latency only: publish dispatches queue behind a build
+# (only the latest pending survives) and the nightly already publishes at its end.
 concurrency:
-  group: yt-auto-${{ (github.event.schedule == '0 15 * * 0' || inputs.task == 'weekly') && 'weekly' || ((github.event.schedule == '*/30 * * * *' || inputs.task == 'publish') && 'board' || 'build') }}
+  group: yt-auto
   cancel-in-progress: false
 
 permissions:
@@ -92,7 +95,7 @@ jobs:
       contents: write          # films commit their generated code back + attach renders to releases (cuts.persist_film)          # a film: voice ~10 min + director up to 150 + render ~30 (6 h job cap)
     env:
       TASK: ${{ inputs.task || (github.event.schedule == '30 10 * * *' && 'nightly') || (github.event.schedule == '15 10 * * *' && 'preflight') || (github.event.schedule == '0 15 * * 0' && 'weekly') || 'publish' }}
-      YT_AUTO_CONFIG_DIR: ${{ github.workspace }}/.ci-config
+      YT_AUTO_CONFIG_DIR: ${{ runner.temp }}/.ci-config   # outside the workspace: director/LLM steps work in the checkout
       PYTHONUNBUFFERED: "1"
       RVC_DEVICE: cpu            # no GPU on the runner (tools/rvc/rvc_convert.py)
       NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
@@ -127,7 +130,7 @@ jobs:
       # ---- heavy setup: only the nightly render and the weekly agents need these
       - name: Claude Code CLI
         if: env.TASK != 'publish'
-        run: npm install -g @anthropic-ai/claude-code
+        run: npm install -g @anthropic-ai/claude-code@2.1.337   # pinned: the flags we pass are version-sensitive
 
       - name: Free helper LLM (opencode; Claude is the fallback)
         if: env.TASK == 'nightly' || env.TASK == 'weekly'
@@ -143,7 +146,7 @@ jobs:
           ~/.opencode/bin/opencode --version
 
       - name: ffmpeg
-        if: env.TASK == 'nightly'
+        if: env.TASK == 'nightly'   # publish/weekly/preflight paths traced to need no ffmpeg (2026-12-12)
         run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg zstd fontconfig
 
       - name: Voice backend
@@ -202,7 +205,7 @@ jobs:
       - name: Kaggle CLI (toons render + voice on Kaggle's free T4)
         if: env.TASK == 'nightly' && env.FILM == '1' && env.HAS_KAGGLE == 'true'
         continue-on-error: true    # without it toons fall back to the runner (CPU voice, llvmpipe render)
-        run: uv tool install kaggle && kaggle --version
+        run: uv tool install --with six kaggle@2.2.5 && kaggle --version   # --with six: 2.2.5's env lacks it (import crash, 2026-12-12)
 
       - uses: actions/setup-node@v4
         if: env.TASK == 'nightly' && env.FILM == '1'
@@ -211,6 +214,14 @@ jobs:
           cache: npm
           cache-dependency-path: film/package-lock.json
 
+      - name: Remotion Chrome cache
+        if: env.TASK == 'nightly' && env.FILM == '1'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/remotion
+          key: remotion-chrome-${{ hashFiles('film/package-lock.json') }}
+          restore-keys: remotion-chrome-
+
       - name: Remotion (npm ci + Chrome headless shell)
         if: env.TASK == 'nightly' && env.FILM == '1'
         working-directory: film
@@ -218,7 +229,7 @@ jobs:
           sudo apt-get install -y -qq libnss3 libdbus-1-3 libatk1.0-0 libatk-bridge2.0-0 libgbm1 libxrandr2 \
             libxkbcommon0 libxfixes3 libxcomposite1 libxdamage1 libpango-1.0-0 libcairo2 libcups2 \
             libegl1 libegl-mesa0 libgl1-mesa-dri \
-            libasound2t64 || sudo apt-get install -y -qq libasound2 || true   # mesa: toon fallback --gl=angle-egl (llvmpipe)
+            libasound2t64 || sudo apt-get install -y -qq libasound2   # no || true: a wholesale apt failure must fail here, not as an obscure Chrome error (mesa: toon fallback --gl=angle-egl)
           npm ci
           npx remotion browser ensure
 
@@ -228,6 +239,7 @@ jobs:
         env:   # the Kaggle key is checked too (a rejected key pushes an alert); only this step and nightly get it
           KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
           KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+          ASSETS_TOKEN: ${{ secrets.ASSETS_TOKEN }}   # heal._check_assets: is the private assets release reachable?
         run: uv run yt-auto preflight
 
       - name: nightly
@@ -267,7 +279,7 @@ jobs:
           uv run yt-auto research || true
           uv run yt-auto stats || true
           uv run yt-auto analyze || true
-          uv run yt-auto report || true   # the ONLY phone push: weekly metrics summary (report.py)
+          uv run yt-auto report   # the ONLY phone push: weekly metrics summary (report.py); no || true -- a failed push must redden the run
 
       # previews whose YouTube upload failed are kept here for 7 days (see pipeline._fallback)
       - name: Video artifacts

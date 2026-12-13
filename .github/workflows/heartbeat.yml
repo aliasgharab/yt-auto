@@ -30,13 +30,16 @@ jobs:
       - name: Dispatch yt-auto tasks on time, then hand over to the next heartbeat
         run: |
           start=$(date +%s)
-          native_cron_alive() {   # a schedule-event yt-auto run in the last 45 min => real cron works
-            gh run list -R "$R" -w yt-auto.yml -L 20 --json event,createdAt \
-              --jq "[.[] | select(.event == \"schedule\" and (.createdAt | fromdateiso8601) > (now - 2700))] | length" \
+          native_cron_alive() {   # $1 = task: a SCHEDULE run OF THAT TASK in the last 45 min => its cron works.
+            # (Per-task since 2026-12-12: the old any-task check was always suppressed by the every-30-min
+            # publish cron, so the on-time nightly dispatch never happened -- the exact 16:17Z delay it
+            # was built to beat. Run titles carry the task: nightly/preflight/weekly/publish.)
+            gh run list -R "$R" -w yt-auto.yml -L 30 --json event,createdAt,displayTitle \
+              --jq "[.[] | select(.displayTitle == \"$1\" and .event == \"schedule\" and (.createdAt | fromdateiso8601) > (now - 2700))] | length" \
               2>/dev/null | grep -qv '^0$'
           }
           go() {
-            if native_cron_alive; then echo "$(date -u +%H:%M) native cron alive, skipping $1"; return; fi
+            if native_cron_alive "$1"; then echo "$(date -u +%H:%M) native cron alive for $1, skipping"; return; fi
             for i in 1 2 3; do
               gh workflow run yt-auto.yml -R "$R" --ref main -f task="$1" && { echo "$(date -u +%H:%M) dispatched $1"; return; }
               sleep 20

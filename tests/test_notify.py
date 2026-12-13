@@ -31,6 +31,19 @@ def test_send_headers(tmp_path, monkeypatch):
     assert reqs[1].get_header("Title").startswith("=?UTF-8?B?")
 
 
+def test_ci_without_topic_fails_loudly(tmp_path, monkeypatch):
+    monkeypatch.undo()
+    monkeypatch.setenv("GITHUB_ACTIONS", "true")
+    monkeypatch.delenv("NTFY_TOPIC", raising=False)
+    p = tmp_path / "ntfy.json"
+    try:
+        notify_mod.settings(p)
+        raise AssertionError("settings() must refuse to invent a topic on an ephemeral runner")
+    except RuntimeError as e:
+        assert "NTFY_TOPIC" in str(e)
+    assert notify_mod.send("t", "m", path=p) is False   # never a fake success to an orphan topic
+
+
 def test_send_never_raises(tmp_path, monkeypatch):
     monkeypatch.undo()
 

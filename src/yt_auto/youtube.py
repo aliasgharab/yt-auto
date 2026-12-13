@@ -211,7 +211,7 @@ def _with_retry(fn, sleep=time.sleep):
         except Exception as e:  # noqa: BLE001
             if not _retriable(e) or retry == MAX_RETRIES:
                 raise
-            sleep(random.random() * 2 ** (retry + 1))
+            sleep(min(60.0, random.random() * 2 ** (retry + 1)))   # capped: a 503 storm must not stall publish for ~34 min
 
 
 def studio_url(video_id: str) -> str:
@@ -304,6 +304,8 @@ def schedule(video_id: str, publish_at: datetime | None, now: datetime | None = 
     if cur.get("privacyStatus") == "public":
         return cur
     if publish_at is not None and publish_at > now:
+        if cur.get("privacyStatus") == "private" and cur.get("publishAt") == format_publish_at(publish_at):
+            return cur   # already scheduled exactly there: no quota, no chance to clobber the slot
         st = status_body(cur, format_publish_at(publish_at), "private")   # publishAt requires private
     else:
         st = status_body(cur, None, "public")

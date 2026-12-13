@@ -144,6 +144,26 @@ def job_path(cfg: dict, ref: str) -> Path:
     return p if p.is_absolute() else cfg["_root"] / p
 
 
+def _ensure_local_video(cfg: dict, row: dict) -> Path:
+    """The row's job dir with video.mp4 on THIS runner: local file, else the film/toon release
+    (persist_toon/persist_film upload the render there). The publish cron runs on a fresh runner,
+    so a preview upload that failed at night must be rescuable from the release, not by hand."""
+    job = job_path(cfg, row.get("Job") or "")
+    if (job / "video.mp4").exists():
+        return job
+    fmt = (row.get("Format") or "").lower()
+    if fmt in ("film", "toon") and row.get("Job"):
+        try:
+            import subprocess
+            job.mkdir(parents=True, exist_ok=True)
+            subprocess.run(["gh", "release", "download", f"{fmt}-{_film_slug(job)}", "-p", "video.mp4",
+                            "-p", "script.json", "-D", str(job), "--clobber"],
+                           cwd=cfg["_root"], check=True, capture_output=True, timeout=900)
+        except Exception as e:  # noqa: BLE001 - caller raises the real FileNotFoundError below
+            log.warning("could not download %s video from its release: %s", row.get("Title"), e)
+    return job
+
+
 def youtube_url(video_id: str, fmt: str | None) -> str:
     return f"https://youtube.com/shorts/{video_id}" if fmt in (None, "short", "toon") else f"https://youtu.be/{video_id}"
 
@@ -296,12 +316,12 @@ def publish(cfg: dict, nc, now: datetime | None = None) -> dict:
             title = r.get("Title")
             try:
                 vid = r.get("Video ID")
-                if not vid:   # laptop path / preview upload failed at night: upload the local render now
-                    job = job_path(cfg, r.get("Job") or "")
+                if not vid:   # laptop path / preview upload failed at night: upload the render now
+                    job = _ensure_local_video(cfg, r)
                     if not r.get("Job") or not (job / "video.mp4").exists():
                         raise FileNotFoundError(
-                            f"no YouTube preview upload and rendered video missing ({job / 'video.mp4'}); "
-                            "if it was rendered on CI, download the run artifact and upload it by hand")
+                            f"no YouTube preview upload and no rendered video on disk or in the "
+                            f"{(r.get('Format') or '').lower()}- release ({job / 'video.mp4'})")
                     vid = yt.upload(job)
                 slots = (pc.get("slots_by_format") or {}).get((r.get("Format") or "short").lower()) or pc["slots"]
                 start = now
@@ -331,8 +351,25 @@ def publish(cfg: dict, nc, now: datetime | None = None) -> dict:
             except Exception as e:
                 log.error("publish failed for %r: %s", title, e)
                 summary["errors"] += 1
-                notify.event("yt-auto: publish failed", f"{title}: {e}"[:400], click=r.get("_url"),
-                            tags=["warning"])
+                # Count it on the row (pub:n): a permanent failure must not retry silently every
+                # 30 min forever. Alert once, and hand hopeless rows to the heal pass as Failed.
+                n = _count(r, "pub") + 1
+                vals = {"Alerts": _with_tag(r, f"pub:{n}", "pub:")}
+                hopeless = "not found" in str(e).lower() or n >= 6
+                if hopeless:
+                    vals.update({"Status": "Failed", "QA": "fail",
+                                 "Alerts": _with_tag({"Alerts": vals["Alerts"]}, "err:publish", "err:"),
+                                 "QA Notes": (f"Publish kept failing ({n}x): {type(e).__name__}: {e}\n"
+                                              "Handed to the heal pass: it rebuilds and re-uploads.")[:1900]})
+                try:
+                    nc.update_row(r["_id"], vals)
+                except Exception as e2:  # noqa: BLE001
+                    log.warning("could not record the publish failure count: %s", e2)
+                if n == 3 or hopeless:
+                    notify.alert("yt-auto: a video cannot publish", f"{title}: {e}"[:400], click=r.get("_url"))
+                else:
+                    notify.event("yt-auto: publish failed", f"{title}: {e}"[:400], click=r.get("_url"),
+                                 tags=["warning"])
 
     for r in scheduled:
         at = _as_dt(r.get("Publish At"), tz)
@@ -392,6 +429,12 @@ def preview(cfg: dict, job: Path) -> dict:
         art = cfg["_root"] / cfg["output_dir"] / "artifacts"
         art.mkdir(parents=True, exist_ok=True)
         shutil.copy2(job / "video.mp4", art / f"{job.name}.mp4")
+        if err is not None:
+            # On CI the artifact copy is NOT a rescue (nobody downloads it, the publish runner has
+            # no local file): fail the build instead, so the row goes back to Idea/heal and the next
+            # night re-uploads -- instead of sticking in Needs Approval forever, log-only.
+            raise RuntimeError(f"preview upload failed on CI (video kept as run artifact 'videos' "
+                               f"for 7 days: {run}): {err[:300]}")
         return {"note": f"{where}: video kept 7 days as run artifact 'videos' -> {run}", "run": run}
     return {"note": f"{where}: video at {job / 'video.mp4'}"}
 
@@ -499,7 +542,8 @@ def produce(cfg: dict, nc, row: dict, guidance: str, feedback: list[str], build=
     try:
         job = heal.retry(lambda: _call_build(build, cfg, topic, made.get("job"), guidance=guidance, feedback=feedback,
                                              on_script=on_script, past=past, recent=recent, levers=picks),
-                         tries=tries, base=30, sleep=sleep or _time.sleep, what=f"build {topic or 'auto topic'}")
+                         tries=tries, base=30, sleep=sleep or _time.sleep, what=f"build {topic or 'auto topic'}",
+                         deadline=deadline)
         return finish(cfg, nc, row, job, fmt, deadline=deadline)
     except Exception as e:
         if getattr(e, "reject_reason", None):   # toon story rules: the idea itself can't be a toon (toon.StoryRejected)
@@ -580,6 +624,10 @@ def finish(cfg: dict, nc, row: dict, job: Path, fmt: str, deadline: float | None
         if pv.get("video_id"):
             vals["Video ID"] = pv["video_id"]
             vals["YouTube URL"] = youtube_url(pv["video_id"], fmt)
+            try:  # record the upload NOW: if the final write below dies, the id is not lost with the runner
+                nc.update_row(rid, {"Video ID": pv["video_id"], "YouTube URL": vals["YouTube URL"]})
+            except Exception as e:  # noqa: BLE001 - the final write retries it anyway
+                log.warning("could not record the preview Video ID early: %s", e)
         if _count(row, "heal"):
             vals["Alerts"] = _with_tag(row, "healed", "qa:")
     else:
@@ -622,7 +670,10 @@ def _build_failed(cfg: dict, nc, row: dict, e: Exception, label: str, topic, job
     try:
         nc.update_row(row["_id"], vals)
     except Exception as e2:
+        # The row keeps its old status (e.g. Scripted): only a human can unstick it now -- say so.
         log.error("could not update the failed row: %s", e2)
+        notify.alert("yt-auto: a row is stuck", f"{topic or row.get('Title')}: build failed ({kind}) and the "
+                     f"Notion update failed too ({e2}); the row needs a look in Notion.", click=row.get("_url"))
     notify.event(f"{label} build failed ({kind})", f"{topic or 'auto topic'}: {e}"[:400])
     return {**row, **vals, "_error": kind}
 
@@ -630,16 +681,21 @@ def _build_failed(cfg: dict, nc, row: dict, e: Exception, label: str, topic, job
 # ---------------------------------------------------------------- healing (retry until it publishes)
 
 def _last_kind(row: dict) -> str:
+    """The MOST RECENT err:/qa: tag wins: _with_tag appends the new one last, and the families are
+    only dropped within themselves -- scanning forward would classify a timeout->QA-fail row as
+    `timeout` forever (resume-rebuild loop, never the targeted repair)."""
     from . import heal
-    for t in _tags(row):
+    for t in reversed(_tags(row)):
         if t.startswith(("err:", "qa:")):
             return t.split(":", 1)[1]
     return heal.diagnose(qa_notes=row.get("QA Notes") or "")
 
 
 def _healable(cfg: dict, row: dict) -> bool:
-    """Rows of the formats this channel still makes (legacy formats stay Failed for a human)."""
-    fmt = (row.get("Format") or "short").lower()
+    """Rows of the formats this channel still makes (legacy formats stay Failed for a human).
+    A blank Format means the current default (produce/heal_one already fall back to it): a row
+    whose script stage died before on_script set Format must still heal."""
+    fmt = (row.get("Format") or default_format(cfg)).lower()
     return row.get("Source") == "film-cut" or fmt in (default_format(cfg), "compilation", "toon")
 
 
@@ -662,7 +718,23 @@ def _restore_job(cfg: dict, row: dict) -> Path | None:
         import subprocess
         subprocess.run(["gh", "release", "download", f"{fmt}-{_film_slug(job)}", "-p", "script.json", "-D", str(job),
                         "--clobber"], cwd=cfg["_root"], check=True, capture_output=True, timeout=600)
-        return job if (job / "script.json").exists() else None
+        if not (job / "script.json").exists():
+            return None
+        # The voice wav rides the release too (persist_toon copies it into the job dir): without it
+        # every heal night re-voices from scratch on the fresh runner. Old releases lack it: best effort.
+        try:
+            subprocess.run(["gh", "release", "download", f"{fmt}-{_film_slug(job)}", "-p", "voice.wav",
+                            "-D", str(job), "--clobber"], cwd=cfg["_root"], check=True, capture_output=True,
+                           timeout=600)
+            vw = job / "voice.wav"
+            if vw.exists():
+                from .film import film_root
+                dest = film_root(cfg) / "public/voice"
+                dest.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(vw, dest / f"{_film_slug(job)}.wav")
+        except Exception as e:  # noqa: BLE001 - re-voicing is the fallback, not a restore failure
+            log.info("no voice.wav in the %s release (will re-voice): %s", fmt, e)
+        return job
     except Exception as e:  # noqa: BLE001 - no release yet: rebuild from the topic instead
         log.info("could not restore %s: %s", job, e)
         return None
@@ -702,6 +774,38 @@ def learn_picks(row: dict) -> dict:
     return learn.parse(row).get("picks") or {}
 
 
+def _sweep_orphans(cfg: dict, nc, now: datetime | None = None) -> int:
+    """Rows a killed nightly left in Scripted/Rendered (the job cap fired mid-build): nothing ever
+    picks those statuses up again, so fail them as err:timeout and let the heal pass resume/rebuild
+    this same night. Only rows NOT from today (Toronto): today's are this run's in-progress work on
+    a manual local run, and the date comes from the Job ref (out/YYYYMMDD-...), else _created."""
+    tz = ZoneInfo(pcfg(cfg).get("timezone") or "America/Toronto")
+    today = (now or datetime.now(tz)).astimezone(tz).strftime("%Y%m%d")
+    n = 0
+    try:
+        rows = nc.query(["Scripted", "Rendered"])
+    except Exception as e:  # noqa: BLE001
+        log.warning("orphan sweep skipped: %s", e)
+        return 0
+    for r in rows:
+        ref = (r.get("Job") or "")
+        m = re.match(r".*?(\d{8})-", ref)
+        day = m.group(1) if m else str(r.get("_created") or "")[:10].replace("-", "")
+        if not day or day == today:
+            continue
+        vals = {"Status": "Failed", "QA": "fail",
+                "Alerts": _with_tag(r, "err:timeout", "err:"),
+                "QA Notes": (f"Orphaned by a killed nightly (stuck in {r.get('Status')} since {day}): "
+                             "swept to Failed so the heal pass resumes it.")[:1900]}
+        try:
+            nc.update_row(r["_id"], vals)
+            n += 1
+            log.info("orphan sweep: %r -> Failed (err:timeout)", r.get("Title"))
+        except Exception as e:  # noqa: BLE001 - one bad row must not stop the sweep
+            log.warning("orphan sweep could not fail %r: %s", r.get("Title"), e)
+    return n
+
+
 def heal_pass(cfg: dict, nc, guidance: str, feedback: list[str], past=None, recent=None,
               deadline: float | None = None) -> list[dict]:
     """Retry Failed rows until they publish: oldest first, up to heal.per_night, while time is left.
@@ -713,7 +817,9 @@ def heal_pass(cfg: dict, nc, guidance: str, feedback: list[str], past=None, rece
     except Exception as e:  # noqa: BLE001
         log.warning("heal pass skipped: %s", e)
         return []
-    failed.sort(key=lambda r: (_last_kind(r) == "bug", str(r.get("_created") or "")))
+    # Bugs last (they usually need the doctor's fix first), then FEWEST heal attempts: a poison row
+    # that fails every night must rotate behind rows nobody has tried yet, not eat every night.
+    failed.sort(key=lambda r: (_last_kind(r) == "bug", _count(r, "heal"), str(r.get("_created") or "")))
     out = []
     for r in failed:
         if len(out) >= int(hc["per_night"]) or not _time_left(deadline):
@@ -722,8 +828,12 @@ def heal_pass(cfg: dict, nc, guidance: str, feedback: list[str], past=None, rece
         if hc["max_nights"] and n > int(hc["max_nights"]):
             continue
         r = {**r, "Alerts": _with_tag(r, f"heal:{n}", "heal:")}
-        nc.update_row(r["_id"], {"Alerts": r["Alerts"]})
-        res = heal_one(cfg, nc, r, n, guidance, feedback, past, recent, deadline)
+        try:
+            nc.update_row(r["_id"], {"Alerts": r["Alerts"]})
+            res = heal_one(cfg, nc, r, n, guidance, feedback, past, recent, deadline)
+        except Exception as e:  # noqa: BLE001 - one bad row/Notion flap must not abort the whole pass
+            log.warning("heal of %r failed before/without a result: %s", r.get("Title"), e)
+            continue
         out.append(res)
         log.info("heal %r -> %s", r.get("Title"), res.get("Status"))
     return out
@@ -904,6 +1014,8 @@ def nightly(cfg: dict, nc, count: int | None = None, build=None) -> list[dict]:
     except Exception as e:
         log.warning("could not read past titles: %s", e)
         past = []
+    if build is None:
+        _sweep_orphans(cfg, nc)   # a killed nightly's Scripted/Rendered rows -> Failed, healed below
     results = heal_pass(cfg, nc, guidance, feedback, past, recent, deadline) if build is None else []
     if count is None and not build_day(cfg):
         log.info("nightly: not a build day (publish.build_days); healing + publishing only")
@@ -939,7 +1051,7 @@ def nightly(cfg: dict, nc, count: int | None = None, build=None) -> list[dict]:
     retries = int(pcfg(cfg).get("retry_on_fail", 1))
     tried = {r["_id"] for r in ideas}
     while retries > 0 and build is None and _time_left(deadline) and \
-            sum(1 for r in built if r.get("Status") not in ("Failed", "Idea")) < count:
+            sum(1 for r in built if r.get("Status") not in ("Failed", "Idea", "Rejected")) < count:
         nxt = [r for r in nc.query("Idea") if r["_id"] not in tried]
         if not nxt:
             break

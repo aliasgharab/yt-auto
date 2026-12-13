@@ -104,8 +104,10 @@ def build(cfg: dict, nc, yt=None, now: datetime | None = None) -> tuple[str, str
 def send_weekly(cfg: dict, nc, yt=None, dry_run: bool = False) -> str:
     title, body = build(cfg, nc, yt)
     print(f"{title}\n{body}")
-    if not dry_run:
-        notify.send(title, body, tags=["bar_chart"])
+    if not dry_run and not notify.send(title, body, tags=["bar_chart"]):
+        # The weekly push is the owner's only window into a headless pipeline: a failed send
+        # must turn the run red, not vanish behind `|| true`.
+        raise RuntimeError("weekly report push failed (ntfy unreachable or NTFY_TOPIC unset)")
     return body
 
 

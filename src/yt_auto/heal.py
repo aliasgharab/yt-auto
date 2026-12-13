@@ -14,6 +14,7 @@ from __future__ import annotations
 import logging
 import random
 import re
+import shutil
 import socket
 import subprocess
 import time
@@ -109,13 +110,16 @@ def fail_lines(qa_notes: str, kind: str | None = None) -> str:
                      if ln.startswith("[fail]") and (rx is None or rx.search(ln)))
 
 
-def retry(fn, tries: int = 3, base: float = 5.0, sleep=time.sleep, what: str = "call"):
-    """Run fn(); on a transient error retry up to `tries` total with exponential backoff + jitter."""
+def retry(fn, tries: int = 3, base: float = 5.0, sleep=time.sleep, what: str = "call", deadline: float | None = None):
+    """Run fn(); on a transient error retry up to `tries` total with exponential backoff + jitter.
+    With a deadline (epoch): never START another attempt once it has passed -- a build retry is the
+    expensive kind (a 150-min director timeout is 'transient' by text), and the CI job cap kills
+    the run mid-attempt, orphaning the row (pipeline._sweep_orphans is the backstop, not the plan)."""
     for attempt in range(1, tries + 1):
         try:
             return fn()
         except Exception as e:
-            if attempt >= tries or not is_transient(e):
+            if attempt >= tries or not is_transient(e) or (deadline is not None and time.time() >= deadline):
                 raise
             wait = base * 2 ** (attempt - 1) * (1 + random.random() / 2)
             log.warning("%s: transient error (%s: %s); retry %d/%d in %.0fs", what, type(e).__name__,
@@ -200,6 +204,12 @@ def _check_kaggle(cfg, opener=None):
         u, key = d.get("username"), d.get("key")
     if not (u and key):
         return "skipped (no Kaggle login: voice and render run on the CPU)"
+    cli = shutil.which("kaggle")
+    if cli:   # the REST check below can pass while the CLI itself crashes on import (uv tool env missing `six`, 2026-12-12)
+        import subprocess
+        res = subprocess.run([cli, "--version"], capture_output=True, text=True, timeout=60)
+        if res.returncode != 0:
+            raise RuntimeError(f"kaggle CLI broken: {(res.stderr or res.stdout)[-300:]}")
     auth = base64.b64encode(f"{u}:{key}".encode()).decode()
     req = urllib.request.Request(KAGGLE_API.format(user=u), headers={"Authorization": f"Basic {auth}"})
     try:
@@ -212,15 +222,37 @@ def _check_kaggle(cfg, opener=None):
     return u
 
 
+def _check_assets(cfg):
+    """CI only: the private yt-auto-assets release is reachable with ASSETS_TOKEN. The Assets step
+    is a hard nightly gate, but nothing checked it: an expired token failed setup with no alert
+    (and the doctor only reacts to a failed nightly *step*). Checked via the release listing --
+    the preflight job itself never downloads the bundle."""
+    import os
+    import subprocess
+    if os.environ.get("GITHUB_ACTIONS") != "true":
+        return "skipped (local run)"
+    token = os.environ.get("ASSETS_TOKEN")
+    if not token:
+        raise RuntimeError("ASSETS_TOKEN secret is missing (the nightly Assets step would fail)")
+    owner = os.environ.get("GITHUB_REPOSITORY_OWNER") or "aliasgharab"
+    res = subprocess.run(["gh", "release", "view", "assets", "-R", f"{owner}/yt-auto-assets",
+                          "--json", "tagName"], capture_output=True, text=True, timeout=60,
+                         env={**os.environ, "GH_TOKEN": token})
+    if res.returncode != 0:
+        raise RuntimeError(f"assets release unreachable (ASSETS_TOKEN expired?): {(res.stderr or res.stdout)[-300:]}")
+    return "ok"
+
+
 CHECKS = {"notion": _check_notion, "youtube": _check_youtube, "claude": _check_claude,
-          "chatterbox": _check_chatterbox, "zernio": _check_zernio, "kaggle": _check_kaggle}
+          "chatterbox": _check_chatterbox, "zernio": _check_zernio, "kaggle": _check_kaggle,
+          "assets": _check_assets}
 QUICK = ("notion", "youtube", "zernio", "kaggle")     # no model call, no model load: cheap enough every 6 h
 
 # what to do, in one line, for each broken login (shown in the phone alert)
 FIX = {
     "notion": "the Notion token was revoked or the board isn't shared with the integration any more (docs/ci-setup.md)",
     "youtube": "sign in to YouTube again and update the YOUTUBE_TOKEN secret (docs/youtube-setup.md)",
-    "claude": "run `claude setup-token` on the laptop and update the CLAUDE_CODE_OAUTH_TOKEN secret",
+    "claude": "run `claude setup-token` anywhere and update the CLAUDE_CODE_OAUTH_TOKEN secret",
     "chatterbox": "the CPU voice model failed to load (see the run log)",
     "zernio": "reconnect TikTok/Instagram in Zernio (Connections), or save a new ZERNIO_API_KEY secret",
     "kaggle": "save a new Kaggle key as the KAGGLE_KEY secret; voice and render use the CPU meanwhile",

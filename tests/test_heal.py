@@ -63,6 +63,18 @@ def test_retry_gives_up_after_tries():
     assert n["c"] == 3
 
 
+def test_retry_stops_at_deadline():
+    import time
+    n = {"c": 0}
+
+    def fn():
+        n["c"] += 1
+        raise TimeoutError("timed out")
+    with pytest.raises(TimeoutError):   # deadline already past: a transient build retry must not start attempt 2
+        heal.retry(fn, tries=3, sleep=lambda s: None, deadline=time.time() - 1)
+    assert n["c"] == 1
+
+
 def test_preflight_all_ok(cfg, no_push):
     res = heal.preflight(cfg, {"a": lambda c: "fine", "b": lambda c: "ok"}, sleep=lambda s: None)
     assert res == {"a": (True, "fine"), "b": (True, "ok")}

@@ -465,6 +465,10 @@ def test_word_target():
 def test_fit_length_rewrites_once_then_gives_up(tmp_path, monkeypatch):
     job = tmp_path / "job"
     job.mkdir()
+    cfg = {"_root": tmp_path, "film": {"dir": "film"}}
+    scenes = tmp_path / "film/src/toons/rolldown"
+    scenes.mkdir(parents=True)
+    (scenes / "film.json").write_text("{}")   # stale scenes from the old lines: a rewrite must drop them
     sc = _sc(lines=[{"text": " ".join(["w"] * 232)}])
     durations = iter([88.0, 71.0])
     monkeypatch.setattr(toon, "write_script", lambda *a: _sc(slug="x"))
@@ -472,12 +476,13 @@ def test_fit_length_rewrites_once_then_gives_up(tmp_path, monkeypatch):
     monkeypatch.setattr(toon, "check_sources", lambda s: s)
     monkeypatch.setattr(toon, "describe", lambda s: "d")
     monkeypatch.setattr(toon, "stage_voice", lambda cfg, s, j: {"duration": next(durations), "lines": []})
-    new, tm = toon.fit_length({}, sc, job, {"duration": 72.2, "lines": []})
+    new, tm = toon.fit_length(cfg, sc, job, {"duration": 72.2, "lines": []})
     assert tm["duration"] == 88.0 and new["slug"] == "rolldown"
     assert json.loads((job / "script.json").read_text())["slug"] == "rolldown"
+    assert not scenes.exists()   # M2: fit_length rewrite clears scenes, like repair_toon does
     with pytest.raises(RuntimeError, match="even after a rewrite"):
-        toon.fit_length({}, sc, job, {"duration": 72.2, "lines": []})
-    assert toon.fit_length({}, sc, job, {"duration": 90.0, "lines": []})[1]["duration"] == 90.0
+        toon.fit_length(cfg, sc, job, {"duration": 72.2, "lines": []})
+    assert toon.fit_length(cfg, sc, job, {"duration": 90.0, "lines": []})[1]["duration"] == 90.0
 
 
 def test_unregister_drops_the_short_from_root(tmp_path):

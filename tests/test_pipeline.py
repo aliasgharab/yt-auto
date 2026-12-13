@@ -110,6 +110,71 @@ def test_publish_upload_error_keeps_row(cfg, fake_notion, fake_module, no_push):
     nc = fake_notion([{"Title": "A", "Status": "Needs Approval", "Approve": True, "Job": make_job(cfg, "a")}])
     s = pipeline.publish(cfg, nc, now=at(2026, 11, 19, 9, 0))
     assert s["errors"] == 1 and nc.rows[0]["Status"] == "Needs Approval" and not no_push
+    assert "pub:1" in nc.rows[0]["Alerts"]   # counted on the row, not retried silently forever
+
+
+def test_publish_not_found_hands_row_to_heal(cfg, fake_notion, fake_module):
+    def boom(vid, at_):
+        raise RuntimeError(f"video {vid} not found on the channel (deleted?)")
+    fake_module("youtube", is_configured=lambda: True, schedule=boom)
+    nc = fake_notion([{"Title": "A", "Status": "Needs Approval", "Approve": True, "Video ID": "vid9",
+                       "Format": "toon", "Job": "out/a"}])
+    s = pipeline.publish(cfg, nc, now=at(2026, 11, 19, 9, 0))
+    assert s["errors"] == 1 and nc.rows[0]["Status"] == "Failed" and "err:publish" in nc.rows[0]["Alerts"]
+
+
+def test_publish_restores_missing_video_from_release(cfg, fake_notion, youtube, monkeypatch):
+    import subprocess
+    from pathlib import Path as _P
+
+    def fake_run(cmd, **kw):
+        assert cmd[:3] == ["gh", "release", "download"] and cmd[3] == "toon-x"
+        (_P(cmd[cmd.index("-D") + 1]) / "video.mp4").write_bytes(b"v")
+        return subprocess.CompletedProcess(cmd, 0)
+    monkeypatch.setattr(subprocess, "run", fake_run)   # the publish runner has no local render: release rescue
+    job = cfg["_root"] / "out" / "20261119-x-toon"
+    job.mkdir(parents=True)
+    nc = fake_notion([{"Title": "A", "Status": "Needs Approval", "Approve": True, "Format": "toon",
+                       "Job": "out/20261119-x-toon"}])
+    s = pipeline.publish(cfg, nc, now=at(2026, 11, 19, 9, 0))
+    assert s["errors"] == 0 and nc.rows[0]["Status"] == "Scheduled"
+    assert youtube.uploads[0][0] == job
+
+
+def test_preview_upload_failure_raises_on_ci(cfg, monkeypatch):
+    job = cfg["_root"] / "out" / "j"
+    job.mkdir(parents=True)
+    (job / "video.mp4").write_bytes(b"x")
+
+    class _YT:
+        def upload(self, j):
+            raise RuntimeError("503 backendError")
+    monkeypatch.setattr(pipeline, "_youtube_ready", lambda: _YT())
+    monkeypatch.setattr(pipeline, "ci_run_url", lambda: "https://github.com/x/yt-auto/actions/runs/1")
+    with pytest.raises(RuntimeError, match="preview upload failed on CI"):
+        pipeline.preview(cfg, job)
+
+
+def test_last_kind_latest_tag_wins():
+    assert pipeline._last_kind({"Alerts": "err:timeout, heal:2, qa:visual"}) == "visual"
+    assert pipeline._last_kind({"Alerts": "qa:visual, err:timeout"}) == "timeout"
+
+
+def test_healable_blank_format_uses_default():
+    assert pipeline._healable({"default_format": "toon"}, {"Format": None})
+    assert not pipeline._healable({"default_format": "toon"}, {"Format": "short"})
+
+
+def test_sweep_orphans_fails_only_yesterdays(cfg, fake_notion):
+    nc = fake_notion([
+        {"Title": "old", "Status": "Scripted", "Job": "out/20261211-old-toon"},
+        {"Title": "today", "Status": "Rendered", "Job": "out/20261212-today-toon"},
+        {"Title": "nodate", "Status": "Scripted", "Job": "out/manual"},
+    ])
+    assert pipeline._sweep_orphans(cfg, nc, now=at(2026, 12, 12, 20, 0)) == 1
+    by = {r["Title"]: r for r in nc.rows}
+    assert by["old"]["Status"] == "Failed" and "err:timeout" in by["old"]["Alerts"]
+    assert by["today"]["Status"] == "Rendered" and by["nodate"]["Status"] == "Scripted"
 
 
 # ---------------- nightly

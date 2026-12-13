@@ -18,6 +18,15 @@ def pub(i, views, ret=None, fmt="film", picks=None, days=10, **kw):
     return r
 
 
+def test_ask_title_without_claude_binary_returns_empty(monkeypatch):
+    # publish-task runners install no claude/opencode: retitle starts must skip quietly, not
+    # raise FileNotFoundError into a per-row warning on every 30-min sweep.
+    from yt_auto import helper
+    monkeypatch.setattr(helper, "call_json", lambda *a, **k: None)
+    monkeypatch.setattr(learn.shutil, "which", lambda name: None)
+    assert learn._ask_title({}, {"Title": "T"}, "T", "STYLE") == ""
+
+
 def test_rewards_are_per_format_and_need_enough_videos():
     rows = [pub(1, 10), pub(2, 20), pub(3, 30), pub(4, 1000, fmt="short")]
     rw = learn.rewards({}, rows)

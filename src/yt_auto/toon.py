@@ -383,7 +383,7 @@ def stage_voice(cfg: dict, sc: dict, job: Path) -> dict:
         # Whisper didn't hear right; three takes each would not fit the CI job next to the director and the render
         _run([sys.executable, "scripts/toon_voice.py", slug, "--takes", str(t.get("cpu_takes") or 1),
               "--retake-rounds", str(t["retake_rounds"])],
-             root, timeout=6 * 3600, what="toon_voice.py")
+             root, timeout=3 * 3600, what="toon_voice.py")   # was 6h: the CI job cap is 330 min total
         rep = cfg["_root"] / "out/voice" / slug / "report.json"
         where = {"where": "cpu", "minutes": round((time.time() - t0) / 60, 1),
                  "report": json.loads(rep.read_text()) if rep.exists() else None}
@@ -401,7 +401,11 @@ DIRECTOR_TOOLS = ["Read", "Edit", "Write", "Glob", "Grep", "Bash(npx tsc:*)", "B
 
 def _claude_code(cfg: dict, prompt: str, timeout_s: int, what: str) -> subprocess.CompletedProcess:
     root = film_root(cfg)
-    env = {**os.environ, "PATH": f"{Path(sys.executable).parent}:{os.environ.get('PATH', '')}"}   # python3 -> our venv
+    # The director is an LLM with a Read tool working in a PUBLIC repo: it never needs the job's
+    # secrets (the doctor workflow quarantines its token the same way). Scrub them from its env.
+    scrub = {k: v for k, v in os.environ.items()
+             if not k.startswith(("KAGGLE_", "ZERNIO_")) and k not in ("GH_TOKEN", "GITHUB_TOKEN")}
+    env = {**scrub, "PATH": f"{Path(sys.executable).parent}:{os.environ.get('PATH', '')}"}   # python3 -> our venv
     cmd = ["claude", "-p", "--output-format", "json", "--model", tcfg(cfg)["director_model"],
            "--permission-mode", "acceptEdits", "--allowedTools", *DIRECTOR_TOOLS, "--no-session-persistence"]
     res = subprocess.run(cmd, input=prompt, cwd=str(root), capture_output=True, text=True, timeout=timeout_s, env=env)
@@ -554,7 +558,7 @@ def stage_render(cfg: dict, sc: dict, job: Path) -> Path:
         t0 = time.time()
         print(f"  render: {comp} on this machine, --gl={gl} --concurrency={n}", flush=True)
         _run(["npx", "remotion", "render", str(bundle), comp, str(raw), f"--gl={gl}", f"--concurrency={n}", "--crf=16",
-              "--timeout=240000", "--log=error"], root, timeout=5 * 3600, what="remotion render")
+              "--timeout=240000", "--log=error"], root, timeout=3 * 3600, what="remotion render")  # llvmpipe ~36 min; job cap 330
         info = {"where": "github-runner" if os.environ.get("GITHUB_ACTIONS") == "true" else "local-cpu", "gl": gl,
                 "minutes": round((time.time() - t0) / 60, 1)}
     shutil.rmtree(bundle, ignore_errors=True)
@@ -648,15 +652,29 @@ def stage_thumbnails(cfg: dict, sc: dict, job: Path) -> list[Path]:
         return []
 
 
-def persist_toon(cfg: dict, job: Path, sc: dict) -> str | None:
-    """CI only: commit the generated Short (scenes, score, narration + timings) back and attach the render, script and
-    thumbnails to the release toon-<slug>."""
+def persist_toon(cfg: dict, job: Path, sc: dict, release_only: bool = False) -> str | None:
+    """CI only: commit the generated Short (scenes, score, narration + timings) back and attach the render, script,
+    thumbnails and the voice wav to the release toon-<slug>. release_only=True uploads the release WITHOUT the git
+    commit -- for a build that died mid-director, whose scenes may not type-check and must not poison main."""
     from .cuts import persist
     slug = sc["slug"]
-    paths = [f"film/src/toons/{slug}", "film/src/toon", "film/src/Root.tsx", "film/scripts/toon_sounds.py",
-             f"film/narration/{slug}.json", f"film/public/voice/{slug}.json", f"film/public/voice/{slug}.words.json"]
+    wav = film_root(cfg) / "public/voice" / f"{slug}.wav"
+    if wav.exists():
+        shutil.copy2(wav, Path(job) / "voice.wav")   # without it every heal night re-voices from scratch
+    paths = [] if release_only else [f"film/src/toons/{slug}", "film/src/toon", "film/src/Root.tsx",
+                                     "film/scripts/toon_sounds.py", f"film/narration/{slug}.json",
+                                     f"film/public/voice/{slug}.json", f"film/public/voice/{slug}.words.json"]
     return persist(cfg, job, paths, f"toon: {sc.get('subject', slug)} ({slug}) [skip ci]", f"toon-{slug}",
-                   sc.get("subject", slug), "Toon Short render, script and thumbnail variants (yt-auto).")
+                   sc.get("subject", slug), "Toon Short render, script, voice and thumbnail variants (yt-auto).")
+
+
+def _persist_quiet(cfg: dict, job: Path, sc: dict) -> None:
+    """Incremental persist between stages (best effort): the nightly heal resumes from the release,
+    so script/voice/scenes must leave the runner before the expensive render even starts."""
+    try:
+        persist_toon(cfg, job, sc)
+    except Exception as e:  # noqa: BLE001 - the final persist reports properly; never fail a build on this
+        print(f"  incremental persist failed (final persist will retry): {e}", flush=True)
 
 
 # ---------------------------------------------------------------- the builder (format contract)
@@ -672,8 +690,8 @@ def build_toon(cfg: dict, topic: str | None = None, job: Path | None = None, *, 
                            recent=recent, levers=levers or {}, repair=repair, box=box)
     except Exception:
         if box.get("sc") and box.get("job"):
-            try:
-                persist_toon(cfg, box["job"], box["sc"])
+            try:   # release only: a half-written director output must never reach main's type-check
+                persist_toon(cfg, box["job"], box["sc"], release_only=True)
             except Exception as e2:  # noqa: BLE001 - never mask the real error
                 print(f"  persist after failure failed: {e2}", flush=True)
         raise
@@ -756,6 +774,7 @@ def fit_length(cfg: dict, sc: dict, job: Path, timings: dict) -> tuple[dict, dic
         new["description"] = describe(new)
         sc = new
         (Path(job) / "script.json").write_text(json.dumps(sc, indent=2, ensure_ascii=False))
+        clear_partial(film_root(cfg), sc["slug"])   # new lines: the old scenes no longer match (stage_direct skips on film.json)
         timings = stage_voice(cfg, sc, job)
     raise RuntimeError(f"toon narration is {timings['duration']:.1f} s even after a rewrite to length (want {lo:.0f}-{hi:.0f} s)")
 
@@ -785,10 +804,12 @@ def _build_toon(cfg: dict, topic, job, *, guidance, feedback, on_script, past, r
     box.update(sc=sc)
     _done(t0)
     print(f"  {timings['duration']:.1f}s of narration")
+    _persist_quiet(cfg, job, sc)   # script + voice off the runner NOW: a later kill must not lose them
 
     t0 = _stage("scenes (Claude Code director, film/TOON.md)")
-    stage_direct(cfg, sc, timings)
+    stage_direct(cfg, sc, timings)   # type-checked inside: committing after this is safe
     _done(t0)
+    _persist_quiet(cfg, job, sc)
     if repair:
         t0 = _stage("repair (QA failures back to the director)")
         stage_repair(cfg, sc, repair)
@@ -842,7 +863,13 @@ def _build_toon(cfg: dict, topic, job, *, guidance, feedback, on_script, past, r
 
     meta = render_and_check()
     t0 = _stage("thumbnails (topic, from the Short's frames)")
-    stage_thumbnails(cfg, sc, job)
+    if not stage_thumbnails(cfg, sc, job):
+        # Warn-QA would publish with a random YouTube frame, silently, every night. This one
+        # needs a human/code fix, so it earns the phone push.
+        from .notify import alert
+        alert("yt-auto: toon went out without thumbnails",
+              f"{sc['title']!r}: thumbnail generation failed; Shorts have no thumbnail slot, "
+              "so YouTube picks a frame. See the nightly run log.")
     _done(t0)
 
     from .agents import qa_review
@@ -862,6 +889,11 @@ def _build_toon(cfg: dict, topic, job, *, guidance, feedback, on_script, past, r
     if rel:
         meta["release_url"] = rel
         (job / "metadata.json").write_text(json.dumps(meta, indent=2, ensure_ascii=False))
+    elif os.environ.get("GITHUB_ACTIONS") == "true":
+        # The row still publishes (the preview upload carries it), but heal/resume would find
+        # nothing on the release: say so loudly in the job record instead of a bare print.
+        print("  WARNING: persist failed on CI -- scenes/video did not leave this runner", flush=True)
+        _note(job, persist="failed")
     print(f"\n✔ {job / 'video.mp4'}  {meta['title']!r}")
     return job
 

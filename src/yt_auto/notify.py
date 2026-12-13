@@ -31,6 +31,12 @@ def settings(path: Path = CONFIG_PATH) -> dict:
         return {"server": os.environ.get("NTFY_SERVER") or DEFAULT_SERVER, "topic": os.environ["NTFY_TOPIC"]}
     if path.exists():
         return json.loads(path.read_text())
+    if os.environ.get("GITHUB_ACTIONS") == "true":
+        # Ephemeral runner: inventing a random topic here sends the ONLY phone pushes (weekly
+        # report, broken-login alerts) to a topic nobody subscribed to -- and the file dies with
+        # the runner. Fail loudly instead of reporting success.
+        raise RuntimeError("NTFY_TOPIC is not set: on CI there is no ntfy.json to fall back on "
+                           "(set the NTFY_TOPIC secret)")
     path.parent.mkdir(parents=True, exist_ok=True)
     s = {"server": DEFAULT_SERVER, "topic": "yt-auto-" + secrets.token_urlsafe(18)}
     fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
