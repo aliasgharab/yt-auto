@@ -177,6 +177,34 @@ def test_sweep_orphans_fails_only_yesterdays(cfg, fake_notion):
     assert by["today"]["Status"] == "Rendered" and by["nodate"]["Status"] == "Scripted"
 
 
+def test_sweep_orphans_same_day_but_stale(cfg, fake_notion):
+    nc = fake_notion([
+        {"Title": "stale", "Status": "Scripted", "Job": "out/20261212-stale-toon",
+         "_created": "2026-12-12T15:00:00-05:00"},   # 5 h before the sweep's "now": same-day kill
+        {"Title": "fresh", "Status": "Scripted", "Job": "out/20261212-fresh-toon",
+         "_created": "2026-12-12T19:30:00-05:00"},   # 30 min old: a manual local build in progress
+    ])
+    assert pipeline._sweep_orphans(cfg, nc, now=at(2026, 12, 12, 20, 0)) == 1
+    by = {r["Title"]: r for r in nc.rows}
+    assert by["stale"]["Status"] == "Failed" and by["fresh"]["Status"] == "Scripted"
+
+
+def test_close_legacy_failed(cfg, fake_notion):
+    cfg = {**cfg, "default_format": "toon"}
+    nc = fake_notion([
+        {"Title": "duo", "Status": "Failed", "Format": "short"},
+        {"Title": "oldfilm", "Status": "Failed", "Format": "film"},
+        {"Title": "toonrow", "Status": "Failed", "Format": "toon"},
+        {"Title": "cut", "Status": "Failed", "Format": "short", "Source": "film-cut"},
+        {"Title": "blank", "Status": "Failed"},
+    ])
+    assert pipeline._close_legacy_failed(cfg, nc) == 2
+    by = {r["Title"]: r for r in nc.rows}
+    assert by["duo"]["Status"] == "Rejected" and by["oldfilm"]["Status"] == "Rejected"
+    assert by["toonrow"]["Status"] == "Failed" and by["cut"]["Status"] == "Failed"
+    assert by["blank"]["Status"] == "Failed"   # blank Format = the live default: healable, kept
+
+
 # ---------------- nightly
 
 def fake_build(cfg, topic, job, guidance="", feedback=None, on_script=None, past=None, **kw):

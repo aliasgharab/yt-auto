@@ -692,10 +692,10 @@ def _last_kind(row: dict) -> str:
 
 
 def _healable(cfg: dict, row: dict) -> bool:
-    """Rows of the formats this channel still makes (legacy formats stay Failed for a human).
-    A blank Format means the current default (produce/heal_one already fall back to it): a row
-    whose script stage died before on_script set Format must still heal."""
-    fmt = (row.get("Format") or default_format(cfg)).lower()
+    """Rows of the formats this channel still makes (legacy formats are closed by
+    _close_legacy_failed). A blank Format means the current default (produce/heal_one already
+    fall back to it): a row whose script stage died before on_script set Format must still heal."""
+    fmt = (row.get("Format") or default_format(cfg)).strip().lower()
     return row.get("Source") == "film-cut" or fmt in (default_format(cfg), "compilation", "toon")
 
 
@@ -782,10 +782,12 @@ def learn_picks(row: dict) -> dict:
 def _sweep_orphans(cfg: dict, nc, now: datetime | None = None) -> int:
     """Rows a killed nightly left in Scripted/Rendered (the job cap fired mid-build): nothing ever
     picks those statuses up again, so fail them as err:timeout and let the heal pass resume/rebuild
-    this same night. Only rows NOT from today (Toronto): today's are this run's in-progress work on
-    a manual local run, and the date comes from the Job ref (out/YYYYMMDD-...), else _created."""
+    this same night. Swept when the Job ref predates today (Toronto) or the row is over 3 h old --
+    this runs before tonight's builds, so stale = leftover; a just-started manual local build
+    (same-day, minutes old) is left alone."""
     tz = ZoneInfo(pcfg(cfg).get("timezone") or "America/Toronto")
-    today = (now or datetime.now(tz)).astimezone(tz).strftime("%Y%m%d")
+    now = (now or datetime.now(tz)).astimezone(tz)
+    today = now.strftime("%Y%m%d")
     n = 0
     try:
         rows = nc.query(["Scripted", "Rendered"])
@@ -796,7 +798,16 @@ def _sweep_orphans(cfg: dict, nc, now: datetime | None = None) -> int:
         ref = (r.get("Job") or "")
         m = re.match(r".*?(\d{8})-", ref)
         day = m.group(1) if m else str(r.get("_created") or "")[:10].replace("-", "")
-        if not day or day == today:
+        # Orphan if from before today, OR simply older than 3 h: this sweep runs at nightly START,
+        # before any of tonight's builds, so anything already Scripted/Rendered and stale is a
+        # killed run's leftover -- the date-only rule left same-day kills stranded an extra night.
+        old = False
+        try:
+            created = datetime.fromisoformat(str(r.get("_created") or "").replace("Z", "+00:00"))
+            old = (now - created.astimezone(tz)).total_seconds() > 3 * 3600
+        except (ValueError, TypeError):
+            pass
+        if not old and (not day or day == today):
             continue
         vals = {"Status": "Failed", "QA": "fail",
                 "Alerts": _with_tag(r, "err:timeout", "err:"),
@@ -808,6 +819,34 @@ def _sweep_orphans(cfg: dict, nc, now: datetime | None = None) -> int:
             log.info("orphan sweep: %r -> Failed (err:timeout)", r.get("Title"))
         except Exception as e:  # noqa: BLE001 - one bad row must not stop the sweep
             log.warning("orphan sweep could not fail %r: %s", r.get("Title"), e)
+    return n
+
+
+def _close_legacy_failed(cfg: dict, nc) -> int:
+    """Failed rows whose format the channel no longer makes (retired duo `short`, pre-switch
+    `film`/`long`): heal_pass skips them forever, so they sat in Failed inflating the weekly
+    report. Close them as Rejected with the reason -- a human can resurrect a row by changing
+    its Format back, nothing is deleted."""
+    n = 0
+    try:
+        rows = nc.query("Failed")
+    except Exception as e:  # noqa: BLE001
+        log.warning("legacy-failed sweep skipped: %s", e)
+        return 0
+    for r in rows:
+        if _healable(cfg, r):
+            continue
+        fmt = (r.get("Format") or "").strip().lower()
+        vals = {"Status": "Rejected",
+                "QA Notes": (f"Closed by the nightly legacy sweep: format {fmt or '(blank)'} is no longer made "
+                             f"(channel switched to {default_format(cfg)}; duo Shorts retired 2026-12-07). "
+                             "Set Format back to a live format to resurrect this row.")[:1900]}
+        try:
+            nc.update_row(r["_id"], vals)
+            n += 1
+            log.info("legacy sweep: %r (format %s) -> Rejected", r.get("Title"), fmt)
+        except Exception as e:  # noqa: BLE001
+            log.warning("legacy sweep could not close %r: %s", r.get("Title"), e)
     return n
 
 
@@ -1021,6 +1060,7 @@ def nightly(cfg: dict, nc, count: int | None = None, build=None) -> list[dict]:
         past = []
     if build is None:
         _sweep_orphans(cfg, nc)   # a killed nightly's Scripted/Rendered rows -> Failed, healed below
+        _close_legacy_failed(cfg, nc)   # retired-format Failed rows -> Rejected (board hygiene)
     results = heal_pass(cfg, nc, guidance, feedback, past, recent, deadline) if build is None else []
     if count is None and not build_day(cfg):
         log.info("nightly: not a build day (publish.build_days); healing + publishing only")

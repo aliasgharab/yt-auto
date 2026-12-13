@@ -69,7 +69,8 @@ llm:
   backend: claude-cli        # headless Claude Code on your subscription; no API key
   model: sonnet
   fallback:                  # when Claude usage is exhausted, these opencode free models answer instead
-    models: [opencode/deepseek-v4.1-flash-free]   # (helper.call_json force=True; cloud-hosted, laptop-off)
+    models: [opencode/deepseek-v4.1-flash-free, opencode/nemotron-3.5-lightning-free,   # (helper.call_json force=True;
+             opencode/mimo-v2.6-flash-free, opencode/big-pickle]                        #  cloud-hosted, laptop-off; rotation matters -- free models schema-mismatch often)
   helper:                    # FREE model first for these tasks, Claude only as fallback (src/yt_auto/helper.py)
     model: opencode/deepseek-v4.1-flash-free
     tasks: [editor, story_editor, research, analyze, compilation, retitle]   # film script, director, repair, vision QA and the
