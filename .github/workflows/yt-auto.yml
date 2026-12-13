@@ -95,7 +95,7 @@ jobs:
       contents: write          # films commit their generated code back + attach renders to releases (cuts.persist_film)          # a film: voice ~10 min + director up to 150 + render ~30 (6 h job cap)
     env:
       TASK: ${{ inputs.task || (github.event.schedule == '30 10 * * *' && 'nightly') || (github.event.schedule == '15 10 * * *' && 'preflight') || (github.event.schedule == '0 15 * * 0' && 'weekly') || 'publish' }}
-      YT_AUTO_CONFIG_DIR: ${{ runner.temp }}/.ci-config   # outside the workspace: director/LLM steps work in the checkout
+      YT_AUTO_CONFIG_DIR: ${{ github.workspace }}/../.ci-config   # outside the checkout: director/LLM steps work there
       PYTHONUNBUFFERED: "1"
       RVC_DEVICE: cpu            # no GPU on the runner (tools/rvc/rvc_convert.py)
       NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}

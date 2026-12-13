@@ -138,7 +138,7 @@ jobs:
       actions: write
     env:
       GH_TOKEN: ${{ github.token }}
-      YT_AUTO_CONFIG_DIR: ${{ runner.temp }}/.ci-config
+      YT_AUTO_CONFIG_DIR: ${{ github.workspace }}/../.ci-config
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
