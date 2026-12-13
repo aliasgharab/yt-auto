@@ -48,27 +48,28 @@ jobs:
             done
             echo "::warning::could not dispatch $1"
           }
-          handover_ok() {   # $1 = UTC hour (HH), $2 = ISO weekday (7 = Sunday)
-            [ "$1" != 09 ] && [ "$1" != 10 ] && ! { [ "$2" = 7 ] && [ "$1" = 14 ]; }
+          handover_ok() {   # $1 = Toronto hour (HH), $2 = ISO weekday (7 = Sunday)
+            [ "$1" != 00 ] && ! { [ "$2" = 7 ] && [ "$1" = 01 ]; }
           }
           while :; do
-            # sleep to the next quarter hour
+            # sleep to the next quarter hour; ALL scheduling in America/Toronto (owner window
+            # 00:00-10:00 for building; fixed-UTC crons drifted an hour every DST switch)
             now=$(date +%s); sleep $(( 900 - now % 900 + 5 ))
-            hm=$(date -u +%H:%M); dow=$(date -u +%u)   # 7 = Sunday
+            hm=$(TZ=America/Toronto date +%H:%M); dow=$(TZ=America/Toronto date +%u)   # 7 = Sunday
             case "$hm" in
-              10:15) go preflight ;;
-              10:30) go nightly ;;
-              15:00) [ "$dow" = 7 ] && go weekly || go publish ;;
+              00:15) go preflight ;;
+              00:30) go nightly ;;
+              01:00) [ "$dow" = 7 ] && go weekly || go publish ;;
               *:00|*:30) go publish ;;
             esac
-            # Hand over at a :45 tick, never in 09:xx/10:xx (preflight, nightly) or Sunday 14:xx (weekly): at the
+            # Hand over at a :45 tick, never in 00:xx (preflight, nightly) or Sunday 01:xx (weekly): at the
             # last allowed :45 tick before ~5 h 40 min, as the job is killed at timeout-minutes (5 h 50 min).
             # (The old rule "past 5 h, then the next allowed :45" never fired for a run dispatched at :45: its
             # 5th :45 tick comes a few seconds short of 5 h and the 6th is past the timeout, so every
             # dispatched heartbeat ended "cancelled" without starting the next one, 2026-11-24 to 12-07.)
             if [ "${hm#*:}" = 45 ] && handover_ok "${hm%:*}" "$dow"; then
               t=$(date +%s); nx=3600   # seconds to the next :45 tick that allows a hand-over
-              while ! handover_ok "$(date -u -d "@$((t + nx))" +%H)" "$(date -u -d "@$((t + nx))" +%u)"; do
+              while ! handover_ok "$(TZ=America/Toronto date -d "@$((t + nx))" +%H)" "$(TZ=America/Toronto date -d "@$((t + nx))" +%u)"; do
                 nx=$((nx + 3600))
               done
               if [ $((t - start + nx)) -gt 20400 ]; then break; fi

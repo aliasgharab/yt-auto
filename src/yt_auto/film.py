@@ -379,6 +379,11 @@ def stage_direct(cfg: dict, sc: dict, timings: dict) -> dict:
                          env={**scrub, **env})
     if res.returncode != 0:   # no director fallback (see toon._claude_code): transient requeue is the degradation
         raise RuntimeError(f"film director failed: {(res.stderr or res.stdout)[-2500:]}")
+    try:
+        from . import claudebudget
+        claudebudget.add(json.loads(res.stdout))
+    except Exception:  # noqa: BLE001 - metering is advisory
+        pass
     if not fj.exists():
         raise RuntimeError(f"film director finished without writing {fj.relative_to(root)}: "
                            f"{json.loads(res.stdout).get('result', '')[-1500:] if res.stdout.strip().startswith('{') else res.stdout[-1500:]}")
@@ -456,6 +461,11 @@ def stage_repair(cfg: dict, sc: dict, issues: str) -> None:
     res = subprocess.run(cmd, input=prompt, cwd=str(root), capture_output=True, text=True, timeout=3600, env=scrub)
     if res.returncode != 0:
         raise RuntimeError(f"film repair failed: {(res.stderr or res.stdout)[-1500:]}")
+    try:
+        from . import claudebudget
+        claudebudget.add(json.loads(res.stdout))
+    except Exception:  # noqa: BLE001 - metering is advisory
+        pass
     _run(["npx", "tsc", "--noEmit", "-p", "."], root, timeout=600, what="type-check after repair")
 
 

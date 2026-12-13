@@ -68,6 +68,9 @@ toon:
 llm:
   backend: claude-cli        # headless Claude Code on your subscription; no API key
   model: sonnet
+  budget:                    # weekly Claude governor (claudebudget.py): pipeline tokens over rolling 7d,
+    enabled: true            # persisted to budget/usage.json by nightly; exhausted = no builds that night.
+    weekly_tokens: 12000000  # tune from budget/usage.json + nightly log lines (counts pipeline calls only)
   fallback:                  # when Claude usage is exhausted, these opencode free models answer instead
     models: [opencode/deepseek-v4.1-flash-free, opencode/nemotron-3.5-lightning-free,   # (helper.call_json force=True;
              opencode/mimo-v2.6-flash-free, opencode/big-pickle]                        #  cloud-hosted, laptop-off; rotation matters -- free models schema-mismatch often)

@@ -414,6 +414,12 @@ def _claude_code(cfg: dict, prompt: str, timeout_s: int, what: str) -> subproces
                               timeout=timeout_s, env=e)
 
     res = run(env)
+    if res.returncode == 0:   # meter the director session BEFORE any later failure loses it (budget governor)
+        try:
+            from . import claudebudget
+            claudebudget.add(json.loads(res.stdout))
+        except Exception:  # noqa: BLE001 - metering is advisory
+            pass
     if res.returncode != 0:
         # No director fallback: the opencode fallback covers JSON tasks only (a free chat model
         # cannot drive this tool session reliably). A Claude failure here -- e.g. the 2026-12-13

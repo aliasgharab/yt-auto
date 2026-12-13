@@ -1,4 +1,5 @@
 out/
+budget/usage.json
 models/
 .venv/
 __pycache__/

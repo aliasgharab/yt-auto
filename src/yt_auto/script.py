@@ -71,6 +71,8 @@ def _call_claude(prompt: str, cfg: dict, schema: dict | None = None) -> dict:
             if res.returncode != 0:
                 raise RuntimeError(f"claude CLI failed: {res.stderr[-2000:]}")
             out = json.loads(res.stdout)
+            from . import claudebudget
+            claudebudget.add(out)
             if out.get("is_error"):
                 raise RuntimeError(f"claude CLI error: {str(out.get('result'))[:500]}")
             if isinstance(out.get("structured_output"), dict):

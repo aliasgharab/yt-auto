@@ -1061,6 +1061,19 @@ def nightly(cfg: dict, nc, count: int | None = None, build=None) -> list[dict]:
     if build is None:
         _sweep_orphans(cfg, nc)   # a killed nightly's Scripted/Rendered rows -> Failed, healed below
         _close_legacy_failed(cfg, nc)   # retired-format Failed rows -> Rejected (board hygiene)
+        from . import claudebudget   # weekly governor: pipeline share of Claude usage (owner target ~50%)
+        bstate, bused, bcap = claudebudget.state(cfg)
+        log.info("claude budget: %s (%d/%d tokens rolling 7d)", bstate, bused, bcap)
+        if bstate == "exhausted":
+            log.info("nightly: weekly Claude budget exhausted -- publishing only, builds resume next window")
+            notify.event("yt-auto: weekly Claude budget reached", f"{bused:,} tokens this week (cap {bcap:,})", tags=["battery_low"])
+            publish(cfg, nc)
+            return []
+        if bstate == "throttle":   # 70-100%: director sessions get half their usual timeout tonight
+            for sec in ("toon", "film"):
+                if isinstance(cfg.get(sec), dict) and cfg[sec].get("director_timeout_min"):
+                    cfg[sec]["director_timeout_min"] = max(30, int(cfg[sec]["director_timeout_min"]) // 2)
+            log.info("nightly: budget throttle -- director timeouts halved tonight")
     results = heal_pass(cfg, nc, guidance, feedback, past, recent, deadline) if build is None else []
     if count is None and not build_day(cfg):
         log.info("nightly: not a build day (publish.build_days); healing + publishing only")
@@ -1241,7 +1254,11 @@ def requeue(cfg: dict, nc, run_id: str | None = None) -> int:
 # ---------------------------------------------------------------- CLI
 
 def _nightly_cli(cfg: dict, nc, count: int | None) -> list[dict]:
-    results = nightly(cfg, nc, count)
+    from . import claudebudget
+    try:
+        results = nightly(cfg, nc, count)
+    finally:
+        claudebudget.flush(cfg)   # persist tonight's Claude tokens even when builds failed (weekly governor)
     why = nightly_status(results)
     if why:
         raise BuildsFailed(why)

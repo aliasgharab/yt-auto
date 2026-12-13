@@ -61,6 +61,8 @@ def _parse_claude_output(res: subprocess.CompletedProcess) -> dict:
     if res.returncode != 0:
         raise RuntimeError(f"claude CLI failed ({res.returncode}): {(res.stderr or res.stdout)[-2000:]}")
     out = json.loads(res.stdout)
+    from . import claudebudget
+    claudebudget.add(out)   # weekly budget meter (also covers film._claude_json via this parser)
     if out.get("is_error"):
         raise RuntimeError(f"claude CLI error: {str(out.get('result'))[:2000]}")
     if isinstance(out.get("structured_output"), dict):
