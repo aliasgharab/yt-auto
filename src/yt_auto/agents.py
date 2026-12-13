@@ -46,13 +46,12 @@ def _claude(prompt: str, cfg: dict, schema: dict, *, tools: str = "", add_dirs: 
                              cwd=str(cwd) if cwd else None)
         return _parse_claude_output(res)
     except Exception as claude_err:
-        # Subscription exhausted (429 usage_limit_reached) or claude missing: FreeLLMAPI pool
-        # answers instead (freellm.py). Tool calls (QA vision via Read) cannot be honored by a
-        # plain chat completion -- those keep the original error.
+        # Subscription exhausted (429 usage_limit_reached) or claude missing: opencode's free
+        # models answer instead (forced helper call; cloud-hosted, laptop-off). Tool calls
+        # (QA vision via Read) cannot be honored that way -- those keep the original error.
         if tools:
             raise
-        from . import freellm
-        obj = freellm.call_json(prompt, schema, cfg, task="claude")
+        obj = helper.call_json(prompt, schema, cfg, "claude-fallback", force=True)
         if obj is not None:
             return obj
         raise claude_err

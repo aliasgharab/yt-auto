@@ -225,11 +225,25 @@ def _check_kaggle(cfg, opener=None):
     return u
 
 
-def _check_freellmapi(cfg):
-    """The fallback pool itself: configured-but-unreachable is alert-worthy (it is the only thing
-    standing between a Claude limit and a dead pipeline); unconfigured is a clean skip."""
-    from . import freellm
-    return freellm.ping(cfg)
+def _check_fallback(cfg):
+    """The opencode free-model fallback (helper.call_json force=True): is the binary here and does
+    its model catalogue contain a configured fallback model? Missing binary = this job type does
+    not install it (publish) -> clean skip; present-but-catalogue-broken -> fail (it is the only
+    thing standing between a Claude limit and a dead pipeline)."""
+    import subprocess
+    from . import helper
+    oc = helper._bin()
+    if not oc:
+        return "skipped (opencode not installed in this job)"
+    res = subprocess.run([oc, "models"], capture_output=True, text=True, timeout=120)
+    if res.returncode != 0:
+        raise RuntimeError(f"opencode models failed ({res.returncode}): {(res.stderr or res.stdout)[-300:]}")
+    listed = set(res.stdout.split())
+    avail = [m for m in helper.fallback_models(cfg) if m in listed]
+    if not avail:
+        raise RuntimeError(f"no fallback model in the opencode catalogue (want one of "
+                           f"{helper.fallback_models(cfg)}; catalogue has {len(listed)} models)")
+    return f"ok ({avail[0]} via opencode)"
 
 
 def _check_assets(cfg):
@@ -255,7 +269,7 @@ def _check_assets(cfg):
 
 CHECKS = {"notion": _check_notion, "youtube": _check_youtube, "claude": _check_claude,
           "chatterbox": _check_chatterbox, "zernio": _check_zernio, "kaggle": _check_kaggle,
-          "assets": _check_assets, "freellmapi": _check_freellmapi}
+          "assets": _check_assets, "fallback": _check_fallback}
 QUICK = ("notion", "youtube", "zernio", "kaggle")     # no model call, no model load: cheap enough every 6 h
 
 # what to do, in one line, for each broken login (shown in the phone alert)
@@ -266,7 +280,7 @@ FIX = {
     "chatterbox": "the CPU voice model failed to load (see the run log)",
     "zernio": "reconnect TikTok/Instagram in Zernio (Connections), or save a new ZERNIO_API_KEY secret",
     "kaggle": "save a new Kaggle key as the KAGGLE_KEY secret; voice and render use the CPU meanwhile",
-    "freellmapi": "the FreeLLMAPI fallback is unreachable: check the FREELLMAPI_URL/FREELLMAPI_KEY secrets and that the machine hosting it is on (Tailscale Funnel)",
+    "fallback": "the opencode free-model fallback is broken (see the run log): when Claude usage runs out, builds will re-queue instead of falling back",
 }
 
 

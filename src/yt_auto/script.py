@@ -76,9 +76,9 @@ def _call_claude(prompt: str, cfg: dict, schema: dict | None = None) -> dict:
             if isinstance(out.get("structured_output"), dict):
                 return out["structured_output"]
             return _extract_json(out.get("result", ""))
-        except Exception as claude_err:   # subscription exhausted -> FreeLLMAPI pool (agents._claude does the same)
-            from . import freellm
-            obj = freellm.call_json(prompt, schema, cfg, task="claude")
+        except Exception as claude_err:   # subscription exhausted -> opencode free models (agents._claude does the same)
+            from . import helper
+            obj = helper.call_json(prompt, schema, cfg, "claude-fallback", force=True)
             if obj is not None:
                 return obj
             raise claude_err

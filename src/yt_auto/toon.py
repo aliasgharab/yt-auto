@@ -415,19 +415,9 @@ def _claude_code(cfg: dict, prompt: str, timeout_s: int, what: str) -> subproces
 
     res = run(env)
     if res.returncode != 0:
-        # Subscription exhausted (the 2026-12-13 monthly-limit failure mode): one retry of the
-        # whole director session against FreeLLMAPI's Anthropic surface (freellm.director_env).
-        # Fast failures only -- a timeout raises out of run() above and never reaches here.
-        from . import freellm
-        fenv = freellm.director_env(cfg, env)
-        if fenv is not None:
-            print(f"  {what}: Claude failed ({(res.stderr or res.stdout)[-300:]}); retrying via FreeLLMAPI "
-                  f"({freellm.re_base_url(cfg)}, model {fenv['ANTHROPIC_MODEL']})", flush=True)
-            res2 = run(fenv)
-            if res2.returncode == 0:
-                print(f"  {what}: FreeLLMAPI director succeeded", flush=True)
-                return res2
-            res = res2
+        # No director fallback: the opencode fallback covers JSON tasks only (a free chat model
+        # cannot drive this tool session reliably). A Claude failure here -- e.g. the 2026-12-13
+        # monthly limit -- is transient and re-queues, which is the designed degradation.
         raise RuntimeError(f"{what} failed: {(res.stderr or res.stdout)[-2500:]}")
     return res
 

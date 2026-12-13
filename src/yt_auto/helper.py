@@ -1,14 +1,22 @@
-"""Free helper LLM first, Claude as the fallback (saves Claude subscription usage).
+"""Free opencode LLM: helper-first for cheap tasks, and the fallback when Claude is exhausted.
 
 call_json(prompt, schema, cfg, task) runs opencode's free model (no account, no key) and returns a
 dict that matches `schema`, or None on ANY problem (opencode missing, timeout, rate limit, bad JSON,
 schema mismatch, task not enabled), so callers do:   helper.call_json(...) or claude(...)
 
+force=True (the usage-limit fallback in agents._claude / film._claude_json / script._call_claude):
+bypasses the task list and tries every fallback model in order (helper.model, then
+llm.fallback.models). This is the laptop-off safety net: opencode is installed on the CI runner
+and its free models are cloud-hosted -- no local server, tunnel or extra keys involved. Quality
+is lower than Claude; it's a bridge to the subscription reset, not the default path.
+
 config.yaml:
   llm:
     helper:
       model: opencode/deepseek-v4.1-flash-free
-      tasks: [editor, research, analyze]     # [] = Claude only
+      tasks: [editor, research, analyze]     # [] = Claude only (fallback still applies)
+    fallback:
+      models: [opencode/deepseek-v4.1-flash-free]   # extra free models for the forced path
 """
 import json
 import os
@@ -77,14 +85,15 @@ def enabled(cfg: dict, task: str) -> bool:
     return task in (h.get("tasks") or []) and os.environ.get("YT_HELPER", "1") != "0"
 
 
-def call_json(prompt: str, schema: dict, cfg: dict, task: str, timeout: int = 420) -> dict | None:
-    if not enabled(cfg, task):
-        return None
-    oc = _bin()
-    if not oc:
-        print(f"[helper] {task}: opencode not installed -> Claude", flush=True)
-        return None
-    model = ((cfg.get("llm") or {}).get("helper") or {}).get("model") or DEFAULT_MODEL
+def fallback_models(cfg: dict) -> list[str]:
+    """Models for the forced fallback path: the helper model first, then llm.fallback.models."""
+    llm = cfg.get("llm") or {}
+    first = ((llm.get("helper") or {}).get("model") or DEFAULT_MODEL)
+    rest = [str(m) for m in ((llm.get("fallback") or {}).get("models") or [])]
+    return list(dict.fromkeys([first, *rest]))
+
+
+def _call_one(oc: str, model: str, prompt: str, schema: dict, task: str, timeout: int) -> dict | None:
     schema_note = "\n\nThe reply must be ONE JSON object matching this JSON schema:\n" + json.dumps(schema)
     t0 = time.time()
     with tempfile.TemporaryDirectory() as td:
@@ -94,12 +103,31 @@ def call_json(prompt: str, schema: dict, cfg: dict, task: str, timeout: int = 42
             res = subprocess.run([oc, "run", "-m", model, "-f", str(pf), "--", ASK], cwd=td, stdin=subprocess.DEVNULL,
                                  capture_output=True, text=True, timeout=timeout)
         except (subprocess.TimeoutExpired, OSError) as e:
-            print(f"[helper] {task}: {type(e).__name__} -> Claude", flush=True)
+            print(f"[helper] {task} ({model}): {type(e).__name__} -> next", flush=True)
             return None
     obj = extract_json(_clean(res.stdout)) if res.returncode == 0 else None
     if obj is None or not valid(obj, schema):
         why = f"exit {res.returncode}" if res.returncode else ("no JSON" if obj is None else "schema mismatch")
-        print(f"[helper] {task}: {why} after {time.time() - t0:.0f}s -> Claude", flush=True)
+        print(f"[helper] {task} ({model}): {why} after {time.time() - t0:.0f}s -> next", flush=True)
         return None
-    print(f"[helper] {task}: done by {model} in {time.time() - t0:.0f}s (Claude saved)", flush=True)
+    print(f"[helper] {task}: done by {model} in {time.time() - t0:.0f}s (Claude saved/unavailable)", flush=True)
     return obj
+
+
+def call_json(prompt: str, schema: dict, cfg: dict, task: str, timeout: int = 420, force: bool = False) -> dict | None:
+    """Helper-first call, or with force=True the usage-limit fallback: every fallback model in
+    order, regardless of the task list (YT_HELPER=0 still kills it). None on any failure chain."""
+    if os.environ.get("YT_HELPER", "1") == "0":
+        return None
+    if not force and not enabled(cfg, task):
+        return None
+    oc = _bin()
+    if not oc:
+        print(f"[helper] {task}: opencode not installed -> {'nothing left' if force else 'Claude'}", flush=True)
+        return None
+    models = fallback_models(cfg) if force else [((cfg.get("llm") or {}).get("helper") or {}).get("model") or DEFAULT_MODEL]
+    for model in models:
+        obj = _call_one(oc, model, prompt, schema, task, timeout)
+        if obj is not None:
+            return obj
+    return None

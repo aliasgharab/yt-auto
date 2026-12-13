@@ -102,8 +102,6 @@ jobs:
       CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
       GH_TOKEN: ${{ github.token }}   # gh release create/upload/download for films
       ZERNIO_API_KEY: ${{ secrets.ZERNIO_API_KEY }}   # TikTok/Instagram cross-posting (social.py); unset = off
-      FREELLMAPI_URL: ${{ secrets.FREELLMAPI_URL }}   # FreeLLMAPI fallback pool (freellm.py); unset = off. Reached via Tailscale Funnel on the home machine
-      FREELLMAPI_KEY: ${{ secrets.FREELLMAPI_KEY }}
       HAS_KAGGLE: ${{ secrets.KAGGLE_KEY != '' }}     # the Kaggle login itself is only given to the nightly step
     steps:
       - uses: actions/checkout@v4
@@ -134,8 +132,8 @@ jobs:
         if: env.TASK != 'publish'
         run: npm install -g @anthropic-ai/claude-code@2.1.337   # pinned: the flags we pass are version-sensitive
 
-      - name: Free helper LLM (opencode; Claude is the fallback)
-        if: env.TASK == 'nightly' || env.TASK == 'weekly'
+      - name: Free helper LLM (opencode; Claude is the fallback, free models are Claude's fallback)
+        if: env.TASK == 'nightly' || env.TASK == 'weekly' || env.TASK == 'preflight'
         continue-on-error: true    # without it every helper task just goes to Claude
         run: |
           curl -fsSL https://opencode.ai/install | bash

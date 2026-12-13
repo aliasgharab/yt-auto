@@ -164,9 +164,9 @@ def _claude_json(prompt: str, cfg: dict, schema: dict, model: str | None = None,
     try:
         res = subprocess.run(cmd, input=prompt, capture_output=True, text=True, timeout=timeout)
         return _parse_claude_output(res)
-    except Exception as claude_err:   # subscription exhausted -> FreeLLMAPI pool (agents._claude does the same)
-        from . import freellm
-        obj = freellm.call_json(prompt, schema, cfg, task="claude")
+    except Exception as claude_err:   # subscription exhausted -> opencode free models (agents._claude does the same)
+        from . import helper
+        obj = helper.call_json(prompt, schema, cfg, "claude-fallback", force=True)
         if obj is not None:
             return obj
         raise claude_err
@@ -377,19 +377,8 @@ def stage_direct(cfg: dict, sc: dict, timings: dict) -> dict:
              if not k.startswith(("KAGGLE_", "ZERNIO_")) and k not in ("GH_TOKEN", "GITHUB_TOKEN")}
     res = subprocess.run(cmd, input=prompt, cwd=str(root), capture_output=True, text=True, timeout=t,
                          env={**scrub, **env})
-    if res.returncode != 0:
-        from . import freellm   # subscription exhausted -> FreeLLMAPI Anthropic surface (toon._claude_code does the same)
-        fenv = freellm.director_env(cfg, {**scrub, **env})
-        if fenv is not None:
-            print(f"  director: Claude failed, retrying via FreeLLMAPI ({freellm.re_base_url(cfg)})", flush=True)
-            res2 = subprocess.run(cmd, input=prompt, cwd=str(root), capture_output=True, text=True, timeout=t, env=fenv)
-            if res2.returncode == 0:
-                res = res2
-            else:
-                res = res2
-                raise RuntimeError(f"film director failed (subscription and FreeLLMAPI): {(res.stderr or res.stdout)[-2500:]}")
-        else:
-            raise RuntimeError(f"film director failed: {(res.stderr or res.stdout)[-2500:]}")
+    if res.returncode != 0:   # no director fallback (see toon._claude_code): transient requeue is the degradation
+        raise RuntimeError(f"film director failed: {(res.stderr or res.stdout)[-2500:]}")
     if not fj.exists():
         raise RuntimeError(f"film director finished without writing {fj.relative_to(root)}: "
                            f"{json.loads(res.stdout).get('result', '')[-1500:] if res.stdout.strip().startswith('{') else res.stdout[-1500:]}")
@@ -466,13 +455,7 @@ def stage_repair(cfg: dict, sc: dict, issues: str) -> None:
              if not k.startswith(("KAGGLE_", "ZERNIO_")) and k not in ("GH_TOKEN", "GITHUB_TOKEN")}
     res = subprocess.run(cmd, input=prompt, cwd=str(root), capture_output=True, text=True, timeout=3600, env=scrub)
     if res.returncode != 0:
-        from . import freellm   # subscription exhausted -> FreeLLMAPI Anthropic surface, one retry
-        fenv = freellm.director_env(cfg, scrub)
-        if fenv is not None:
-            print("  repair: Claude failed, retrying via FreeLLMAPI", flush=True)
-            res = subprocess.run(cmd, input=prompt, cwd=str(root), capture_output=True, text=True, timeout=3600, env=fenv)
-        if res.returncode != 0:
-            raise RuntimeError(f"film repair failed: {(res.stderr or res.stdout)[-1500:]}")
+        raise RuntimeError(f"film repair failed: {(res.stderr or res.stdout)[-1500:]}")
     _run(["npx", "tsc", "--noEmit", "-p", "."], root, timeout=600, what="type-check after repair")
 
 

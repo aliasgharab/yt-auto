@@ -262,12 +262,11 @@ def _ask_title(cfg: dict, row: dict, current: str, style_text: str) -> str:
     res = helper.call_json(prompt, RETITLE_SCHEMA, cfg, "retitle")
     if res is None and shutil.which("claude"):
         try:
-            res = _claude(prompt, cfg, RETITLE_SCHEMA)   # itself falls back to FreeLLMAPI (agents._claude)
-        except Exception:  # noqa: BLE001 - claude present but exhausted/broken: freellm below still gets a try
+            res = _claude(prompt, cfg, RETITLE_SCHEMA)   # itself falls back to opencode free models
+        except Exception:  # noqa: BLE001 - claude present but exhausted/broken: forced fallback below still gets a try
             res = None
-    if res is None:   # publish runners install no claude: the FreeLLMAPI pool is the retitle brain there
-        from . import freellm
-        res = freellm.call_json(prompt, RETITLE_SCHEMA, cfg, "retitle")
+    if res is None:   # no claude binary on publish runners: free models are the retitle brain there where installed
+        res = helper.call_json(prompt, RETITLE_SCHEMA, cfg, "retitle-fallback", force=True)
     if res is None:
         return ""
     return " ".join(str(res.get("title", "")).split())[:100]

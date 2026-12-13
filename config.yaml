@@ -68,12 +68,8 @@ toon:
 llm:
   backend: claude-cli        # headless Claude Code on your subscription; no API key
   model: sonnet
-  freellmapi:                # fallback when Claude usage is exhausted (src/yt_auto/freellm.py): the
-    enabled: true            # owner's FreeLLMAPI pool. URL/key from env FREELLMAPI_URL/FREELLMAPI_KEY
-    url: ""                  # (CI secrets; local default http://127.0.0.1:3001/v1 + ~/.config/freellmapi/unified-key)
-    models: [auto, fusion]   # tried in order on any Claude failure (script, checks, retitle, ...)
-    director_model: claude-sonnet-4-5   # Anthropic-surface alias for the director retry (routes to a free model)
-    timeout_s: 420
+  fallback:                  # when Claude usage is exhausted, these opencode free models answer instead
+    models: [opencode/deepseek-v4.1-flash-free]   # (helper.call_json force=True; cloud-hosted, laptop-off)
   helper:                    # FREE model first for these tasks, Claude only as fallback (src/yt_auto/helper.py)
     model: opencode/deepseek-v4.1-flash-free
     tasks: [editor, story_editor, research, analyze, compilation, retitle]   # film script, director, repair, vision QA and the
