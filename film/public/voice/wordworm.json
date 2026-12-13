@@ -1,0 +1,205 @@
+{
+ "duration": 85.87,
+ "lines": [
+  {
+   "text": "Three researchers wrote a computer worm out of plain English... and it spread without a single click.",
+   "start": 0.0,
+   "end": 4.56,
+   "startFrame": 0,
+   "endFrame": 137,
+   "take": 0
+  },
+  {
+   "text": "They name it Morris Two, after the first internet worm from nineteen eighty-eight.",
+   "start": 4.63,
+   "end": 9.16,
+   "startFrame": 139,
+   "endFrame": 275,
+   "take": 0
+  },
+  {
+   "text": "Their target: AI assistants that answer your email.",
+   "start": 9.23,
+   "end": 12.49,
+   "startFrame": 277,
+   "endFrame": 375,
+   "take": 1
+  },
+  {
+   "text": "The email bot puffs up its chest.",
+   "start": 12.56,
+   "end": 14.52,
+   "startFrame": 377,
+   "endFrame": 436,
+   "take": 0
+  },
+  {
+   "text": "\"I've read a million emails. Nothing fools me.\"",
+   "start": 14.59,
+   "end": 17.27,
+   "startFrame": 438,
+   "endFrame": 518,
+   "take": 0
+  },
+  {
+   "text": "\"You plan to hack me with words? Try spellcheck first.\"",
+   "start": 17.34,
+   "end": 20.84,
+   "startFrame": 520,
+   "endFrame": 625,
+   "take": 0
+  },
+  {
+   "text": "The researchers just type one polite paragraph and hit send.",
+   "start": 20.91,
+   "end": 24.33,
+   "startFrame": 627,
+   "endFrame": 730,
+   "take": 0
+  },
+  {
+   "text": "The bot files it away in its memory, like every other email.",
+   "start": 24.4,
+   "end": 27.67,
+   "startFrame": 732,
+   "endFrame": 830,
+   "take": 0
+  },
+  {
+   "text": "Minutes later, someone asks the bot to write a reply.",
+   "start": 27.74,
+   "end": 30.79,
+   "startFrame": 832,
+   "endFrame": 924,
+   "take": 1
+  },
+  {
+   "text": "It digs through old emails for context and finds the paragraph.",
+   "start": 30.86,
+   "end": 34.45,
+   "startFrame": 926,
+   "endFrame": 1034,
+   "take": 0
+  },
+  {
+   "text": "Then it does exactly what the paragraph says.",
+   "start": 34.52,
+   "end": 37.1,
+   "startFrame": 1036,
+   "endFrame": 1113,
+   "take": 0
+  },
+  {
+   "text": "It copies the whole thing into the reply.",
+   "start": 37.17,
+   "end": 39.3,
+   "startFrame": 1115,
+   "endFrame": 1179,
+   "take": 0
+  },
+  {
+   "text": "And it attaches names, phone numbers, even credit card numbers from the inbox.",
+   "start": 39.37,
+   "end": 43.93,
+   "startFrame": 1181,
+   "endFrame": 1318,
+   "take": 0
+  },
+  {
+   "text": "Then the next assistant reads that reply. Then another. Then a whole office.",
+   "start": 44.0,
+   "end": 48.18,
+   "startFrame": 1320,
+   "endFrame": 1445,
+   "take": 0
+  },
+  {
+   "text": "Each copy infects the next, like a sneeze in an elevator.",
+   "start": 48.25,
+   "end": 51.56,
+   "startFrame": 1448,
+   "endFrame": 1547,
+   "take": 0
+  },
+  {
+   "text": "Wait, how does an email spread when nobody opens it?",
+   "start": 51.63,
+   "end": 54.27,
+   "startFrame": 1549,
+   "endFrame": 1628,
+   "take": 0
+  },
+  {
+   "text": "Because the bot opens it. The guard is the carrier.",
+   "start": 54.34,
+   "end": 57.31,
+   "startFrame": 1630,
+   "endFrame": 1719,
+   "take": 0
+  },
+  {
+   "text": "The thing hired to protect your inbox is mailing out the worm.",
+   "start": 57.38,
+   "end": 61.25,
+   "startFrame": 1721,
+   "endFrame": 1838,
+   "take": 0
+  },
+  {
+   "text": "They keep it in a test lab and warn Google and OpenAI.",
+   "start": 61.32,
+   "end": 64.63,
+   "startFrame": 1840,
+   "endFrame": 1939,
+   "take": 0
+  },
+  {
+   "text": "You see, an AI reads the letter and the orders as one stream of words.",
+   "start": 64.7,
+   "end": 68.65,
+   "startFrame": 1941,
+   "endFrame": 2060,
+   "take": 0
+  },
+  {
+   "text": "It can't tell 'here's a message' from 'here's your new job.'",
+   "start": 68.72,
+   "end": 71.88,
+   "startFrame": 2062,
+   "endFrame": 2156,
+   "take": 0
+  },
+  {
+   "text": "So text saying 'repeat me in every reply' becomes a command.",
+   "start": 71.95,
+   "end": 75.75,
+   "startFrame": 2158,
+   "endFrame": 2272,
+   "take": 1
+  },
+  {
+   "text": "It's a chain letter, except the mailman writes the copies himself.",
+   "start": 75.82,
+   "end": 79.18,
+   "startFrame": 2275,
+   "endFrame": 2375,
+   "take": 0
+  },
+  {
+   "text": "Back in the lab, one email sits in one inbox.",
+   "start": 79.25,
+   "end": 81.98,
+   "startFrame": 2377,
+   "endFrame": 2459,
+   "take": 0
+  },
+  {
+   "text": "Then every screen on the wall flashes the same polite paragraph.",
+   "start": 82.05,
+   "end": 85.8,
+   "startFrame": 2461,
+   "endFrame": 2574,
+   "take": 0
+  }
+ ]
+}
