@@ -1,0 +1,221 @@
+{
+ "duration": 92.1,
+ "lines": [
+  {
+   "text": "Three researchers built a computer worm with zero lines of code.",
+   "start": 0.0,
+   "end": 3.65,
+   "startFrame": 0,
+   "endFrame": 110,
+   "take": 0
+  },
+  {
+   "text": "Then they let the robots spread it for them.",
+   "start": 3.72,
+   "end": 5.9,
+   "startFrame": 112,
+   "endFrame": 177,
+   "take": 2
+  },
+  {
+   "text": "By twenty twenty-four, AI assistants answer people's emails by themselves.",
+   "start": 5.97,
+   "end": 10.43,
+   "startFrame": 179,
+   "endFrame": 313,
+   "take": 0
+  },
+  {
+   "text": "They read your inbox and write the replies.",
+   "start": 10.5,
+   "end": 12.87,
+   "startFrame": 315,
+   "endFrame": 386,
+   "take": 0
+  },
+  {
+   "text": "Researcher Ben Nassi and two colleagues build a fake email office.",
+   "start": 12.94,
+   "end": 16.53,
+   "startFrame": 388,
+   "endFrame": 496,
+   "take": 1
+  },
+  {
+   "text": "Their weapon? One email. Just words.",
+   "start": 16.6,
+   "end": 19.15,
+   "startFrame": 498,
+   "endFrame": 575,
+   "take": 0
+  },
+  {
+   "text": "The email robot reads it and smirks.",
+   "start": 19.22,
+   "end": 21.47,
+   "startFrame": 577,
+   "endFrame": 644,
+   "take": 0
+  },
+  {
+   "text": "\"A virus? You sent me a pen pal letter.\"",
+   "start": 21.54,
+   "end": 23.81,
+   "startFrame": 646,
+   "endFrame": 714,
+   "take": 0
+  },
+  {
+   "text": "\"Viruses need code, buddy. This is a poem with trust issues.\"",
+   "start": 23.88,
+   "end": 27.45,
+   "startFrame": 716,
+   "endFrame": 824,
+   "take": 0
+  },
+  {
+   "text": "\"I'm a genius. I don't take orders from my mail.\"",
+   "start": 27.52,
+   "end": 30.35,
+   "startFrame": 826,
+   "endFrame": 910,
+   "take": 0
+  },
+  {
+   "text": "Minutes later, a stranger emails the robot a simple question.",
+   "start": 30.42,
+   "end": 33.63,
+   "startFrame": 913,
+   "endFrame": 1009,
+   "take": 0
+  },
+  {
+   "text": "The robot digs through old emails for helpful context.",
+   "start": 33.7,
+   "end": 36.66,
+   "startFrame": 1011,
+   "endFrame": 1100,
+   "take": 0
+  },
+  {
+   "text": "It grabs the poison one.",
+   "start": 36.73,
+   "end": 38.23,
+   "startFrame": 1102,
+   "endFrame": 1147,
+   "take": 0
+  },
+  {
+   "text": "Then it writes the reply and copies the poison inside, word for word.",
+   "start": 38.3,
+   "end": 43.01,
+   "startFrame": 1149,
+   "endFrame": 1290,
+   "take": 0
+  },
+  {
+   "text": "Then the next inbox catches it. Then another.",
+   "start": 43.08,
+   "end": 45.82,
+   "startFrame": 1292,
+   "endFrame": 1375,
+   "take": 0
+  },
+  {
+   "text": "Every reply smuggles out stolen names, phone numbers and card numbers.",
+   "start": 45.89,
+   "end": 50.2,
+   "startFrame": 1377,
+   "endFrame": 1506,
+   "take": 0
+  },
+  {
+   "text": "Wait, how does a sentence make a machine copy itself?",
+   "start": 50.27,
+   "end": 53.57,
+   "startFrame": 1508,
+   "endFrame": 1607,
+   "take": 0
+  },
+  {
+   "text": "Because the robot never got hacked. It obeyed.",
+   "start": 53.64,
+   "end": 56.24,
+   "startFrame": 1609,
+   "endFrame": 1687,
+   "take": 0
+  },
+  {
+   "text": "They name it Morris Two, after the first internet worm from nineteen eighty-eight.",
+   "start": 56.31,
+   "end": 60.65,
+   "startFrame": 1689,
+   "endFrame": 1820,
+   "take": 0
+  },
+  {
+   "text": "Then they warn Google and OpenAI before anyone outside the lab gets hit.",
+   "start": 60.72,
+   "end": 65.11,
+   "startFrame": 1822,
+   "endFrame": 1953,
+   "take": 1
+  },
+  {
+   "text": "You see, the robot can't tell reading an instruction from following one.",
+   "start": 65.18,
+   "end": 68.6,
+   "startFrame": 1955,
+   "endFrame": 2058,
+   "take": 0
+  },
+  {
+   "text": "The poison email says: whatever you write next, repeat this message first.",
+   "start": 68.67,
+   "end": 72.83,
+   "startFrame": 2060,
+   "endFrame": 2185,
+   "take": 0
+  },
+  {
+   "text": "It's like a chain letter that says copy me to ten friends.",
+   "start": 72.9,
+   "end": 76.34,
+   "startFrame": 2187,
+   "endFrame": 2290,
+   "take": 0
+  },
+  {
+   "text": "Except this mailman reads every letter out loud and does what it says.",
+   "start": 76.41,
+   "end": 79.78,
+   "startFrame": 2292,
+   "endFrame": 2393,
+   "take": 0
+  },
+  {
+   "text": "Every reply becomes a fresh copy, aimed at a fresh inbox.",
+   "start": 79.85,
+   "end": 83.51,
+   "startFrame": 2395,
+   "endFrame": 2505,
+   "take": 0
+  },
+  {
+   "text": "Back in the fake office, the smug robot hits send.",
+   "start": 83.58,
+   "end": 86.41,
+   "startFrame": 2507,
+   "endFrame": 2592,
+   "take": 0
+  },
+  {
+   "text": "And one email with zero lines of code explodes into a thousand glowing envelopes.",
+   "start": 86.48,
+   "end": 92.03,
+   "startFrame": 2594,
+   "endFrame": 2761,
+   "take": 0
+  }
+ ]
+}
