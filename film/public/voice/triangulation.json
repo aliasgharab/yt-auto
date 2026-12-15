@@ -1,0 +1,221 @@
+{
+ "duration": 89.94,
+ "lines": [
+  {
+   "text": "A text message hacks an iPhone without a single tap... then forgets to clean up after itself.",
+   "start": 0.0,
+   "end": 4.95,
+   "startFrame": 0,
+   "endFrame": 148,
+   "take": 0
+  },
+  {
+   "text": "An activist hands a researcher in Toronto a phone.",
+   "start": 5.02,
+   "end": 7.77,
+   "startFrame": 151,
+   "endFrame": 233,
+   "take": 0
+  },
+  {
+   "text": "The activist swears someone is reading every message.",
+   "start": 7.84,
+   "end": 10.79,
+   "startFrame": 235,
+   "endFrame": 324,
+   "take": 2
+  },
+  {
+   "text": "But the phone looks spotless.",
+   "start": 10.86,
+   "end": 12.6,
+   "startFrame": 326,
+   "endFrame": 378,
+   "take": 0
+  },
+  {
+   "text": "No weird apps. No clicked links. No strange texts.",
+   "start": 12.67,
+   "end": 16.35,
+   "startFrame": 380,
+   "endFrame": 491,
+   "take": 0
+  },
+  {
+   "text": "A coworker leans over the desk. 'Hey, detective, maybe the spy is autocorrect.'",
+   "start": 16.42,
+   "end": 21.44,
+   "startFrame": 493,
+   "endFrame": 643,
+   "take": 2
+  },
+  {
+   "text": "'Did you try turning the activist off and on again?'",
+   "start": 21.51,
+   "end": 24.06,
+   "startFrame": 645,
+   "endFrame": 722,
+   "take": 0
+  },
+  {
+   "text": "The researcher just keeps digging through the phone's backup files.",
+   "start": 24.13,
+   "end": 27.23,
+   "startFrame": 724,
+   "endFrame": 817,
+   "take": 0
+  },
+  {
+   "text": "Weeks later, a picture shows up in the message folder. A GIF.",
+   "start": 27.3,
+   "end": 30.38,
+   "startFrame": 819,
+   "endFrame": 911,
+   "take": 0
+  },
+  {
+   "text": "Then another. Then a whole stack of them.",
+   "start": 30.45,
+   "end": 33.07,
+   "startFrame": 914,
+   "endFrame": 992,
+   "take": 0
+  },
+  {
+   "text": "Nobody remembers getting them. Nobody ever opened them.",
+   "start": 33.14,
+   "end": 36.45,
+   "startFrame": 994,
+   "endFrame": 1094,
+   "take": 0
+  },
+  {
+   "text": "Up close, none of them are actually GIFs.",
+   "start": 36.52,
+   "end": 39.01,
+   "startFrame": 1096,
+   "endFrame": 1170,
+   "take": 1
+  },
+  {
+   "text": "Wait, how does a picture you never open break into a phone?",
+   "start": 39.08,
+   "end": 42.21,
+   "startFrame": 1172,
+   "endFrame": 1266,
+   "take": 0
+  },
+  {
+   "text": "Because the phone opens it for you.",
+   "start": 42.28,
+   "end": 44.26,
+   "startFrame": 1268,
+   "endFrame": 1328,
+   "take": 0
+  },
+  {
+   "text": "The researcher sends the files to Apple.",
+   "start": 44.33,
+   "end": 46.58,
+   "startFrame": 1330,
+   "endFrame": 1397,
+   "take": 0
+  },
+  {
+   "text": "Six days later, Apple pushes an emergency update to over a billion iPhones.",
+   "start": 46.65,
+   "end": 51.37,
+   "startFrame": 1400,
+   "endFrame": 1541,
+   "take": 0
+  },
+  {
+   "text": "The most invisible spy tool on the planet just got caught.",
+   "start": 51.44,
+   "end": 54.95,
+   "startFrame": 1543,
+   "endFrame": 1648,
+   "take": 0
+  },
+  {
+   "text": "Like a burglar who leaves his shoes on the carpet.",
+   "start": 55.02,
+   "end": 57.39,
+   "startFrame": 1651,
+   "endFrame": 1722,
+   "take": 0
+  },
+  {
+   "text": "You see, your messages preview every picture the second it lands.",
+   "start": 57.46,
+   "end": 60.91,
+   "startFrame": 1724,
+   "endFrame": 1827,
+   "take": 0
+  },
+  {
+   "text": "This fake GIF is really a document, squeezed with an old fax machine code.",
+   "start": 60.98,
+   "end": 65.24,
+   "startFrame": 1829,
+   "endFrame": 1957,
+   "take": 0
+  },
+  {
+   "text": "That code rebuilds pictures by stamping tiny blocks of pixels together.",
+   "start": 65.31,
+   "end": 69.33,
+   "startFrame": 1959,
+   "endFrame": 2080,
+   "take": 0
+  },
+  {
+   "text": "Stamps work like dominoes. Line up enough and they can do math.",
+   "start": 69.4,
+   "end": 73.05,
+   "startFrame": 2082,
+   "endFrame": 2192,
+   "take": 0
+  },
+  {
+   "text": "The attackers line up seventy thousand stamps.",
+   "start": 73.12,
+   "end": 75.71,
+   "startFrame": 2194,
+   "endFrame": 2271,
+   "take": 0
+  },
+  {
+   "text": "That builds a tiny computer, inside a single picture.",
+   "start": 75.78,
+   "end": 79.0,
+   "startFrame": 2273,
+   "endFrame": 2370,
+   "take": 0
+  },
+  {
+   "text": "Then that computer climbs out and takes over the whole phone.",
+   "start": 79.07,
+   "end": 82.48,
+   "startFrame": 2372,
+   "endFrame": 2474,
+   "take": 0
+  },
+  {
+   "text": "Microphone. Camera. Every message. Zero taps.",
+   "start": 82.55,
+   "end": 86.24,
+   "startFrame": 2476,
+   "endFrame": 2587,
+   "take": 0
+  },
+  {
+   "text": "The researcher tips the phone, and fake GIFs pour out onto the desk.",
+   "start": 86.31,
+   "end": 89.87,
+   "startFrame": 2589,
+   "endFrame": 2696,
+   "take": 1
+  }
+ ]
+}

@@ -1,0 +1,125 @@
+{
+  "voice": {
+    "ref": "tools/voice/refs/storyteller.wav",
+    "exaggeration": 0.72,
+    "cfg_weight": 0.32
+  },
+  "captions": {
+    "merge": {
+      "six days": "6 days",
+      "a billion": "1 billion",
+      "seventy thousand": "70,000",
+      "zero taps": "0 taps"
+    }
+  },
+  "lines": [
+    {
+      "text": "A text message hacks an iPhone without a single tap... then forgets to clean up after itself.",
+      "pause": 0.07
+    },
+    {
+      "text": "An activist hands a researcher in Toronto a phone.",
+      "pause": 0.07
+    },
+    {
+      "text": "The activist swears someone is reading every message.",
+      "pause": 0.07
+    },
+    {
+      "text": "But the phone looks spotless.",
+      "pause": 0.07
+    },
+    {
+      "text": "No weird apps. No clicked links. No strange texts.",
+      "pause": 0.07
+    },
+    {
+      "text": "A coworker leans over the desk. 'Hey, detective, maybe the spy is autocorrect.'",
+      "pause": 0.07
+    },
+    {
+      "text": "'Did you try turning the activist off and on again?'",
+      "pause": 0.07
+    },
+    {
+      "text": "The researcher just keeps digging through the phone's backup files.",
+      "pause": 0.07
+    },
+    {
+      "text": "Weeks later, a picture shows up in the message folder. A GIF.",
+      "pause": 0.07
+    },
+    {
+      "text": "Then another. Then a whole stack of them.",
+      "pause": 0.07
+    },
+    {
+      "text": "Nobody remembers getting them. Nobody ever opened them.",
+      "pause": 0.07
+    },
+    {
+      "text": "Up close, none of them are actually GIFs.",
+      "pause": 0.07
+    },
+    {
+      "text": "Wait, how does a picture you never open break into a phone?",
+      "pause": 0.07
+    },
+    {
+      "text": "Because the phone opens it for you.",
+      "pause": 0.07
+    },
+    {
+      "text": "The researcher sends the files to Apple.",
+      "pause": 0.07
+    },
+    {
+      "text": "Six days later, Apple pushes an emergency update to over a billion iPhones.",
+      "pause": 0.07
+    },
+    {
+      "text": "The most invisible spy tool on the planet just got caught.",
+      "pause": 0.07
+    },
+    {
+      "text": "Like a burglar who leaves his shoes on the carpet.",
+      "pause": 0.07
+    },
+    {
+      "text": "You see, your messages preview every picture the second it lands.",
+      "pause": 0.07
+    },
+    {
+      "text": "This fake GIF is really a document, squeezed with an old fax machine code.",
+      "pause": 0.07
+    },
+    {
+      "text": "That code rebuilds pictures by stamping tiny blocks of pixels together.",
+      "pause": 0.07
+    },
+    {
+      "text": "Stamps work like dominoes. Line up enough and they can do math.",
+      "pause": 0.07
+    },
+    {
+      "text": "The attackers line up seventy thousand stamps.",
+      "pause": 0.07
+    },
+    {
+      "text": "That builds a tiny computer, inside a single picture.",
+      "pause": 0.07
+    },
+    {
+      "text": "Then that computer climbs out and takes over the whole phone.",
+      "pause": 0.07
+    },
+    {
+      "text": "Microphone. Camera. Every message. Zero taps.",
+      "pause": 0.07
+    },
+    {
+      "text": "The researcher tips the phone, and fake GIFs pour out onto the desk.",
+      "pause": 0.07
+    }
+  ]
+}
