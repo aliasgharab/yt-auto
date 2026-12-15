@@ -198,10 +198,10 @@ def test_close_legacy_failed(cfg, fake_notion):
         {"Title": "cut", "Status": "Failed", "Format": "short", "Source": "film-cut"},
         {"Title": "blank", "Status": "Failed"},
     ])
-    assert pipeline._close_legacy_failed(cfg, nc) == 2
+    assert pipeline._close_legacy_failed(cfg, nc) == 3   # film-cut Shorts are legacy too (toon-only channel)
     by = {r["Title"]: r for r in nc.rows}
     assert by["duo"]["Status"] == "Rejected" and by["oldfilm"]["Status"] == "Rejected"
-    assert by["toonrow"]["Status"] == "Failed" and by["cut"]["Status"] == "Failed"
+    assert by["toonrow"]["Status"] == "Failed" and by["cut"]["Status"] == "Rejected"
     assert by["blank"]["Status"] == "Failed"   # blank Format = the live default: healable, kept
 
 

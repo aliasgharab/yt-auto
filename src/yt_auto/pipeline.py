@@ -696,7 +696,7 @@ def _healable(cfg: dict, row: dict) -> bool:
     _close_legacy_failed). A blank Format means the current default (produce/heal_one already
     fall back to it): a row whose script stage died before on_script set Format must still heal."""
     fmt = (row.get("Format") or default_format(cfg)).strip().lower()
-    return row.get("Source") == "film-cut" or fmt in (default_format(cfg), "compilation", "toon")
+    return fmt in (default_format(cfg), "toon") and row.get("Source") != "film-cut"
 
 
 def _film_slug(job: Path) -> str:
