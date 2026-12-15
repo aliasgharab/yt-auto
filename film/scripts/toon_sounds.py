@@ -129,7 +129,8 @@ def hit():
 # ---------- the bed ----------
 NOTE = {n: 440 * 2 ** ((i - 9) / 12) for i, n in enumerate('C C# D D# E F F# G G# A A# B'.split())}
 CHORDS = {'C': ['C', 'E', 'G'], 'Am': ['A', 'C', 'E'], 'F': ['F', 'A', 'C'], 'G': ['G', 'B', 'D'], 'Dm': ['D', 'F', 'A'], 'E7': ['E', 'G#', 'D'],
-          'D': ['D', 'F#', 'A'], 'Em': ['E', 'G', 'B']}
+          'D': ['D', 'F#', 'A'], 'Em': ['E', 'G', 'B'],
+          'Bm': ['B', 'D', 'F#'], 'A': ['A', 'C#', 'E'], 'F#m': ['F#', 'A', 'C#']}
 
 
 def bed(total, bpm, prog, quiet=(), bright_from=None, sections=()):
@@ -397,6 +398,203 @@ def rolldown():
     wh(cue(17, 'climbs') - 4, 0.6, 0.45)
     hit_(cue(17, 'head'), hit(), 0.6)
     hit_(cue(17, 'head') + 2, chime(), 0.45)
+    mix = music * 0.5 + fx
+    mix = mix[: int(total * SR)]
+    mix /= np.max(np.abs(mix)) + 1e-9
+    return mix * 0.9
+
+
+def blip(f0=900, f1=1500, dur=0.12):
+    """A soft UI blip (rising sine), for screens and pop-ups."""
+    t = secs(dur)
+    fr = f0 + (f1 - f0) * t / dur
+    return np.sin(2 * np.pi * np.cumsum(fr) / SR) * env(len(t), 0.003, 0.05)
+
+
+def thud(f=90):
+    """A short soft body thud (something lands)."""
+    t = secs(0.25)
+    return np.sin(2 * np.pi * f * t * (1 - 0.4 * t)) * np.exp(-t / 0.06) + 0.25 * lowpass(rng.standard_normal(len(t)), 5) * np.exp(-t / 0.02)
+
+
+def triangulation():
+    """The zero-click GIF: a light D-major pluck bed at 104 bpm with a sly swing; the mockery bounces in G, the
+    escalation turns minor (Bm), "Wait" drops to near silence for a beat, the twist ("the phone opens it") goes tense,
+    the patch turns bright, "You see" is curious (Em), and the ending comes home to D."""
+    cue, lines = cues('triangulation')
+    F = lambda fr: fr / FPS  # noqa: E731
+    LS = lambda i: lines[i]['startFrame']  # noqa: E731
+    end = lines[-1]['endFrame'] + 20
+    total = end / FPS + 0.3
+    music = bed(total, 104, ['D', 'Bm', 'G', 'A'], quiet=[(F(cue(12, 'wait')), F(cue(12, 'wait') + 10))],
+                bright_from=F(LS(15)),
+                sections=[(F(LS(5)), ['G', 'A', 'D', 'Bm']),        # the mockery: bouncy
+                          (F(LS(8)), ['Bm', 'G', 'D', 'A']),        # weeks later: the GIFs turn up
+                          (F(LS(12)), ['Em', 'Bm', 'G', 'F#m']),    # "Wait": doubt
+                          (F(LS(13)), ['Bm', 'G', 'F#m', 'Bm']),    # the twist: tense minor
+                          (F(LS(15)), ['D', 'G', 'A', 'D']),        # the patch: bright
+                          (F(LS(18) - 14), ['Em', 'A', 'D', 'Bm']),  # "You see": curious
+                          (F(LS(21) + 14), ['G', 'D', 'A', 'D']),   # the dominoes
+                          (F(LS(24)), ['Bm', 'F#m', 'G', 'A']),     # it takes over: tense
+                          (F(LS(26) - 4), ['D', 'A', 'Bm', 'G'])])   # the ending: home
+    fx = np.zeros_like(music)
+    hit_ = lambda fr, sig, v: add(fx, sig, F(fr), v)  # noqa: E731
+    wh = lambda fr, d=0.35, v=0.4, up=True: add(fx, whoosh(d, up), max(0, F(fr) - 0.1), v)  # noqa: E731
+    # L0 hook: the GIF slides in, the red glow, the wrapper drops and rolls, she lifts the phone
+    wh(0, 0.3, 0.35)
+    hit_(5, blip(700, 1400), 0.3)
+    hit_(cue(0, 'hacks') - 2, hit(), 0.45)
+    hit_(cue(0, 'hacks'), boing(0.5, 240, 120), 0.3)
+    wh(cue(0, 'hacks') - 4, 0.3, 0.3)
+    wh(cue(0, 'without') - 4, 0.3, 0.3)
+    hit_(cue(0, 'tap'), glock(1568, 0.5), 0.25)
+    wh(cue(0, 'then') - 5, 0.3, 0.3)
+    hit_(cue(0, 'forgets') + 2, shaker(0.15), 0.5)
+    for k in range(3):
+        hit_(cue(0, 'clean') + k * 5, click(), 0.25)
+    wh(cue(0, 'after') - 7, 0.4, 0.35)
+    # L1: the pull back, the hand-off, Toronto
+    wh(lines[1]['startFrame'] + 6, 0.6, 0.4, up=False)
+    hit_(cue(1, 'hands') + 4, whoosh(0.25), 0.3)
+    hit_(cue(1, 'hands') + 18, thud(140), 0.4)
+    hit_(cue(1, 'toronto'), glock(1318.5, 0.6), 0.2)
+    # L2: the point, the glance (water cooler gloop), the nod
+    hit_(cue(2, 'swears'), pizz(392, 0.3), 0.35)
+    for k in range(3):
+        hit_(cue(2, 'someone') + k * 6, boing(0.18, 500 + 60 * k, 300), 0.12)
+    hit_(cue(2, 'reading'), pizz(294, 0.3), 0.3)
+    # L3: the loupe and the glints
+    wh(cue(3, 'but') - 4, 0.3, 0.3)
+    for k in range(4):
+        hit_(cue(3, 'spotless') - 4 + k * 4, glock([2093, 2637, 3136, 2349][k], 0.4), 0.14)
+    # L4: three ticks
+    for q, n in (('no', 0), ('no', 1), ('no', 2)):
+        hit_(cue(4, q, n) + 12, blip(800 + 200 * n, 1600 + 200 * n), 0.35)
+    hit_(cue(4, 'texts') + 8, whoosh(0.4), 0.3)
+    # L5: footsteps in, the lean, the joke, the snorts
+    for k in range(5):
+        hit_(lines[5]['startFrame'] + k * 6, step(), 0.3)
+    wh(lines[5]['startFrame'] - 2, 0.5, 0.4)
+    hit_(cue(5, 'leans'), pizz(196, 0.4), 0.4)
+    hit_(cue(5, 'hey'), glock(1046.5, 0.3), 0.18)
+    for k in range(3):
+        hit_(cue(5, 'spy') + k * 5, shaker(0.1), 0.35)
+    hit_(cue(5, 'autocorrect') + 6, pizz(147, 0.5), 0.4)
+    # L6: whip, the nose "click", arms cross, the laugh
+    wh(lines[6]['startFrame'] - 4, 0.25, 0.45)
+    hit_(cue(6, 'off'), click(), 0.7)
+    hit_(cue(6, 'off') + 1, blip(1400, 600, 0.18), 0.3)
+    wh(cue(6, 'on') - 5, 0.25, 0.4)
+    for k in range(4):
+        hit_(cue(6, 'on') + k * 5, shaker(0.08), 0.3)
+    # L7: typing, folders whoosh across, steps away
+    for k in range(10):
+        hit_(lines[7]['startFrame'] + k * 3.3, click(), 0.22)
+    for k in range(8):
+        hit_(cue(7, 'keeps') + k * 7 + 18, whoosh(0.16), 0.12)
+    for k in range(4):
+        hit_(cue(7, 'backup') + k * 7, step(), 0.25)
+    # L8: the hard cut, the folder bulge, the GIF pops
+    hit_(cue(8, 'weeks'), pizz(147, 0.6), 0.45)
+    hit_(cue(8, 'shows') - 2, boing(0.35, 300, 600), 0.3)
+    hit_(cue(8, 'folder'), glock(1568, 0.4), 0.2)
+    hit_(cue(8, 'gif'), chime(), 0.35)
+    # L9: GIFs drop on the stack
+    hit_(cue(9, 'another') - 2, thud(220), 0.35)
+    for k in range(12):
+        hit_(cue(9, 'then', 1) + k * 3 + 6, thud(240 + 15 * k), 0.18)
+    wh(cue(9, 'whole') - 8, 0.6, 0.35)
+    hit_(cue(9, 'stack'), pizz(494, 0.3), 0.3)
+    # L10: orbit, head shakes
+    wh(lines[10]['startFrame'] - 4, 0.4, 0.3)
+    hit_(cue(10, 'nobody', 1), pizz(247, 0.3), 0.3)
+    # L11: the peel, the spray
+    hit_(cue(11, 'none') - 2, ratchet(6, 0.03), 0.35)
+    hit_(cue(11, 'actually'), glock(880, 0.5), 0.2)
+    hit_(cue(11, 'gifs') - 1, whoosh(0.3), 0.35)
+    hit_(cue(11, 'gifs'), shaker(0.3), 0.6)
+    # L12: Wait (near silence), the wave, the sack
+    hit_(cue(12, 'wait'), glock(2093, 0.8), 0.18)
+    hit_(cue(12, 'picture') - 6, whoosh(0.4), 0.3)
+    hit_(cue(12, 'break'), boing(0.4, 160, 90), 0.35)
+    # L13: the screen opens by itself
+    wh(cue(13, 'opens') - 6, 0.5, 0.4)
+    hit_(cue(13, 'opens'), blip(500, 1800, 0.3), 0.45)
+    hit_(cue(13, 'you') - 2, pizz(185, 0.4), 0.35)
+    # L14: send, the parcel flies
+    hit_(cue(14, 'sends'), click(), 0.6)
+    hit_(cue(14, 'sends') + 2, blip(900, 1800, 0.2), 0.4)
+    add(fx, whoosh(1.4), F(cue(14, 'sends') + 2), 0.55)
+    hit_(cue(14, 'apple'), glock(1318.5, 0.6), 0.25)
+    # L15: the cut, the slam, the sweep
+    hit_(cue(15, '6'), pizz(587, 0.4), 0.4)
+    hit_(cue(15, 'pushes'), hit(), 0.8)
+    hit_(cue(15, 'pushes') + 1, click(), 0.6)
+    wh(cue(15, 'emergency') - 5, 0.5, 0.4)
+    for k in range(10):
+        hit_(cue(15, 'emergency') + k * 6, blip(600 + 90 * k, 1000 + 90 * k, 0.08), 0.16)
+    hit_(cue(15, '1'), register(), 0.35)
+    wh(cue(15, 'over') - 6, 0.6, 0.35, up=False)
+    # L16: banner wipe, the spotlight clunk, the salute
+    wh(lines[16]['startFrame'] - 8, 0.5, 0.5)
+    hit_(lines[16]['startFrame'], thud(70), 0.5)
+    hit_(cue(16, 'spy'), glock(2349, 0.4), 0.18)
+    hit_(cue(16, 'caught'), chime(), 0.4)
+    # L17: tiptoe, the shoes
+    for k in range(7):
+        hit_(cue(17, 'like') + k * 7, pizz(784 + (k % 2) * 196, 0.12), 0.18)
+    hit_(cue(17, 'shoes') - 2, thud(180), 0.3)
+    hit_(cue(17, 'shoes') + 4, thud(160), 0.3)
+    # L18: the dive, the ring, the slide, the landing
+    add(fx, whoosh(0.7, up=False), F(lines[18]['startFrame'] - 14) - 0.1, 0.75)
+    hit_(cue(18, 'see'), chime(), 0.45)
+    hit_(cue(18, 'preview') - 2, whoosh(1.4, up=False), 0.35)
+    hit_(cue(18, 'every'), glock(1568, 0.4), 0.18)
+    hit_(cue(18, 'lands'), hit(), 0.7)
+    # L19: unfold (paper), the fax squeeze
+    hit_(cue(19, 'really') - 2, shaker(0.4), 0.45)
+    hit_(cue(19, 'document'), glock(1318.5, 0.5), 0.25)
+    hit_(cue(19, 'squeezed') - 2, ratchet(10, 0.04), 0.4)
+    for k in range(4):
+        hit_(cue(19, 'fax') + k * 6, blip(1200, 1200, 0.1), 0.18)
+    # L20: the stamps thump
+    wh(lines[20]['startFrame'] - 4, 0.5, 0.35)
+    for k in range(9):
+        hit_(cue(20, 'stamping') + k * 7, thud(110 + (k % 4) * 20), 0.32)
+    hit_(cue(20, 'together'), chime(), 0.3)
+    # L21: the stamp tips, the domino wipe, the clatter, the sign flips
+    wh(cue(21, 'work') - 7, 0.5, 0.45)
+    for k in range(27):
+        hit_(cue(21, 'dominoes') + 2 + k * 3.3, click(), 0.2)
+    hit_(cue(21, 'math') - 2, boing(0.3, 400, 800), 0.3)
+    hit_(cue(21, 'math') + 2, glock(2093, 0.6), 0.3)
+    # L22: pixel wipe, the pull back over the rows
+    wh(lines[22]['startFrame'] - 10, 0.5, 0.45)
+    add(fx, whoosh(1.0, up=False), F(lines[22]['startFrame'] + 2), 0.4)
+    for k in range(6):
+        hit_(cue(22, '70000') + k * 5, thud(100), 0.2)
+    # L23: the dive into the picture, the chip assembles and hums
+    wh(lines[23]['startFrame'] - 4, 0.45, 0.45, up=False)
+    for k in range(8):
+        hit_(cue(23, 'builds') + k * 2.5, click(), 0.3)
+    hit_(cue(23, 'computer'), chime(), 0.4)
+    # L24: climbs out (tiny steps), the flag
+    for k in range(10):
+        hit_(cue(24, 'climbs') + k * 4, pizz(1175, 0.08), 0.15)
+    wh(cue(24, 'takes') - 9, 0.5, 0.4)
+    hit_(cue(24, 'takes'), hit(), 0.6)
+    hit_(cue(24, 'whole'), boing(0.6, 120, 60), 0.35)
+    # L25: three whips, three red flashes, "zero taps"
+    for q in ('microphone', 'camera', 'message'):
+        wh(cue(25, q) - 6, 0.25, 0.45)
+        hit_(cue(25, q), blip(1500, 500, 0.2), 0.4)
+    hit_(cue(25, '0'), glock(1046.5, 0.8), 0.3)
+    # L26: GIF wipe, the tip, the pour (a clatter of icons), the punchline sting
+    wh(lines[26]['startFrame'] - 10, 0.5, 0.45)
+    hit_(cue(26, 'tips'), whoosh(0.3), 0.3)
+    for k in range(36):
+        hit_(cue(26, 'pour') - 6 + k * 1.3 + 6, thud(260 + (k * 37) % 200), 0.12)
+    hit_(cue(26, 'desk'), chime(), 0.45)
     mix = music * 0.5 + fx
     mix = mix[: int(total * SR)]
     mix /= np.max(np.abs(mix)) + 1e-9

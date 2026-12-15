@@ -12,4 +12,7 @@ export const LIGHTS: Record<string, Light> = {
     fog: '#33449a', fogNear: 30, fogFar: 260, skyTop: '#1d2a78', skyHor: '#4a64c4', sat: 1.15, lift: '#0a0c24', vig: 0.24},
   interior: {sky: '#ffe7c4', ground: '#7a6a8c', hemi: 1.15, sun: '#ffd9a0', sunI: 1.6, az: 60, el: 55,
     fog: '#f0d8b8', fogNear: 30, fogFar: 200, skyTop: '#8fb6ee', skyHor: '#f6dcc0', sat: 1.08, lift: '#08060e', vig: 0.2},
+  /** a lit stage / cutaway world: bright cool key, violet-blue backdrop haze (still readable, never a dark void) */
+  stage: {sky: '#f0e8ff', ground: '#5a4a8c', hemi: 1.25, sun: '#fff2dc', sunI: 1.7, az: 50, el: 58,
+    fog: '#6a5ab8', fogNear: 25, fogFar: 140, skyTop: '#2c2a78', skyHor: '#7a68c8', sat: 1.12, lift: '#0a0820', vig: 0.24},
 };

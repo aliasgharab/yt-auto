@@ -7,13 +7,15 @@ const HEAD = '#fbfaf7', HEAD_SH = '#d9d5df';
 export type Expr = 'neutral' | 'smile' | 'grin' | 'smug' | 'shock' | 'worried' | 'laugh' | 'whistle' | 'think' | 'angry' | 'sly' | 'deadpan' | 'wink' | 'bored';
 export type Arm = 'hang' | 'hip' | 'up' | 'wave' | 'point' | 'mouth' | 'ear' | 'shrug' | 'cross' | 'hold' | 'lean';
 export type Outfit = {
-  shirt: string; shirt2?: string; pattern?: 'plain' | 'stripes' | 'vest' | 'apron'; pants: string; shoes?: string;
+  shirt: string; shirt2?: string; pattern?: 'plain' | 'stripes' | 'vest' | 'apron' | 'cardigan'; pants: string; shoes?: string;
   hat?: 'none' | 'cap' | 'capBack' | 'beanie' | 'flat' | 'chef'; hatCol?: string; hair?: 'none' | 'tuft' | 'side' | 'curly' | 'comb'; hairCol?: string;
   glasses?: boolean; moustache?: boolean; size?: 'kid' | 'teen' | 'adult' | 'big';
   /** raise the hat by this fraction of the head radius, so raised brows clear the brim (default 0) */
   hatLift?: number;
   /** optional extras (all off by default, so older casts draw exactly as before) */
   hood?: string; backpack?: string; tie?: string; cheeks?: string; slim?: boolean; round?: boolean; bushy?: boolean; apronStripe?: string;
+  /** more extras (off by default): a full beard below the mouth, a lanyard with a badge, a loupe on a cord, headphones */
+  beard?: string; lanyard?: string; loupe?: boolean; headphones?: string;
 };
 export type Pose = {
   expr: Expr; look?: number; armL?: Arm; armR?: Arm; armL2?: Arm; armR2?: Arm; mixL?: number; mixR?: number;
@@ -24,7 +26,7 @@ export type Pose = {
 };
 
 type Pt = [number, number];
-export type Prop = 'whistle' | 'phone' | 'coin' | 'brochure' | 'brochureOpen' | 'cup' | 'calc' | 'envelope' | 'ticket' | 'fan' | 'check';
+export type Prop = 'whistle' | 'phone' | 'coin' | 'brochure' | 'brochureOpen' | 'cup' | 'calc' | 'envelope' | 'ticket' | 'fan' | 'check' | 'mug' | 'loupe';
 const D2R = Math.PI / 180;
 
 // hand targets relative to the shoulder, for the LEFT arm (o = outward, + is away from the body; dy down)
@@ -61,7 +63,7 @@ const BROWS: Record<Expr, [number, number, number, number]> = { // [angleL, rais
   worried: [22, 8, 22, 8], laugh: [10, 8, 10, 8], whistle: [6, 6, 6, 6], think: [-4, -2, 12, 10], angry: [-24, -6, -24, -6],
   sly: [-12, -4, 6, 6], deadpan: [0, -4, 0, -4], wink: [-8, -2, 14, 12], bored: [2, -6, 2, -6],
 };
-function face(g: CanvasRenderingContext2D, R: number, p: Pose) {
+export function face(g: CanvasRenderingContext2D, R: number, p: Pose) {
   const e = p.expr, lk = (p.look ?? 0) * 10, ex = 0.36 * R, ey = -0.02 * R, blink = p.blink ?? 0;
   // eyes
   for (const s of [-1, 1]) {
@@ -142,6 +144,17 @@ function hat(g: CanvasRenderingContext2D, R: number, o: Outfit, look: number) {
     const k = o.bushy ? 1.45 : 1;
     g.beginPath(); g.ellipse(-18 * k, 0.26 * R, 24 * k, 11 * k, 0.25, 0, Math.PI * 2); g.ellipse(18 * k, 0.26 * R, 24 * k, 11 * k, -0.25, 0, Math.PI * 2); g.fillStyle = o.hairCol ?? '#3a2a20'; g.fill(); g.lineWidth = 5; g.strokeStyle = INK; g.stroke();
   }
+  if (o.beard) {                                                  // a full beard hugging the jaw below the mouth (the mouth stays clear)
+    const a0 = 0.1 * Math.PI, a1 = 0.9 * Math.PI;
+    g.beginPath(); g.ellipse(0, 0.04 * R, R * 1.1, R * 1.08, 0, a0, a1);
+    g.quadraticCurveTo(-R * 0.55, 0.56 * R, 0, 0.7 * R); g.quadraticCurveTo(R * 0.55, 0.56 * R, R * 1.1 * Math.cos(a0), 0.04 * R + R * 1.08 * Math.sin(a0));
+    g.closePath(); g.fillStyle = o.beard; g.fill(); g.lineWidth = 7; g.strokeStyle = INK; g.stroke();
+  }
+  if (o.headphones) {                                             // a band over the crown, a cup on each ear
+    g.beginPath(); g.ellipse(0, -0.08 * R, R * 1.14, R * 1.06, 0, Math.PI * 1.06, Math.PI * 1.94); g.lineCap = 'round';
+    g.lineWidth = 24; g.strokeStyle = INK; g.stroke(); g.lineWidth = 12; g.strokeStyle = o.headphones; g.stroke();
+    for (const s of [-1, 1]) { rrect(g, s * R * 1.06 - 0.17 * R, -0.3 * R, 0.34 * R, 0.56 * R, 0.14 * R); g.fillStyle = o.headphones; g.fill(); g.lineWidth = 7; g.strokeStyle = INK; g.stroke(); }
+  }
   if (o.cheeks) { for (const s of [-1, 1]) { ell(g, s * 0.64 * R, 0.24 * R, 17, 11, o.cheeks); for (let k = 0; k < 4; k++) ell(g, s * (0.56 + 0.07 * (k % 2)) * R, (0.16 + 0.05 * k) * R, 3.5, 3.5, '#ffffff'); } }
 }
 
@@ -180,6 +193,14 @@ function prop(g: CanvasRenderingContext2D, kind: Prop, hand: Pt) {
       for (let k = 0; k < 4; k++) stroke(g, [[-16, -8 + k * 12], [16, -8 + k * 12]], 4, '#6a6a7a');
     } else if (kind === 'fan') {                                  // a rolled-open magazine used as a fan
       g.rotate(-0.5); g.translate(0, -40); card(70, 96, '#5fb3d9', 4); g.fillStyle = '#ffe9a8'; g.fillRect(-30, -42, 60, 20);
+    } else if (kind === 'mug') {                                  // a fat coffee mug, WORLD'S BEST on the side
+      g.translate(0, -34); rrect(g, -32, -38, 64, 76, 10); g.fillStyle = '#fbf8f0'; g.fill(); g.stroke();
+      g.beginPath(); g.ellipse(36, 0, 16, 20, 0, -Math.PI / 2, Math.PI / 2); g.lineWidth = 9; g.stroke();
+      g.fillStyle = '#6a3a24'; g.fillRect(-28, -36, 56, 8);
+      g.fillStyle = '#7a4fc2'; g.font = '15px "Lilita One"'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText("WORLD'S", 0, -8); g.fillText('BEST', 0, 12);
+    } else if (kind === 'loupe') {                                // a jeweller's loupe held up
+      g.rotate(-0.5); stroke(g, [[0, 0], [0, -40]], 14); stroke(g, [[0, 0], [0, -40]], 7, '#e8b83a');
+      ell(g, 0, -70, 34, 34, '#cfeaf6', 9); ell(g, -9, -79, 9, 9, '#ffffff');
     } else if (kind === 'check') {                                // a big prize cheque
       g.rotate(-0.08); g.translate(0, -36); card(170, 74, '#f3fbef', 6); stroke(g, [[-70, 14], [40, 14]], 4, '#6a6a7a');
       g.fillStyle = '#2f8a5a'; g.font = '30px "Lilita One"'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('$$$', 52, -12);
@@ -220,8 +241,24 @@ export function drawToon(g: CanvasRenderingContext2D, o: Outfit, p: Pose) {
     if (o.apronStripe) { g.save(); g.clip(); g.fillStyle = o.apronStripe; for (let x = cx - 52; x < cx + 52; x += 26) g.fillRect(x + 4, shY + 40, 9, 300); g.restore(); rrect(g, cx - 52, shY + 40, 104, hipY - shY + 10, 18); }
     g.lineWidth = 6; g.strokeStyle = INK; g.stroke();
   }
+  if (o.pattern === 'cardigan') {                                 // an open jacket / cardigan: the inner shirt shows down the middle
+    g.save(); g.clip(); g.fillStyle = o.shirt2 ?? '#f4f0e6';
+    g.beginPath(); g.moveTo(cx - 30, shY - 40); g.lineTo(cx + 30, shY - 40); g.lineTo(cx + 20, hipY + 40); g.lineTo(cx - 20, hipY + 40); g.closePath(); g.fill(); g.restore();
+    stroke(g, [[cx - 30, shY - 26], [cx - 20, hipY + 30]], 5); stroke(g, [[cx + 30, shY - 26], [cx + 20, hipY + 30]], 5);
+    for (let k = 0; k < 3; k++) ell(g, cx + 44, shY + 50 + k * 52, 7, 7, INK);
+  }
   rrect(g, cx - tw / 2, shY - 30, tw, hipY - shY + 62, 64); g.lineWidth = 11; g.strokeStyle = INK; g.stroke();
   stroke(g, [[cx - 22, shY - 22], [cx, shY - 2], [cx + 22, shY - 22]], 6);              // collar
+  if (o.lanyard) {                                                // a lanyard with an ID badge
+    for (const s of [-1, 1]) { stroke(g, [[cx + s * 34, shY - 20], [cx + s * 4, shY + 92]], 10); stroke(g, [[cx + s * 34, shY - 20], [cx + s * 4, shY + 92]], 5, o.lanyard); }
+    rrect(g, cx - 24, shY + 88, 48, 62, 6); g.fillStyle = '#ffffff'; g.fill(); g.lineWidth = 5; g.strokeStyle = INK; g.stroke();
+    g.fillStyle = o.lanyard; g.fillRect(cx - 20, shY + 92, 40, 14);
+    stroke(g, [[cx - 14, shY + 122], [cx + 14, shY + 122]], 4, '#6a6a7a'); stroke(g, [[cx - 14, shY + 136], [cx + 8, shY + 136]], 4, '#6a6a7a');
+  }
+  if (o.loupe && !(p.props ?? []).includes('loupe')) {           // the loupe hangs on its cord while it is not in the hand
+    g.beginPath(); g.moveTo(cx + 26, shY - 22); g.quadraticCurveTo(cx + 70, shY + 60, cx + 54, shY + 150); g.lineWidth = 4; g.strokeStyle = INK; g.stroke();
+    ell(g, cx + 54, shY + 172, 22, 22, '#cfeaf6', 7); ell(g, cx + 48, shY + 166, 6, 6, '#ffffff');
+  }
   if (o.tie) { g.beginPath(); g.moveTo(cx - 10, shY - 6); g.lineTo(cx + 10, shY - 6); g.lineTo(cx + 15, shY + 96); g.lineTo(cx, shY + 116); g.lineTo(cx - 15, shY + 96); g.closePath(); g.fillStyle = o.tie; g.fill(); g.lineWidth = 5; g.strokeStyle = INK; g.stroke(); }
   if (o.backpack) for (const s of [-1, 1]) { rrect(g, cx + s * 50 - 11, shY - 26, 22, 150, 9); g.fillStyle = o.backpack; g.fill(); g.lineWidth = 6; g.strokeStyle = INK; g.stroke(); }
   if (o.hood) {                                                   // hoodie: a soft hood rolled behind the neck, two drawstrings
