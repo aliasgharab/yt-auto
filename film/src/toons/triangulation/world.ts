@@ -466,7 +466,7 @@ export function buildWorld(e: ToonEngine) {
   };
   const hero = makeGif(false, true, true);
   const stack: Gif[] = Array.from({length: 13}, (_, i) => makeGif(i % 4 === 3, i === 0, false));
-  const pour: THREE.Group[] = Array.from({length: 46}, () => makeGif(true, false, false).g);
+  const pour: THREE.Group[] = Array.from({length: 80}, () => makeGif(true, false, false).g);
   const wrapGeo = new THREE.IcosahedronGeometry(0.035, 1), wp = wrapGeo.attributes.position, wr = P.rng(4);
   for (let i = 0; i < wp.count; i++) { const k = 0.7 + wr() * 0.6; wp.setXYZ(i, wp.getX(i) * k, wp.getY(i) * k, wp.getZ(i) * k); } wrapGeo.computeVertexNormals();
   const wrapper = e.add(wrapGeo, T('#f4f0e6'), 0, -50, 0, S, false);
@@ -493,7 +493,11 @@ export function buildWorld(e: ToonEngine) {
   const stars: THREE.Mesh[] = [];
   for (let i = 0; i < 6; i++) stars.push(e.add(starGeo, T(i % 2 ? '#ffe96a' : '#ffffff', {emissive: '#ffe080', emissiveIntensity: 0.6}), 0, -50, 0, S, false));
   const shoes: THREE.Mesh[] = [];
-  for (let i = 0; i < 2; i++) { const sh = e.add(new THREE.SphereGeometry(0.09, 12, 8), T('#3a2a20'), 0, -50, 0, S); sh.scale.set(1.5, 0.6, 0.9); shoes.push(sh); }
+  for (let i = 0; i < 2; i++) {
+    const sh = e.add(new THREE.SphereGeometry(0.11, 14, 10), T('#8a4a26'), 0, -50, 0, S); sh.scale.set(1.7, 0.72, 1.0);
+    e.add(new THREE.BoxGeometry(0.36, 0.05, 0.2), T('#f4ead2'), 0, -0.06, 0, sh, false).scale.set(1 / 1.7, 1 / 0.72, 1);   // white sole
+    shoes.push(sh);
+  }
   const spot = e.add(new THREE.CylinderGeometry(0.25, 0.85, 3.2, 24, 1, true), new THREE.MeshBasicMaterial({color: '#fff6d8', transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false}), RUG[0] - 0.2, 1.6, RUG[2], lab, false);
   spot.userData.ndSkip = true;
   const spotPool = e.add(new THREE.CircleGeometry(0.9, 24), new THREE.MeshBasicMaterial({color: '#fff2c0', transparent: true, opacity: 0.35, depthWrite: false, blending: THREE.AdditiveBlending}), RUG[0] - 0.2, 0.015, RUG[2], lab, false);

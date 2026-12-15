@@ -48,8 +48,9 @@
 //   row | "over a billion": pull back high over the sea
 // L16 (banner wipe) "The most invisible spy tool on the planet just got caught." macro on the masked GIF frozen in a
 //   spotlight on the rug -> pull back: everyone, the coworker raises his mug in salute | sweat drop on "spy"
-// L17 "Like a burglar who leaves his shoes on the carpet." follow: it tiptoes off in socks, two shoes left on the
-//   rug on "shoes" | extras point at them
+// L17 "Like a burglar who leaves his shoes on the carpet." wide follow: it tiptoes off in socks from "Like", the
+//   researcher, activist and coworker laugh behind | "shoes": low behind the two big shoes in the spotlight pool,
+//   the extras point at them beyond
 // L18 "You see," X-RAY DIVE into the phone screen (glow), down into the circuit city above the post office; the
 //   ONE red ring draws round the fake GIF at the top of the AUTO PREVIEW chute | "preview": it glows and slides
 //   down, the camera follows | "second it lands": it thumps down by the researcher (our guide inside)
@@ -321,8 +322,9 @@ const SHOTS: Shot[] = [
   {f: B.spy16 - 5, ...aim(GRH, {r: GIF_R, X: 540, Y: 640, R: 190, fov: 38, az: 4, el: 47, roll: -2}), move: 10},
   {f: B.got - 6, ...aim(CWH, {r: 0.315, X: 470, Y: 760, R: 185, fov: 42, az: -10, el: -8, roll: 2}), move: 10},
   // L17: follow the tiptoe; the shoes with the extras pointing
-  {f: LS(17) - 4, ...aim([GRUG[0] + 0.4, GIF_DY, GRUG[2] - 0.1], {r: GIF_R, X: 500, Y: 540, R: 130, fov: 44, az: 20, el: 47, roll: -2}), move: 10, drift: {pos: [0.9, 0, -0.15], look: [0.9, 0, -0.15], orbit: 0}},
-  {f: B.shoes - 6, ...mac([GRUG[0], 0.35, GRUG[2]], {d: 1.6, az: 62, el: 30, fov: 48, roll: 3}), move: 9, drift: {orbit: -6}},
+  {f: LS(17) - 4, ...aim(mid(RSH, CWH), {X: 540, Y: 600, R: 50, fov: 66, az: 4, el: 14, roll: -2}), move: 10, drift: {pos: [0, 0.05, -0.15], look: [0, 0, -0.1], orbit: 2}},
+  // "shoes on the carpet": low behind the two shoes in the spotlight pool, the extras pointing at them beyond
+  {f: B.shoes - 6, pos: [1.25, 0.55, 2.0], look: [-0.95, 0.45, 0.4], fov: 52, roll: 3, move: 9, drift: {orbit: -6}},
   // L18 "You see,": dive into the phone, the switch under the glow, the chute with the ring, the slide, the landing
   {f: DIVE0, ...mac(PHONE_FACE, {d: 0.2, az: 0, el: 28, fov: 40, roll: 0}), move: 8, ease: 'in'},
   {f: DSW, cut: true, pos: I(-0.2, 7.5, 5.0), look: [CHUTE_TOP[0], CHUTE_TOP[1], CHUTE_TOP[2]], fov: 50, roll: -3, move: 0},
@@ -364,7 +366,7 @@ const SHOTS: Shot[] = [
   // L26 (GIF wipe): macro on the phone in his hands -> pull back; the pour; the wide held punchline
   {f: WL, cut: true, ...insert(HAND_PH, {roll: 2}), move: 0},
   {f: WL + 6, ...aim(mid(RSH, ACH), {Y: 760, R: 112, fov: 52, az: 2, el: 8, roll: -2}), move: 14},
-  {f: B.pour - 6, ...aim([0.55, 1.15, -0.95], {Y: 800, R: 108, fov: 50, az: 8, el: 12, roll: 1}), move: 12, drift: {pos: [0, 0.05, 0.25], orbit: 4, roll: -1}},
+  {f: B.pour - 6, ...aim(mid(RSH, ACH), {Y: 620, R: 96, fov: 54, az: 6, el: 22, roll: 1}), move: 12, drift: {pos: [0, 0.12, 0.45], orbit: 4, roll: -1}},
 ];
 function keysFrom(shots: Shot[], end: number): CamKey[] {
   const K: CamKey[] = [];
@@ -589,17 +591,17 @@ function updateWorld(f: number) {
   show(w.spot, spotOn); show(w.spotPool, spotOn);
   (w.spot.material as THREE.MeshBasicMaterial).opacity = 0.2 + 0.04 * Math.sin(f * 0.7) + 0.03 * Math.sin(f * 1.9);
   w.motes.forEach((m, i) => { if (!spotOn) { hide(m); return; } const ph = ((f * 0.4 + i * 37) % 120) / 120; m.position.set(GRUG[0] + 0.5 * Math.sin(i * 2.1 + f * 0.01), 2.8 - ph * 2.6, GRUG[2] + 0.4 * Math.cos(i * 1.3)); });
-  w.shoes.forEach((s, i) => { if (!(sec === 'lab' && f >= B.leaves - 4 && f < DIVE0)) { hide(s); return; } s.position.set(GRUG[0] + (i ? 0.1 : -0.12), 0.05, GRUG[2] + (i ? 0.05 : -0.03)); s.rotation.set(0, i ? 0.3 : -0.2, 0); });
+  w.shoes.forEach((s, i) => { if (!(sec === 'lab' && f >= B.leaves - 4 && f < DIVE0)) { hide(s); return; } s.position.set(GRUG[0] + (i ? 0.17 : -0.17), 0.09, GRUG[2] + (i ? 0.08 : -0.06)); s.rotation.set(0, i ? 0.3 : -0.2, 0); });
   // the pour (L26): masked GIF icons spill out of the tipped phone onto the cart and floor
   w.pour.forEach((g, i) => {
-    const t0 = B.pour - 8 + i * 1.3, a = (f - t0) / 30;
+    const t0 = B.pour - 8 + i * 0.6, a = (f - t0) / 30;
     if (f < t0 || sec !== 'lab' || f < WL) { hide(g); return; }
     const src: V3 = [ps.pos[0] - 0.08, ps.pos[1] + 0.05, ps.pos[2] + 0.05];
-    const col = i % 3, rest: V3 = [CART[0] - 0.25 + (col * 0.2) + (rnd(i, 1) - 0.5) * 0.25, CART_TOP + 0.02 + Math.floor(i / 6) * 0.03, CART[2] - 0.1 + (rnd(i, 2) - 0.5) * 0.4];
-    const spill = i > 28 ? [rest[0] + (rnd(i, 3) - 0.5) * 1.4, 0.02 + (i % 4) * 0.02, rest[2] + 0.35 + rnd(i, 4) * 0.6] as V3 : rest;
+    const col = i % 3, rest: V3 = [CART[0] - 0.25 + (col * 0.2) + (rnd(i, 1) - 0.5) * 0.25, CART_TOP + 0.02 + Math.min(3, Math.floor(i / 6)) * 0.03, CART[2] - 0.1 + (rnd(i, 2) - 0.5) * 0.4];
+    const spill = i > 22 ? [rest[0] + (rnd(i, 3) - 0.5) * 3.4, 0.02 + (i % 4) * 0.02, rest[2] + 0.4 + rnd(i, 4) * 1.4] as V3 : rest;
     const tl = 0.55, t = Math.min(1, a / tl);
     const p = arc(src, spill, E.in(t) * 0.6 + t * 0.4, 0.15);
-    g.position.set(...p); g.rotation.set(t < 1 ? a * 9 + i : -Math.PI / 2 + (rnd(i, 5) - 0.5) * 0.6, i, t < 1 ? a * 5 : (rnd(i, 6) - 0.5) * 2); g.scale.setScalar(1.15);
+    g.position.set(...p); g.rotation.set(t < 1 ? a * 9 + i : -Math.PI / 2 + (rnd(i, 5) - 0.5) * 0.6, i, t < 1 ? a * 5 : (rnd(i, 6) - 0.5) * 2); g.scale.setScalar(i > 22 ? 1.15 + 0.5 * t : 1.15);
   });
   // ---------- patch hall ----------
   if (sec === 'patch') {
@@ -817,7 +819,7 @@ function actors(f: number, sec: Section): Actor[] {
         tilt: 4 * Math.sin(f * 0.12)}, f, 0.28));
     }
     if (f >= WB && f < DIVE0) {
-      const tp = walkIn(GRUG, [3.6, 0, 0.95], B.leaves - 6, DIVE0 - 4, f, 0.9);
+      const tp = walkIn(GRUG, [3.6, 0, 0.95], B.like17 + 2, DIVE0 - 4, f, 0.9);
       const frozen = f < B.like17;
       out.push(gifActor(tp.p, {expr: frozen ? 'shock' : f < B.shoes ? 'sly' : 'smug', look: frozen ? 0 : 0.6, sack: true, armR: frozen ? 'up' : 'hang', socks: f >= B.leaves - 6,
         walk: tp.w >= 0 ? (tp.w * 0.6) % 1 : -1, tip: tp.w >= 0 ? 0.5 + 0.5 * Math.sin(f * 0.6) : 0, sweat: f >= B.spy16 - 2 && f < B.got ? ramp(f, B.spy16 - 2, B.spy16 + 16) : 0}, f, 1.0));
