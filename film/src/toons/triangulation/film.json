@@ -1,0 +1,1 @@
+{"composition": "ToonTriangulation", "format": "toon", "shots": 79, "qa_motion": {"anything_moving_pct": 100.0, "local_moving_pct": 100.0, "dead_frames_pct": 0.0, "longest_dead_s": 0.0, "avg_moving_area_pct": 50.93, "composition_change_s": 1.15, "hard_cuts": 1, "camera_roll_pct": 65.12, "pull_back_pct": 12.45, "result": "PASS"}}

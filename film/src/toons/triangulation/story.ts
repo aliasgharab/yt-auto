@@ -314,8 +314,8 @@ const SHOTS: Shot[] = [
   // L15 CUT 2 on "Six": the patch hall
   {f: CUT2, cut: true, ...aim(ENH, {X: 380, Y: 760, R: 80, fov: 52, az: 15, el: 8, roll: 2}), move: 0},
   {f: B.pushes - 6, ...aim(ENH, {X: 430, Y: 650, R: 150, fov: 44, az: 22, el: -4, roll: -3}), move: 9},
-  {f: B.emergency - 5, pos: [PATCH[0] + 1.2, 1.6, PATCH[2] + 5.5], look: [BANNER[0], BANNER[1] - 0.6, BANNER[2]], fov: 46, roll: 2, move: 14, drift: {orbit: 8}},
-  {f: B.over15 - 6, pos: [PATCH[0] + 2.5, 6.5, PATCH[2] + 6.5], look: [PATCH[0], 0.6, PATCH[2] - 18], fov: 52, roll: -2, move: 14, drift: {pos: [0, 1.0, 1.5], orbit: 0}},
+  {f: B.emergency - 5, pos: [PATCH[0] + 1.2, 1.6, PATCH[2] + 5.5], look: [BANNER[0] + 0.1, BANNER[1] - 0.6, BANNER[2]], fov: 57, roll: 2, move: 14, drift: {orbit: 4}},
+  {f: B.over15 - 6, pos: [PATCH[0] + 1.5, 8.5, PATCH[2] + 6.5], look: [PATCH[0] - 0.6, 0.6, PATCH[2] - 18], fov: 58, roll: -2, move: 14, drift: {pos: [0, 1.0, 1.5], orbit: 0}},
   // L16 (banner wipe): macro on the frozen burglar -> pull back; its sweat; the salute
   {f: WB, cut: true, ...aim(GRH, {r: GIF_R, X: 540, Y: 760, R: 150, fov: 40, az: 0, el: 4, roll: 2}), move: 0},
   {f: WB + 6, ...aim([0.75, 0.8, -0.1], {Y: 760, R: 64, fov: 56, az: -6, el: 8, roll: -2}), move: 16, ease: 'smooth'},
@@ -717,7 +717,7 @@ function updateWorld(f: number) {
     w.pendulum.rotation.z = 0.35 * Math.sin(f * 0.21);
   }
   // ---------- the ring (Errata accent): around the fake GIF at the top of the chute, from "You see," ----------
-  const rOn = sec === 'inside' && f >= B.see - 2 && f < B.lands - 2;
+  const rOn = sec === 'inside' && f >= B.see - 2 && f < B.preview - 4;
   show(w.ring, rOn);
   if (rOn) {
     const p = clamp((f - (B.see - 2)) / 9), c = w.hero.g.position.clone();
