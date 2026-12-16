@@ -357,7 +357,7 @@ const SHOTS: Shot[] = [
   {f: LS(24) - 4, ...mac(add3(FACC, [-1.8, 0, 0.6]), {d: 3.2, az: 0, el: 20, fov: 46, roll: 2}), move: 10},
   {f: B.climbs + 4, ...mac(I(1.0, 0.4, -3.0), {d: 4.5, az: 35, el: 25, fov: 48, roll: -2}), move: 12},
   {f: B.takes - 9, pos: I(1.3, 0.6, -2.1), look: [CPU[0], CPU_H + 0.9, CPU[2]], fov: 50, roll: 3, move: 14, ease: 'smooth'},
-  {f: B.whole24 - 5, ...aim(RI4H, {X: 820, Y: 860, R: 80, fov: 54, az: 60, el: 10, roll: -2}), move: 10},
+  {f: B.whole24 - 5, ...aim(RI4H, {X: 760, Y: 860, R: 80, fov: 54, az: 25, el: 14, roll: -2}), move: 10},
   // L25: speed whips to the mic, camera, message icons; the researcher with the tag behind him
   {f: B.mic - 6, ...mac([MIC[0], 2.3, MIC[2]], {d: 3.5, az: 22, el: 4, fov: 46, roll: 4}), move: 7},
   {f: B.camera - 6, ...mac([CAMI[0], 1.5, CAMI[2]], {d: 5.6, az: 0, el: 6, fov: 46, roll: -4}), move: 7},
