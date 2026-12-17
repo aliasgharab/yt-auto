@@ -709,3 +709,26 @@ def test_kaggle_no_t4_memo_skips_the_rest_of_the_run(monkeypatch):
     ok, why = tk.available()
     assert not ok and "no T4" in why
     tk.no_t4_reset()
+
+
+def test_claude_failures_classified_from_claude_not_from_scene_code():
+    from yt_auto import heal
+    assert toon.claude_failure_is_transient(1, "Claude AI usage limit reached|1797300000", "")
+    assert toon.claude_failure_is_transient(1, "API Error: 529 overloaded", "")
+    assert toon.claude_failure_is_transient(1, "", "fetch failed")            # CLI died before the session ran
+    assert not toon.claude_failure_is_transient(1, "Invalid API key · Please run /login", "")
+    assert not toon.claude_failure_is_transient(1, "Error: type check failed in Story.tsx", "")
+    # the exception decides, even when its text quotes code with '500' or 'timeout' or '401' in it
+    bug = toon.DirectorFailed("toon director failed: const timeout = 500; // 401 frames", transient=False)
+    assert not heal.is_transient(bug) and heal.diagnose(bug) == "bug"
+    lim = toon.DirectorFailed("toon director failed: usage limit", transient=True)
+    assert heal.is_transient(lim) and heal.diagnose(lim) == "transient"
+
+
+def test_cpu_stages_fit_the_ci_job():
+    now = 1_000_000.0
+    assert toon.stage_seconds({}, 10800, 60, "x", now) == 10800                   # laptop: as asked
+    cfg = {"_job_end": now + 180 * 60}
+    assert toon.stage_seconds(cfg, 10800, 105, "voice", now) == 75 * 60          # leaves the director + the rest
+    with pytest.raises(toon.DirectorTimeout):
+        toon.stage_seconds({"_job_end": now + 100 * 60}, 10800, 95, "voice", now)

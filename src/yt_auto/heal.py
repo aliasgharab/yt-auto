@@ -48,6 +48,10 @@ def _chain(exc: BaseException):
 def is_transient(exc: BaseException) -> bool:
     if getattr(exc, "reject_reason", None):   # a story the rules reject: retrying writes the same story again
         return False
+    for e in _chain(exc):   # an exception that knows (toon.DirectorFailed): trust it over regexes on its text
+        t = getattr(e, "transient", None)
+        if isinstance(t, bool):
+            return t
     text = " ".join(f"{type(e).__name__}: {e}" for e in _chain(exc))
     if isinstance(exc, subprocess.CalledProcessError):
         text += f" {exc.stderr or ''} {exc.output or ''}"

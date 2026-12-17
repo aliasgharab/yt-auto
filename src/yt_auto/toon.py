@@ -386,7 +386,9 @@ def stage_voice(cfg: dict, sc: dict, job: Path) -> dict:
         # Whisper didn't hear right; three takes each would not fit the CI job next to the director and the render
         _run([sys.executable, "scripts/toon_voice.py", slug, "--takes", str(t.get("cpu_takes") or 1),
               "--retake-rounds", str(t["retake_rounds"])],
-             root, timeout=3 * 3600, what="toon_voice.py")   # was 6h: the CI job cap is 330 min total
+             root, what="toon_voice.py",   # was a fixed 3 h: now it leaves room for the director + the rest
+             timeout=stage_seconds(cfg, 3 * 3600, float(t["director_min_start_min"]) + float(t["director_reserve_min"]),
+                                   "toon CPU voice"))
         rep = cfg["_root"] / "out/voice" / slug / "report.json"
         where = {"where": "cpu", "minutes": round((time.time() - t0) / 60, 1),
                  "report": json.loads(rep.read_text()) if rep.exists() else None}
@@ -400,6 +402,31 @@ DIRECTOR_TOOLS = ["Read", "Edit", "Write", "Glob", "Grep", "Bash(npx tsc:*)", "B
                   "Bash(npx remotion render:*)", "Bash(node scripts/toon_faces.mjs:*)", "Bash(node scripts/toon_stills.mjs:*)",
                   "Bash(python3 scripts/toon_sounds.py:*)", "Bash(python3 scripts/qa_motion.py:*)", "Bash(ffmpeg:*)",
                   "Bash(ffprobe:*)", "Bash(ls:*)", "Bash(mkdir:*)"]
+
+
+class DirectorFailed(RuntimeError):
+    """A director/repair session that exited with an error. `transient` is decided from Claude Code's own signals
+    (the result event / the CLI's last lines: usage limit, overload, 5xx, network), never from the 2500 characters
+    of scene code it printed, which used to make a stray "500" or "timeout" in TSX requeue a real bug forever and a
+    stray "401" redden the run (heal.is_transient honours this attribute first)."""
+
+    def __init__(self, msg: str, transient: bool):
+        super().__init__(msg)
+        self.transient = transient
+
+
+CLAUDE_TRANSIENT_RX = re.compile(r"usage limit|limit reached|rate.?limit|overloaded|\b(429|500|502|503|504|529)\b|"
+                                 r"api error|connection (error|reset|refused)|network|timed? ?out|econnreset|etimedout|"
+                                 r"socket hang up|fetch failed|service unavailable|internal server error", re.I)
+
+
+def claude_failure_is_transient(rc: int | None, result: str, tail: str) -> bool:
+    """rc 0 with is_error=false never gets here. A non-zero exit with no result event at all (the CLI died before
+    the session ran: network, auth refresh, a limit) is transient; with a result, its text decides."""
+    text = result.strip() or "\n".join(tail.strip().splitlines()[-6:])
+    if re.search(r"invalid api key|please run /login|oauth token (has )?expired|unauthori[sz]ed", text, re.I):
+        return False
+    return bool(CLAUDE_TRANSIENT_RX.search(text)) or (not result.strip() and rc not in (0, None))
 
 
 class DirectorTimeout(subprocess.TimeoutExpired):
@@ -459,6 +486,20 @@ def director_minutes(cfg: dict, want_min: float, now: float | None = None) -> fl
     now = time.time() if now is None else now
     left = (float(end) - now) / 60 - float(tcfg(cfg)["director_reserve_min"])
     return max(0.0, min(float(want_min), left))
+
+
+def stage_seconds(cfg: dict, want_s: float, after_min: float, what: str, now: float | None = None) -> int:
+    """A long CPU stage's timeout (CPU voice, fallback render): `want_s`, cut so `after_min` minutes of later stages
+    still fit inside the CI job (cfg['_job_end']). Raises DirectorTimeout when under 10 minutes would be left: the
+    row resumes from the cached stages next night instead of being killed by the job cap mid-stage."""
+    end = cfg.get("_job_end")
+    if not end:
+        return int(want_s)
+    now = time.time() if now is None else now
+    left = float(end) - now - after_min * 60
+    if left < 600:
+        raise DirectorTimeout(what, max(0.0, left) / 60, "not enough of the CI job left to start it tonight")
+    return int(min(want_s, left))
 
 
 def _director_log(cfg: dict, slug: str) -> Path:
@@ -539,8 +580,12 @@ def _claude_code(cfg: dict, prompt: str, timeout_s: int, what: str, *, slug: str
         # No director fallback: the opencode fallback covers JSON tasks only (a free chat model
         # cannot drive this tool session reliably). A Claude failure here -- e.g. the 2026-12-13
         # monthly limit -- is transient and re-queues, which is the designed degradation.
-        tail = info["result"] or logp.read_text(errors="replace")[-2500:]
-        raise RuntimeError(f"{what} failed (rc {info['rc']}): {tail[-2500:]}")
+        log_tail = logp.read_text(errors="replace")[-4000:]
+        last = [ln for ln in log_tail.splitlines() if not ln.lstrip().startswith("{")]   # the CLI's own words
+        transient = claude_failure_is_transient(info["rc"], info["result"], "\n".join(last))
+        tail = info["result"] or "\n".join(last) or log_tail
+        raise DirectorFailed(f"{what} failed (rc {info['rc']}, {'transient' if transient else 'not transient'}): "
+                             f"{tail[-1500:]}", transient)
     return info
 
 
@@ -711,7 +756,8 @@ def stage_render(cfg: dict, sc: dict, job: Path) -> Path:
         t0 = time.time()
         print(f"  render: {comp} on this machine, --gl={gl} --concurrency={n}", flush=True)
         _run(["npx", "remotion", "render", str(bundle), comp, str(raw), f"--gl={gl}", f"--concurrency={n}", "--crf=16",
-              "--timeout=240000", "--log=error"], root, timeout=3 * 3600, what="remotion render")  # llvmpipe ~36 min; job cap 330
+              "--timeout=240000", "--log=error"], root, what="remotion render",   # llvmpipe ~36 min
+             timeout=stage_seconds(cfg, 3 * 3600, 20, "toon fallback render"))   # 20 min: master, QA, upload after it
         info = {"where": "github-runner" if os.environ.get("GITHUB_ACTIONS") == "true" else "local-cpu", "gl": gl,
                 "minutes": round((time.time() - t0) / 60, 1)}
     shutil.rmtree(bundle, ignore_errors=True)
