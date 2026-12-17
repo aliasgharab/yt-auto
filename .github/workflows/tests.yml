@@ -1,0 +1,23 @@
+# PR checks: PR #15 landed with zero checks because no workflow ran on pull requests.
+# Cheap (uv sync + pytest, ~1 min); the yt-auto nightly/publish workflows stay dispatch/cron-only.
+name: tests
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - run: uv sync --frozen
+      - run: uv run pytest -q

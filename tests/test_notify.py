@@ -4,7 +4,9 @@ import stat
 import yt_auto.notify as notify_mod
 
 
-def test_topic_created_private_and_stable(tmp_path):
+def test_topic_created_private_and_stable(tmp_path, monkeypatch):
+    monkeypatch.delenv("GITHUB_ACTIONS", raising=False)  # CI would refuse to invent a topic
+    monkeypatch.delenv("NTFY_TOPIC", raising=False)
     p = tmp_path / "ntfy.json"
     s1 = notify_mod.settings(p)
     assert stat.S_IMODE(p.stat().st_mode) == 0o600
@@ -14,6 +16,8 @@ def test_topic_created_private_and_stable(tmp_path):
 
 def test_send_headers(tmp_path, monkeypatch):
     monkeypatch.undo()  # undo the autouse stub so the real send() runs
+    monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
+    monkeypatch.delenv("NTFY_TOPIC", raising=False)
     reqs = []
 
     def opener(req, timeout=None):
