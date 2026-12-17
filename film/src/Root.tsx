@@ -2,6 +2,7 @@ import {Composition, Folder} from 'remotion';
 import {ToonPhreak, PHREAK_DURATION} from './toons/phreak/Phreak';
 import {ToonRolldown, ToonRolldown_DURATION} from './toons/rolldown/Short';
 import {ToonLawrobot, ToonLawrobot_DURATION} from './toons/lawrobot/Short';
+import {ToonResumedice, ToonResumedice_DURATION} from './toons/resumedice/Short';
 import {ToonTriangulation, ToonTriangulation_DURATION} from './toons/triangulation/Short';
 import {ThumbCompose, thumbMetadata, THUMB_DEFAULTS} from './thumbs/ThumbCompose';
 import {PoseTest, PoseTest2} from './films/pose-test/PoseTest';
@@ -58,6 +59,7 @@ export const RemotionRoot: React.FC = () => {
         <Composition id="ToonRolldown" component={ToonRolldown} defaultProps={{thumb: false}} durationInFrames={ToonRolldown_DURATION} fps={30} width={1080} height={1920} />
         <Composition id="ToonTriangulation" component={ToonTriangulation} defaultProps={{thumb: false}} durationInFrames={ToonTriangulation_DURATION} fps={30} width={1080} height={1920} />
         <Composition id="ToonLawrobot" component={ToonLawrobot} defaultProps={{thumb: false}} durationInFrames={ToonLawrobot_DURATION} fps={30} width={1080} height={1920} />
+        <Composition id="ToonResumedice" component={ToonResumedice} defaultProps={{thumb: false}} durationInFrames={ToonResumedice_DURATION} fps={30} width={1080} height={1920} />
         {/* TOONS (yt-auto's toon builder adds new <Composition> lines above this marker) */}
       </Folder>
       <Folder name="Style-tests">

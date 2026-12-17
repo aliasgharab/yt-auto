@@ -26,7 +26,7 @@ export type Pose = {
 };
 
 type Pt = [number, number];
-export type Prop = 'whistle' | 'phone' | 'coin' | 'brochure' | 'brochureOpen' | 'cup' | 'calc' | 'envelope' | 'ticket' | 'fan' | 'check' | 'mug' | 'loupe';
+export type Prop = 'whistle' | 'phone' | 'coin' | 'brochure' | 'brochureOpen' | 'cup' | 'calc' | 'envelope' | 'ticket' | 'fan' | 'check' | 'mug' | 'loupe' | 'pizza' | 'coupon' | 'page';
 const D2R = Math.PI / 180;
 
 // hand targets relative to the shoulder, for the LEFT arm (o = outward, + is away from the body; dy down)
@@ -201,6 +201,16 @@ function prop(g: CanvasRenderingContext2D, kind: Prop, hand: Pt) {
     } else if (kind === 'loupe') {                                // a jeweller's loupe held up
       g.rotate(-0.5); stroke(g, [[0, 0], [0, -40]], 14); stroke(g, [[0, 0], [0, -40]], 7, '#e8b83a');
       ell(g, 0, -70, 34, 34, '#cfeaf6', 9); ell(g, -9, -79, 9, 9, '#ffffff');
+    } else if (kind === 'pizza') {                                // a big slice with pepperoni
+      g.rotate(0.5); g.translate(0, -34);
+      g.beginPath(); g.moveTo(-34, -40); g.lineTo(34, -40); g.lineTo(0, 46); g.closePath(); g.fillStyle = '#f2c14e'; g.fill(); g.stroke();
+      rrect(g, -38, -52, 76, 16, 8); g.fillStyle = '#d98f3a'; g.fill(); g.stroke();
+      ell(g, -10, -18, 8, 8, '#b5483a', 4); ell(g, 12, -10, 8, 8, '#b5483a', 4); ell(g, 0, 14, 7, 7, '#b5483a', 4);
+    } else if (kind === 'coupon') {                               // a pizza coupon flag
+      g.rotate(-0.25); g.translate(0, -50); card(84, 54, '#fff4b8', 4); g.fillStyle = '#c8452e'; g.font = '22px "Lilita One"'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('PIZZA', 0, -8); g.fillText('-10%', 0, 14);
+    } else if (kind === 'page') {                                 // a paper resume held up
+      g.rotate(-0.1); g.translate(0, -48); card(66, 88, '#fdfcf6', 3);
+      for (let k = 0; k < 6; k++) stroke(g, [[-22, -32 + k * 12], [k % 3 === 2 ? 4 : 22, -32 + k * 12]], 4, '#9a9aa8');
     } else if (kind === 'check') {                                // a big prize cheque
       g.rotate(-0.08); g.translate(0, -36); card(170, 74, '#f3fbef', 6); stroke(g, [[-70, 14], [40, 14]], 4, '#6a6a7a');
       g.fillStyle = '#2f8a5a'; g.font = '30px "Lilita One"'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('$$$', 52, -12);

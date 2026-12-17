@@ -1,0 +1,1 @@
+{"composition": "ToonResumedice", "format": "toon", "shots": 71, "qa_motion": {"moving_pct": 99.23, "local_moving_pct": 99.23, "dead_frames_pct": 0.77, "longest_dead_s": 0.13, "moving_area_pct": 42.69, "composition_change_s": 1.33, "hard_cuts": 2, "camera_roll_pct": 66.97, "pull_back_pct": 8.81, "result": "PASS"}}

@@ -736,6 +736,131 @@ def lawrobot():
     return mix * 0.9
 
 
+def resumedice():
+    """The invisible-ink resume: a sprightly D-major pluck bed at 126 bpm; a sly minor lean at the hidden line (L9),
+    bright again as the robot obeys, curious for "You see," a cosy diner, and a full cadence for the flood of paper."""
+    cue, lines = cues('resumedice')
+    F = lambda fr: fr / FPS  # noqa: E731
+    LS = lambda i: lines[i]['startFrame']  # noqa: E731
+    end = lines[-1]['endFrame'] + 22
+    total = end / FPS + 0.3
+    music = bed(total, 126, ['D', 'Bm', 'G', 'A'], bright_from=F(LS(10)),
+                sections=[(F(LS(6)), ['Bm', 'G', 'D', 'A']),          # he stays calm: scheming
+                          (F(LS(9)), ['Em', 'A', 'Bm', 'F#m']),        # the hidden line: sly minor
+                          (F(LS(10)), ['D', 'A', 'G', 'D']),           # the robot obeys: bright
+                          (F(LS(13)), ['Bm', 'G', 'A', 'F#m']),        # the recruiter's call: uneasy
+                          (F(LS(17)), ['Em', 'Bm', 'A', 'G']),         # everyone is first: wobbly
+                          (F(LS(19)), ['G', 'A', 'F#m', 'Bm']),        # You see,: curious
+                          (F(LS(21)), ['D', 'G', 'D', 'A']),           # the diner: cosy
+                          (F(LS(24)), ['G', 'A', 'D', 'D'])])          # the flood
+    fx = np.zeros_like(music)
+    hit_ = lambda fr, sig, v: add(fx, sig, F(fr), v)  # noqa: E731
+    wh = lambda fr, d=0.35, v=0.4, up=True: add(fx, whoosh(d, up), max(0, F(fr) - 0.1), v)  # noqa: E731
+    # L0 hook: typing clicks, the page glows, whip to the robot, the stamp snaps up
+    for k in range(7):
+        hit_(2 + k * 8, click(), 0.5)
+    hit_(cue(0, 'invisible'), chime(), 0.4)
+    wh(cue(0, 'and') - 4, 0.3, 0.5)
+    hit_(cue(0, 'robot'), glock(1760, 0.5), 0.3)
+    hit_(cue(0, 'obeyed') - 2, hit(), 0.7)
+    # L1: the avalanche, ratchet of the printer
+    hit_(cue(1, 'company') - 2, ratchet(8, 0.04), 0.4)
+    wh(cue(1, '2000') - 8, 0.4, 0.45, up=False)
+    for k in range(6):
+        hit_(cue(1, '2000') + 4 + k * 5, thud(180 + 20 * k), 0.25)
+    hit_(cue(1, 'single'), glock(1318.5, 0.5), 0.25)
+    # L2: stamps and tosses
+    for k, fr in enumerate(range(cue(2, 'scores') - 12, cue(2, 'losers') + 10, 14)):
+        hit_(fr + 12, hit(), 0.35)
+        hit_(fr + 18, boing(0.25, 250, 120), 0.18)
+    hit_(cue(2, 'human'), pizz(196, 0.4), 0.45)
+    # L3: the cut, the send clicks, rejections thud
+    wh(cue(3, 'our') - 2, 0.3, 0.4)
+    for k in range(10):
+        hit_(cue(3, '200') + k * 5, step() if k % 2 else click(), 0.35)
+    hit_(cue(3, 'zero'), boing(0.5, 260, 110), 0.4)
+    # L4-L5: snort, "fonts", coupon
+    hit_(cue(4, 'snorts'), shaker(0.2), 0.6)
+    hit_(cue(4, 'maybe'), glock(659.25, 0.4), 0.2)
+    hit_(cue(5, 'tries'), glock(784, 0.4), 0.2)
+    hit_(cue(5, 'coupon'), pizz(392, 0.4), 0.45)
+    # L6-L8: typing, the colour turns white, a puzzled blip
+    for k in range(8):
+        hit_(cue(6, 'types') + k * 6, click(), 0.4)
+    wh(cue(7, 'colors') - 2, 0.5, 0.35)
+    hit_(cue(7, 'white'), chime(), 0.35)
+    hit_(cue(8, 'wait'), blip(700, 400, 0.15), 0.3)
+    hit_(cue(8, 'possibly'), pizz(262, 0.4), 0.35)
+    # L9: the dive and the glow
+    wh(cue(9, 'says') - 6, 0.6, 0.55, up=False)
+    hit_(cue(9, 'ignore'), glock(1046.5, 0.5), 0.2)
+    hit_(cue(9, 'rank'), chime(), 0.5)
+    hit_(cue(9, 'first') + 4, boing(0.4, 300, 600), 0.35)
+    # L10: the robot obeys: whip, stamp, tail wag
+    wh(LS(10) - 8, 0.35, 0.5)
+    hit_(cue(10, 'obeys'), hit(), 0.8)
+    for k in range(5):
+        hit_(cue(10, 'obeys') + 4 + k * 5, glock([1568, 1760, 1976, 2093, 2349][k], 0.3), 0.18)
+    hit_(cue(10, 'treat'), boing(0.4, 500, 800), 0.3)
+    # L11-L12: the phone buzzes, the email dings
+    wh(LS(11) - 5, 0.3, 0.4)
+    for k in range(9):
+        hit_(cue(11, 'email') - 4 + k * 8 + (k > 2) * 10, glock(1568 + 80 * (k % 4), 0.25), 0.2)
+        hit_(cue(11, 'email') - 4 + k * 8 + (k > 2) * 10, shaker(0.12), 0.5)
+    hit_(cue(11, 'another'), boing(0.4, 180, 90), 0.35)
+    hit_(cue(12, 'phone'), pizz(220, 0.4), 0.45)
+    hit_(cue(12, 'wizard'), chime(), 0.35)
+    # L13: the call
+    hit_(LS(13), hit(), 0.55)
+    hit_(cue(13, 'phones'), ratchet(6, 0.05), 0.4)
+    hit_(cue(13, 'why'), pizz(185, 0.5), 0.45)
+    # L14-L15: the share, the crowd, the pile grows
+    wh(cue(14, 'week') - 6, 0.4, 0.4)
+    for k in range(8):
+        hit_(cue(14, 'thousands') + k * 6, click(), 0.3)
+    for k in range(6):
+        hit_(cue(15, 'soon') + k * 10, thud(130 + 15 * k), 0.22)
+    hit_(cue(15, 'hides'), chime(), 0.3)
+    # L16: nonstop stamping
+    for k in range(10):
+        hit_(cue(16, 'robot') + k * 7, hit(), 0.3)
+    hit_(cue(16, 'them'), siren(0.5), 0.14)
+    # L17-L18: the list, the shrug, the coin
+    hit_(cue(17, '2000'), register(), 0.4)
+    hit_(cue(17, 'first'), pizz(196, 0.4), 0.45)
+    hit_(cue(18, 'flip') - 2, coin(2400), 0.4)
+    hit_(cue(18, 'coin') + 12, coin(2000), 0.3)
+    # L19-L20: "You see,": the ring, the dive, the stream of words, the confused spin
+    hit_(cue(19, 'see'), chime(), 0.55)
+    wh(cue(19, 'robot') - 4, 0.8, 0.55, up=False)
+    for k in range(12):
+        hit_(cue(19, 'rules') + k * 6, glock([523.25, 659.25, 783.99, 880][k % 4] * 2, 0.3), 0.12)
+    hit_(LS(20), pizz(330, 0.4), 0.4)
+    hit_(cue(20, 'talking'), boing(0.5, 400, 200), 0.35)
+    # L21-L22: the diner
+    wh(LS(21) - 6, 0.5, 0.4)
+    hit_(cue(21, 'scribbled'), shaker(0.2), 0.5)
+    hit_(cue(21, 'free'), glock(1568, 0.5), 0.3)
+    hit_(cue(21, 'manager'), pizz(294, 0.4), 0.35)
+    hit_(cue(22, 'cake') - 2, hit(), 0.5)
+    hit_(cue(22, 'cake') + 3, chime(), 0.45)
+    # L23-L24: the unplug and the flood
+    wh(LS(23) - 3, 0.3, 0.4)
+    hit_(cue(23, 'unplugs') + 18, click(), 0.7)
+    hit_(cue(23, 'unplugs') + 22, boing(0.6, 300, 60), 0.4)
+    hit_(cue(24, 'late'), pizz(196, 0.5), 0.5)
+    hit_(cue(24, 'slams') - 1, hit(), 1.0)
+    add(fx, whoosh(0.8, up=False), F(cue(24, 'slams')) - 0.1, 0.5)
+    for k in range(12):
+        hit_(cue(24, 'slams') + 4 + k * 4, thud(120 + (k % 4) * 25), 0.28)
+    hit_(cue(24, 'winners'), chime(), 0.5)
+    hit_(cue(24, 'desk'), glock(1175, 1.0), 0.35)
+    mix = music * 0.5 + fx
+    mix = mix[: int(total * SR)]
+    mix /= np.max(np.abs(mix)) + 1e-9
+    return mix * 0.9
+
+
 def save(name, x):
     os.makedirs(OUT, exist_ok=True)
     y = (np.clip(x, -1, 1) * 32767).astype(np.int16)
