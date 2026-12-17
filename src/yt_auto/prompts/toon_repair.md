@@ -9,7 +9,7 @@ DO
 1. Read `TOON.md` (MOTION, CAMERA, CAPTIONS, QA GATE), the Short's code and, for patterns, the reference
    Short `src/toons/$reference/`.
 2. For each failure, find the shot at that time, render stills there in one session
-   (`node scripts/toon_stills.mjs $comp out/review/fix.jpg --frames=<N>,<N> --scale=0.4`), LOOK at them with Read,
+   (`node scripts/toon_stills.mjs $comp out/review/fix.jpg --frames=<N>,<N> --scale=0.4 --gl=$gl`), LOOK at them with Read,
    and fix the cause in `src/toons/$slug/` (or `src/toon/` if the bug is there and the fix keeps other Shorts
    unchanged). Typical fixes:
    - MOTION GATE FAIL: add story actions, reactors, background life and foreground parallax where it is weakest,
@@ -19,8 +19,9 @@ DO
    - visual review: a broken card, a hat-only or body-part-only frame, an empty set, a stray red ring, a camera
      inside a wall: fix the shot, not the narration.
 3. Re-check: `npx tsc --noEmit -p .`, `node scripts/toon_faces.mjs $slug` (must print OK) and, for motion failures,
-   a proxy (`npx remotion render $comp out/review/proxy.mp4 --scale=0.25 --gl=swangle --log=error`) through
+   a proxy (`npx remotion render $comp out/review/proxy.mp4 --scale=0.25 --gl=$gl --log=error`) through
    `python3 scripts/qa_motion.py out/review/proxy.mp4` (must PASS). Update `film.json`'s qa_motion numbers.
-GPU RULE: `--gl=swangle` only; never `angle-egl`, `angle`, `vulkan` or `egl` here.
+GPU RULE: `--gl=$gl` only (CPU: llvmpipe on the CI runner, swangle elsewhere); never any other `--gl` mode.
+TIME: about $minutes minutes; fix the listed problems only, at most one proxy render.
 DON'T change the narration or its timing, other Shorts or films, or render the full-size video.
 Reply with one line per fix.

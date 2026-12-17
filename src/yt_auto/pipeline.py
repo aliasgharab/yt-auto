@@ -654,10 +654,17 @@ def _build_failed(cfg: dict, nc, row: dict, e: Exception, label: str, topic, job
     kind = heal.diagnose(e)
     run = os.environ.get("GITHUB_RUN_ID")
     base = {"Job": job_ref(cfg, job)} if job else {}
-    if kind == "transient":   # never a code bug: same work again next night, as often as it takes
-        n = _requeues(row) + 1
-        vals = {**base, "Status": "Idea", "Alerts": _with_tag(row, f"requeue:{n}", "requeue:"),
-                "QA Notes": f"Transient failure #{n}, back to Idea for the next night: {type(e).__name__}: {e}"[:1900]}
+    n_req = _requeues(row) + 1
+    if kind == "transient" and (job or n_req > int(heal.hcfg(cfg)["max_requeues"])):
+        # A transient failure AFTER the script exists resumes from the cached stages (heal pass, _restore_job),
+        # not as a fresh Idea: back to Idea used to rewrite the script, re-voice it and orphan the old release
+        # every night (one row was requeued 6 times with 3 different slugs, 2026-12-13..16). Too many
+        # requeues without a job also go to the heal pass, where heal.max_nights bounds them.
+        kind = "timeout"
+        row = {**row, "Alerts": _with_tag(row, f"requeue:{n_req}", "requeue:")}
+    if kind == "transient":   # never a code bug: same work again next night (heal.max_requeues times)
+        vals = {**base, "Status": "Idea", "Alerts": _with_tag(row, f"requeue:{n_req}", "requeue:"),
+                "QA Notes": f"Transient failure #{n_req}, back to Idea for the next night: {type(e).__name__}: {e}"[:1900]}
     elif kind == "timeout":   # every stage is cached: the heal pass resumes where it stopped
         vals = {**base, "Status": "Failed", "QA": "fail", "Alerts": _with_tag(row, "err:timeout", "err:"),
                 "QA Notes": f"Timed out (resumes next night from the finished stages): {type(e).__name__}: {e}"[:1900]}
@@ -870,6 +877,7 @@ def heal_pass(cfg: dict, nc, guidance: str, feedback: list[str], past=None, rece
             break
         n = _count(r, "heal") + 1
         if hc["max_nights"] and n > int(hc["max_nights"]):
+            _give_up(nc, r, n - 1)
             continue
         r = {**r, "Alerts": _with_tag(r, f"heal:{n}", "heal:")}
         try:
@@ -881,6 +889,19 @@ def heal_pass(cfg: dict, nc, guidance: str, feedback: list[str], past=None, rece
         out.append(res)
         log.info("heal %r -> %s", r.get("Title"), res.get("Status"))
     return out
+
+
+def _give_up(nc, row: dict, nights: int) -> None:
+    """A Failed row that has been healed heal.max_nights times without publishing: close it (Rejected) so it stops
+    taking the night's first build slot. Set Status back to Failed (and clear its heal:N tag) to try it again."""
+    note = (f"Gave up after {nights} heal nights (heal.max_nights). Set Status to Failed and remove the heal:N "
+            f"tag in Alerts to try again.\n\n{row.get('QA Notes') or ''}")[:1900]
+    try:
+        nc.update_row(row["_id"], {"Status": "Rejected", "QA Notes": note})
+        log.info("heal: gave up on %r after %d nights", row.get("Title"), nights)
+        notify.event("yt-auto gave up on a video", f"{row.get('Title')}: {nights} heal nights without publishing")
+    except Exception as e:  # noqa: BLE001
+        log.warning("could not close %r: %s", row.get("Title"), e)
 
 
 def _film_extras(cfg: dict, nc, job: Path, title: str, film_vals: dict, pv: dict) -> None:
@@ -978,7 +999,16 @@ def nightly_status(results: list[dict]) -> str | None:
     if bugs:
         return f"{len(bugs)} of {len(results)} build(s) failed with an error: " + "; ".join(
             str(r.get("Title") or r.get("Topic")) for r in bugs)
+    made = [r for r in results if r.get("Status") in MADE]
+    if results and not made:
+        # Nothing reached Needs Approval/Scheduled/Live: a red run instead of a silent green one (the toon
+        # pipeline built nothing for a week while every run said success, 2026-12-10..16).
+        why = sorted({str(r.get("_error") or r.get("QA") or r.get("Status") or "?") for r in results})
+        return f"nothing was built: {len(results)} attempt(s), none finished ({', '.join(why)})"
     return None
+
+
+MADE = ("Needs Approval", "Scheduled", "Live")
 
 
 DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
@@ -1042,6 +1072,16 @@ def compilation_due(cfg: dict, nc, now: datetime | None = None) -> list[dict] | 
     return films[-n:] if len(films) >= n else None
 
 
+def _nightly_publish(cfg: dict, nc) -> None:
+    """The nightly's own publish pass -- except on CI, where publish runs in its own concurrency group every 30 min
+    (sharing one group let the 05:30Z publish cron replace the queued nightly, 2026-12-15/16), so two publish passes
+    never schedule the same row at once."""
+    if os.environ.get("YT_AUTO_NIGHTLY_PUBLISH", "1") == "0":
+        log.info("nightly: publish left to the */30 publish run")
+        return
+    publish(cfg, nc)
+
+
 def nightly(cfg: dict, nc, count: int | None = None, build=None) -> list[dict]:
     """Heal first (Failed rows of current formats: finishing a nearly done video is cheaper than a new
     one, and every night, build day or not), then build new videos, then publish."""
@@ -1051,6 +1091,7 @@ def nightly(cfg: dict, nc, count: int | None = None, build=None) -> list[dict]:
     _ensure_schema(nc)
     t_start = _time.time()
     deadline = t_start + float(heal.hcfg(cfg)["budget_min"]) * 60
+    cfg["_job_end"] = t_start + float(heal.hcfg(cfg)["job_min"]) * 60   # directors cut their timeout to fit (toon.py)
     guidance, feedback = _guidance(nc), _feedback(nc)
     recent = _recent_scripts(nc)
     try:   # titles already made: Notion is the memory on ephemeral runners (out/ starts empty there)
@@ -1067,7 +1108,7 @@ def nightly(cfg: dict, nc, count: int | None = None, build=None) -> list[dict]:
         if bstate == "exhausted":
             log.info("nightly: weekly Claude budget exhausted -- publishing only, builds resume next window")
             notify.event("yt-auto: weekly Claude budget reached", f"{bused:,} tokens this week (cap {bcap:,})", tags=["battery_low"])
-            publish(cfg, nc)
+            _nightly_publish(cfg, nc)
             return []
         if bstate == "throttle":   # 70-100%: director sessions get half their usual timeout tonight
             for sec in ("toon", "film"):
@@ -1077,11 +1118,11 @@ def nightly(cfg: dict, nc, count: int | None = None, build=None) -> list[dict]:
     results = heal_pass(cfg, nc, guidance, feedback, past, recent, deadline) if build is None else []
     if count is None and not build_day(cfg):
         log.info("nightly: not a build day (publish.build_days); healing + publishing only")
-        publish(cfg, nc)
+        _nightly_publish(cfg, nc)
         return results
     if count is None and built_today(cfg, nc):
         log.info("nightly: a video was already built today (Toronto); healing + publishing only")
-        publish(cfg, nc)
+        _nightly_publish(cfg, nc)
         return results
     count = count or _cadence(cfg, nc, per_night(cfg))
     queue = nc.query("Idea")
@@ -1133,7 +1174,7 @@ def nightly(cfg: dict, nc, count: int | None = None, build=None) -> list[dict]:
             results.append(produce(cfg, nc, row, guidance, feedback,
                                    lambda c, t, j, **kw: build_compilation(c, films, j), past, recent,
                                    deadline=deadline))
-    publish(cfg, nc)
+    _nightly_publish(cfg, nc)
     return results
 
 

@@ -100,7 +100,7 @@ def test_schema_matches_the_writer_prompt():
 def test_director_prompt_names_the_files_the_checks_need():
     p = (ROOT / "src/yt_auto/prompts/toon_director.md").read_text()
     for needle in ("src/toons/$slug/", "story.ts", "camAt(f)", "heads(f)", "DURATION", "thumb?: boolean", "toon_sounds.py",
-                   "TOONS (yt-auto's toon builder", "film.json", "--gl=swangle"):
+                   "TOONS (yt-auto's toon builder", "film.json", "--gl=$gl", "$minutes", "$proxies"):
         assert needle in p, needle
     marker = (ROOT / "film/src/Root.tsx").read_text()
     assert "{/* TOONS (yt-auto's toon builder" in marker
@@ -351,7 +351,8 @@ def test_config_has_the_toon_format_and_levers():
     assert set(lv["hook_style"]) == {"action", "paradox", "you", "rule"}
     assert "length" not in lv                          # toons are a fixed ~90 s (user, 2026-12-10)
     assert cfg["formats"]["toon"]["words"] == [285, 305]
-    assert cfg["toon"]["kaggle"]["queue_timeout_min"] == 20
+    assert cfg["toon"]["kaggle"]["queue_timeout_min"] == 10
+    assert cfg["toon"]["director_model"] == "sonnet" and cfg["toon"]["writer_model"] == "sonnet"
     assert cfg["publish"]["slots_by_format"]["toon"]
 
 
@@ -630,3 +631,104 @@ def test_run_job_gives_up_early_while_no_t4_is_free(tmp_path, monkeypatch):
     assert cancelled == ["me/yt-auto-toon-voice"]                  # zombie cancelled: frees a batch GPU session
     assert not (tmp_path / "kaggle-voice.pending.json").exists()   # pending note dropped with it (next push is fresh)
     assert toon._queue_min(toon.tcfg({})) == 20.0 and toon._queue_min({"kaggle": {"queue_timeout_min": 0}}) is None
+
+
+# ---------------------------------------------------------------- director runner (2026-12-16 unstick)
+
+def test_parse_stream_meters_a_killed_session():
+    import json as _j
+    lines = [
+        _j.dumps({"type": "system", "subtype": "init"}),
+        _j.dumps({"type": "assistant", "message": {"id": "m1", "usage": {"input_tokens": 10, "output_tokens": 5},
+                  "content": [{"type": "tool_use", "name": "Bash", "input": {"command": "npx tsc --noEmit -p ."}}]}}),
+        _j.dumps({"type": "assistant", "message": {"id": "m1", "usage": {"input_tokens": 10, "output_tokens": 5},
+                  "content": [{"type": "text", "text": "x"}]}}),          # same message again: counted once
+        _j.dumps({"type": "assistant", "message": {"id": "m2", "usage": {"input_tokens": 3, "output_tokens": 2,
+                  "cache_creation_input_tokens": 100}, "content": []}}),
+        "not json",
+    ]
+    info = toon._parse_stream("\n".join(lines))
+    assert info["tools"] == 1 and info["last_tool"].startswith("Bash npx tsc")
+    assert info["usage"] == {"input_tokens": 13, "output_tokens": 7, "cache_creation_input_tokens": 100}
+    done = "\n".join([*lines, _j.dumps({"type": "result", "result": "ok", "num_turns": 4, "usage": {"input_tokens": 99}})])
+    info = toon._parse_stream(done)
+    assert info["result"] == "ok" and info["turns"] == 4 and info["usage"] == {"input_tokens": 99}
+
+
+def test_director_minutes_fit_the_ci_job():
+    assert toon.director_minutes({}, 150) == 150                              # no job end (laptop): as configured
+    now = 1_000_000.0
+    cfg = {"_job_end": now + 300 * 60}                                        # 300 min left, 60 reserved
+    assert toon.director_minutes(cfg, 150, now) == 150
+    cfg = {"_job_end": now + 120 * 60}
+    assert toon.director_minutes(cfg, 150, now) == 60
+    cfg = {"_job_end": now + 30 * 60}
+    assert toon.director_minutes(cfg, 150, now) == 0
+
+
+def test_director_timeout_is_a_resumable_timeout_never_retried_in_the_night():
+    from yt_auto import heal
+    e = toon.DirectorTimeout("toon director", 150, "last tool: Bash npx remotion render")
+    assert heal.diagnose(e) == "timeout" and "timed out after 150 min" in str(e)
+    calls = []
+
+    def fn():
+        calls.append(1)
+        raise e
+    try:
+        heal.retry(fn, tries=3, sleep=lambda s: None)
+    except toon.DirectorTimeout:
+        pass
+    assert calls == [1]                                     # no second from-scratch director session
+
+
+def test_stage_direct_refuses_to_start_without_time(tmp_path, monkeypatch):
+    import time as _t
+    root = tmp_path / "film"
+    (root / "src/toons").mkdir(parents=True)
+    monkeypatch.setattr(toon, "film_root", lambda cfg: root)
+    cfg = {"_job_end": _t.time() + 70 * 60}                 # 70 - 60 reserve = 10 min < director_min_start_min
+    with pytest.raises(toon.DirectorTimeout):
+        toon.stage_direct(cfg, {"slug": "abc"}, {"duration": 90.0, "lines": []})
+
+
+def test_director_gl_is_llvmpipe_only_on_the_runner():
+    assert toon.director_gl({}, {}) == "swangle"
+    assert toon.director_gl({}, {"GITHUB_ACTIONS": "true"}) == "angle-egl"
+
+
+def test_kaggle_no_t4_memo_skips_the_rest_of_the_run(monkeypatch):
+    from yt_auto import toon_kaggle as tk
+    monkeypatch.setattr(tk, "cli", lambda *a: True)
+    monkeypatch.setattr(tk, "has_token", lambda *a: True)
+    monkeypatch.setattr(tk, "user", lambda *a: "u")
+    tk.no_t4_reset()
+    assert tk.available() == (True, "ok")
+    import time as _t
+    tk._NO_T4["since"] = _t.time()
+    ok, why = tk.available()
+    assert not ok and "no T4" in why
+    tk.no_t4_reset()
+
+
+def test_claude_failures_classified_from_claude_not_from_scene_code():
+    from yt_auto import heal
+    assert toon.claude_failure_is_transient(1, "Claude AI usage limit reached|1797300000", "")
+    assert toon.claude_failure_is_transient(1, "API Error: 529 overloaded", "")
+    assert toon.claude_failure_is_transient(1, "", "fetch failed")            # CLI died before the session ran
+    assert not toon.claude_failure_is_transient(1, "Invalid API key · Please run /login", "")
+    assert not toon.claude_failure_is_transient(1, "Error: type check failed in Story.tsx", "")
+    # the exception decides, even when its text quotes code with '500' or 'timeout' or '401' in it
+    bug = toon.DirectorFailed("toon director failed: const timeout = 500; // 401 frames", transient=False)
+    assert not heal.is_transient(bug) and heal.diagnose(bug) == "bug"
+    lim = toon.DirectorFailed("toon director failed: usage limit", transient=True)
+    assert heal.is_transient(lim) and heal.diagnose(lim) == "transient"
+
+
+def test_cpu_stages_fit_the_ci_job():
+    now = 1_000_000.0
+    assert toon.stage_seconds({}, 10800, 60, "x", now) == 10800                   # laptop: as asked
+    cfg = {"_job_end": now + 180 * 60}
+    assert toon.stage_seconds(cfg, 10800, 105, "voice", now) == 75 * 60          # leaves the director + the rest
+    with pytest.raises(toon.DirectorTimeout):
+        toon.stage_seconds({"_job_end": now + 100 * 60}, 10800, 95, "voice", now)

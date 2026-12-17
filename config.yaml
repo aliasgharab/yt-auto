@@ -48,8 +48,13 @@ film:
 
 # Toons: 90 s vertical cartoon story Shorts (fixed, user 2026-12-10) made in film/ (rules in film/TOON.md, plan in docs/toon-format.md)
 toon:
-  director_model: opus       # Claude Code builds the Short (src/toons/<slug>/) and writes the script
-  director_timeout_min: 150
+  director_model: sonnet     # Claude Code builds the Short (src/toons/<slug>/); sonnet = ~half opus's usage (user, 2026-12-16)
+  writer_model: sonnet       # the toon script (toon_writer); was the director's opus
+  director_timeout_min: 150  # cut to fit the CI job (heal.job_min minus director_reserve_min for render + QA + upload)
+  director_resume_min: 35    # a timed-out director resumes the SAME session once to finish (never starts over)
+  director_reserve_min: 60   # minutes kept free after the director: render, master, QA, thumbnails, upload
+  director_min_start_min: 45 # less than this left: don't start the director tonight (row resumes next night)
+  proxy_renders: 3           # motion-gate proxy renders the director may make (each ~10-15 min on the runner)
   reference: phreak          # the hand-made reference Short the director copies (film/src/toons/phreak/)
   takes: 3                   # voice takes per line, each checked by Whisper...
   retake_rounds: 2           # ...and up to 2 more rounds of takes for lines no take passed
@@ -60,7 +65,7 @@ toon:
     render: true             # Chrome on the T4 (--gl=angle-egl after NVIDIA's GL library fix): ~6.5 min a Short
     voice_timeout_min: 60
     render_timeout_min: 90
-    queue_timeout_min: 20    # still QUEUED (no T4 free) after this -> CPU fallback now, not after the full timeout
+    queue_timeout_min: 10    # still QUEUED (no T4 free) after this -> CPU fallback now, and no more Kaggle tries this run
                              # (2026-12-10: the account got no T4 all day; kernels sat queued for hours)
   fallback_gl: auto          # when Kaggle fails: angle-egl (Mesa llvmpipe, ~36 min) on the CI runner, swangle (CPU)
                              # anywhere else. GPU modes never run on the laptop.
@@ -182,9 +187,10 @@ heal:
   build_tries: 2             # attempts per build on transient errors inside one night (then the row goes back to Idea)
   repairs_per_night: 1       # targeted repair passes after a QA fail, same night, time allowing
   rebuild_after: 2           # after this many failed repair nights: fresh build of the topic, QA notes as feedback
-  per_night: 2               # Failed rows healed each night (before new builds; also on non-build days)
-  budget_min: 240            # stop STARTING heal/build work after this many minutes (CI job cap is 330)
-  max_nights: 0              # 0 = never give up: keep healing until it publishes
+  per_night: 1               # Failed rows healed each night (before new builds); one toon heal can take ~3 h
+  budget_min: 180            # stop STARTING heal/build work after this many minutes: a toon needs ~2.5 h (cap 330)
+  max_nights: 4              # heal nights before a Failed row is closed as Rejected (user, 2026-12-16; 0 = never)
+  max_requeues: 2            # transient back-to-Idea requeues before the heal pass takes the row
 
 # Weekly ntfy report (src/yt_auto/report.py), the only phone push
 report:

@@ -37,7 +37,10 @@ on:
 # different YouTube slot. Serializing costs latency only: publish dispatches queue behind a build
 # (only the latest pending survives) and the nightly already publishes at its end.
 concurrency:
-  group: yt-auto
+  # Two groups: GitHub keeps only ONE pending run per group, so with a single group the 05:30Z publish cron
+  # replaced the queued 05:30Z nightly behind a long preflight (nightly cancelled 2026-12-15 and 2026-12-16).
+  # Publish runs alone in its own group; the nightly leaves publishing to it (YT_AUTO_NIGHTLY_PUBLISH=0).
+  group: ${{ ((inputs.task || '') == 'publish' || (github.event_name == 'schedule' && github.event.schedule == '*/30 * * * *')) && 'yt-auto-publish' || 'yt-auto-build' }}
   cancel-in-progress: false
 
 permissions:
@@ -97,6 +100,7 @@ jobs:
       TASK: ${{ inputs.task || (github.event.schedule == '30 5 * * *' && 'nightly') || (github.event.schedule == '15 5 * * *' && 'preflight') || (github.event.schedule == '0 6 * * 0' && 'weekly') || 'publish' }}
       YT_AUTO_CONFIG_DIR: ${{ github.workspace }}/../.ci-config   # outside the checkout: director/LLM steps work there
       PYTHONUNBUFFERED: "1"
+      YT_AUTO_NIGHTLY_PUBLISH: "0"   # see concurrency: the publish run does it
       RVC_DEVICE: cpu            # no GPU on the runner (tools/rvc/rvc_convert.py)
       NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
       CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
