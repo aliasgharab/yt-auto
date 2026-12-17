@@ -1,0 +1,126 @@
+{
+  "voice": {
+    "ref": "tools/voice/refs/storyteller.wav",
+    "exaggeration": 0.72,
+    "cfg_weight": 0.32
+  },
+  "captions": {
+    "merge": {
+      "four thousand five hundred": "4,500"
+    }
+  },
+  "lines": [
+    {
+      "text": "One Google search shows a stranger's private chat with a robot. Then thousands more.",
+      "pause": 0.07
+    },
+    {
+      "text": "Picture a chatbot with a Share button.",
+      "pause": 0.07
+    },
+    {
+      "text": "You press it to show a friend one funny answer.",
+      "pause": 0.07
+    },
+    {
+      "text": "Under the button hides a tiny box: make this chat discoverable.",
+      "pause": 0.07
+    },
+    {
+      "text": "\"Nobody reads that box,\" his coworker laughs.",
+      "pause": 0.07
+    },
+    {
+      "text": "\"Hey, search guy, who googles a robot's diary?\"",
+      "pause": 0.07
+    },
+    {
+      "text": "He just shrugs and opens a blank search bar.",
+      "pause": 0.07
+    },
+    {
+      "text": "Everyone else laughs. It's like reading the phone book for fun.",
+      "pause": 0.07
+    },
+    {
+      "text": "He types the share address and one word: resume.",
+      "pause": 0.07
+    },
+    {
+      "text": "Page one: a cover letter with a real phone number.",
+      "pause": 0.07
+    },
+    {
+      "text": "Weeks later, he finds a chat about a nasty breakup.",
+      "pause": 0.07
+    },
+    {
+      "text": "Then one night, a manager rehearsing a firing speech.",
+      "pause": 0.07
+    },
+    {
+      "text": "Then another. Then a secret product plan.",
+      "pause": 0.07
+    },
+    {
+      "text": "Then four thousand five hundred chats, all in one scroll.",
+      "pause": 0.07
+    },
+    {
+      "text": "He scrolls so long his thumb files a complaint.",
+      "pause": 0.07
+    },
+    {
+      "text": "\"Sure, genius. Maybe they're all fake,\" the coworker snorts.",
+      "pause": 0.07
+    },
+    {
+      "text": "Wait, how does Google read private chats?",
+      "pause": 0.07
+    },
+    {
+      "text": "It doesn't. The owners unlocked the door themselves.",
+      "pause": 0.07
+    },
+    {
+      "text": "Each one ticked that box and forgot.",
+      "pause": 0.07
+    },
+    {
+      "text": "Their secrets sit in search results like cakes in a bakery window.",
+      "pause": 0.07
+    },
+    {
+      "text": "Reporters find the same pages, and headlines explode.",
+      "pause": 0.07
+    },
+    {
+      "text": "The company yanks the feature like a hot pan.",
+      "pause": 0.07
+    },
+    {
+      "text": "Most never knew a stranger could find them.",
+      "pause": 0.07
+    },
+    {
+      "text": "You see, a shared chat is just a public web page.",
+      "pause": 0.07
+    },
+    {
+      "text": "Crawlers walk the web like a mail carrier, reading every mailbox.",
+      "pause": 0.07
+    },
+    {
+      "text": "Tick the box, and your diary gets taped to the window.",
+      "pause": 0.07
+    },
+    {
+      "text": "No hacking. The crawler only read what was hung outside.",
+      "pause": 0.07
+    },
+    {
+      "text": "Now every window on the street flaps with diary pages, and one search bar lights them all.",
+      "pause": 0.07
+    }
+  ]
+}

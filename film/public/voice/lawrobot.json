@@ -1,0 +1,229 @@
+{
+ "duration": 88.56,
+ "lines": [
+  {
+   "text": "One Google search shows a stranger's private chat with a robot. Then thousands more.",
+   "start": 0.0,
+   "end": 5.12,
+   "startFrame": 0,
+   "endFrame": 154,
+   "take": 0
+  },
+  {
+   "text": "Picture a chatbot with a Share button.",
+   "start": 5.19,
+   "end": 7.18,
+   "startFrame": 156,
+   "endFrame": 215,
+   "take": 0
+  },
+  {
+   "text": "You press it to show a friend one funny answer.",
+   "start": 7.25,
+   "end": 9.75,
+   "startFrame": 218,
+   "endFrame": 292,
+   "take": 0
+  },
+  {
+   "text": "Under the button hides a tiny box: make this chat discoverable.",
+   "start": 9.82,
+   "end": 13.26,
+   "startFrame": 295,
+   "endFrame": 398,
+   "take": 0
+  },
+  {
+   "text": "\"Nobody reads that box,\" his coworker laughs.",
+   "start": 13.33,
+   "end": 16.59,
+   "startFrame": 400,
+   "endFrame": 498,
+   "take": 1
+  },
+  {
+   "text": "\"Hey, search guy, who googles a robot's diary?\"",
+   "start": 16.66,
+   "end": 19.23,
+   "startFrame": 500,
+   "endFrame": 577,
+   "take": 0
+  },
+  {
+   "text": "He just shrugs and opens a blank search bar.",
+   "start": 19.3,
+   "end": 21.62,
+   "startFrame": 579,
+   "endFrame": 649,
+   "take": 0
+  },
+  {
+   "text": "Everyone else laughs. It's like reading the phone book for fun.",
+   "start": 21.69,
+   "end": 24.8,
+   "startFrame": 651,
+   "endFrame": 744,
+   "take": 0
+  },
+  {
+   "text": "He types the share address and one word: resume.",
+   "start": 24.87,
+   "end": 28.1,
+   "startFrame": 746,
+   "endFrame": 843,
+   "take": 0
+  },
+  {
+   "text": "Page one: a cover letter with a real phone number.",
+   "start": 28.17,
+   "end": 31.08,
+   "startFrame": 845,
+   "endFrame": 932,
+   "take": 0
+  },
+  {
+   "text": "Weeks later, he finds a chat about a nasty breakup.",
+   "start": 31.15,
+   "end": 34.23,
+   "startFrame": 935,
+   "endFrame": 1027,
+   "take": 0
+  },
+  {
+   "text": "Then one night, a manager rehearsing a firing speech.",
+   "start": 34.3,
+   "end": 37.29,
+   "startFrame": 1029,
+   "endFrame": 1119,
+   "take": 0
+  },
+  {
+   "text": "Then another. Then a secret product plan.",
+   "start": 37.36,
+   "end": 40.1,
+   "startFrame": 1121,
+   "endFrame": 1203,
+   "take": 0
+  },
+  {
+   "text": "Then four thousand five hundred chats, all in one scroll.",
+   "start": 40.17,
+   "end": 43.39,
+   "startFrame": 1205,
+   "endFrame": 1302,
+   "take": 0
+  },
+  {
+   "text": "He scrolls so long his thumb files a complaint.",
+   "start": 43.46,
+   "end": 46.32,
+   "startFrame": 1304,
+   "endFrame": 1390,
+   "take": 0
+  },
+  {
+   "text": "\"Sure, genius. Maybe they're all fake,\" the coworker snorts.",
+   "start": 46.39,
+   "end": 50.5,
+   "startFrame": 1392,
+   "endFrame": 1515,
+   "take": 0
+  },
+  {
+   "text": "Wait, how does Google read private chats?",
+   "start": 50.57,
+   "end": 53.56,
+   "startFrame": 1517,
+   "endFrame": 1607,
+   "take": 0
+  },
+  {
+   "text": "It doesn't. The owners unlocked the door themselves.",
+   "start": 53.63,
+   "end": 56.42,
+   "startFrame": 1609,
+   "endFrame": 1693,
+   "take": 1
+  },
+  {
+   "text": "Each one ticked that box and forgot.",
+   "start": 56.49,
+   "end": 58.41,
+   "startFrame": 1695,
+   "endFrame": 1752,
+   "take": 0
+  },
+  {
+   "text": "Their secrets sit in search results like cakes in a bakery window.",
+   "start": 58.48,
+   "end": 61.73,
+   "startFrame": 1754,
+   "endFrame": 1852,
+   "take": 0
+  },
+  {
+   "text": "Reporters find the same pages, and headlines explode.",
+   "start": 61.8,
+   "end": 64.8,
+   "startFrame": 1854,
+   "endFrame": 1944,
+   "take": 0
+  },
+  {
+   "text": "The company yanks the feature like a hot pan.",
+   "start": 64.87,
+   "end": 67.26,
+   "startFrame": 1946,
+   "endFrame": 2018,
+   "take": 0
+  },
+  {
+   "text": "Most never knew a stranger could find them.",
+   "start": 67.33,
+   "end": 69.66,
+   "startFrame": 2020,
+   "endFrame": 2090,
+   "take": 0
+  },
+  {
+   "text": "You see, a shared chat is just a public web page.",
+   "start": 69.73,
+   "end": 72.8,
+   "startFrame": 2092,
+   "endFrame": 2184,
+   "take": 0
+  },
+  {
+   "text": "Crawlers walk the web like a mail carrier, reading every mailbox.",
+   "start": 72.87,
+   "end": 77.2,
+   "startFrame": 2186,
+   "endFrame": 2316,
+   "take": 0
+  },
+  {
+   "text": "Tick the box, and your diary gets taped to the window.",
+   "start": 77.27,
+   "end": 80.01,
+   "startFrame": 2318,
+   "endFrame": 2400,
+   "take": 0
+  },
+  {
+   "text": "No hacking. The crawler only read what was hung outside.",
+   "start": 80.08,
+   "end": 83.53,
+   "startFrame": 2402,
+   "endFrame": 2506,
+   "take": 0
+  },
+  {
+   "text": "Now every window on the street flaps with diary pages, and one search bar lights them all.",
+   "start": 83.6,
+   "end": 88.49,
+   "startFrame": 2508,
+   "endFrame": 2655,
+   "take": 0
+  }
+ ]
+}
