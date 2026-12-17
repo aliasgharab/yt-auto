@@ -18,5 +18,8 @@ jobs:
       - uses: astral-sh/setup-uv@v6
         with:
           enable-cache: true
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
       - run: uv sync --frozen
       - run: uv run pytest -q
+        env:
+          GITHUB_ACTIONS: "false"  # notify.py fails loudly on CI without NTFY_TOPIC; unit tests use the local-file path
