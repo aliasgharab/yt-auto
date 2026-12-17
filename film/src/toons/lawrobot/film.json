@@ -1,0 +1,1 @@
+{"composition": "ToonLawrobot", "format": "toon", "shots": 84, "qa_motion": {"anything moving %": 99.37, "local (non-camera) moving %": 99.37, "dead frames %": 0.63, "longest dead stretch s": 0.47, "avg moving area %": 35.48, "composition change every s": 1.09, "hard cuts": 4, "camera roll frames %": 60.75, "pull-back frames %": 10.45, "passed": false, "fails": ["hard cuts"]}}

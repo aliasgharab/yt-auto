@@ -601,6 +601,141 @@ def triangulation():
     return mix * 0.9
 
 
+def lawrobot():
+    """Private robot chats on Google: a light 104 bpm pluck bed in G; doubt in minor at the twist, curious on "You see",
+    bright and busy for the finale. SFX are timed from the word timings with cues('lawrobot')."""
+    cue, lines = cues('lawrobot')
+    F = lambda fr: fr / FPS  # noqa: E731
+    end = lines[-1]['endFrame'] + 26
+    total = end / FPS + 0.3
+    twist, yousee, finale = F(cue(17, "doesn't") - 6), F(cue(23, 'you')), F(cue(27, 'now'))
+    music = bed(total, 104, ['G', 'Em', 'C', 'D'], quiet=[(F(cue(22, 'find') + 8), F(cue(23, 'you')))], bright_from=finale,
+                sections=[(F(cue(9, 'page')), ['Em', 'C', 'G', 'D']), (twist, ['Am', 'F', 'E7', 'Am']),
+                          (yousee, ['C', 'G', 'Am', 'F']), (finale, ['G', 'D', 'Em', 'C'])])
+    fx = np.zeros_like(music)
+    hit_ = lambda fr, sig, v: add(fx, sig, F(fr), v)  # noqa: E731
+    wh = lambda fr, d=0.4, v=0.4, up=True: add(fx, whoosh(d, up), max(0, F(fr) - 0.1), v)  # noqa: E731
+    # L1 hook: enter key, the chat pops out, coffee spit, the swarm
+    hit_(1, click(), 0.8)
+    hit_(3, boing(0.4, 320, 200), 0.35)
+    hit_(16, whoosh(0.3, False), 0.5)                                     # spit
+    for k in range(4):
+        hit_(18 + k * 3, shaker(), 0.5)
+    wh(cue(0, 'private') - 6)
+    hit_(cue(0, 'robot') - 6, glock(1318.5, 0.5), 0.25)
+    wh(cue(0, 'then') - 4, 0.5, 0.5)
+    for k in range(14):                                                    # thousands of pages
+        hit_(cue(0, 'thousands') - 4 + k * 3, click(), 0.28)
+    hit_(cue(0, 'more'), pizz(392, 0.5), 0.4)
+    # L2-L4 the button and the tiny box
+    wh(cue(1, 'picture') - 3, 0.35, 0.35)
+    hit_(cue(1, 'picture') + 2, chime(), 0.3)
+    hit_(cue(1, 'share'), glock(1568, 0.5), 0.25)
+    hit_(cue(2, 'press'), click(), 0.9)
+    hit_(cue(2, 'press') + 1, boing(0.3, 300, 220), 0.3)
+    hit_(cue(2, 'friend'), glock(1760, 0.4), 0.2)
+    wh(cue(3, 'under') - 3, 0.3, 0.3)
+    hit_(cue(3, 'tiny'), pizz(523.25, 0.3), 0.35)
+    hit_(cue(3, 'discoverable') - 4, click(), 1.0)                         # the tick
+    hit_(cue(3, 'discoverable') - 2, glock(2093, 0.5), 0.3)
+    # L5-L8 mockery
+    for k in range(5):
+        hit_(cue(4, 'nobody') + k * 9, boing(0.15, 500 + (k % 2) * 120, 400), 0.16)
+    hit_(cue(5, 'hey') - 2, step(), 0.8)
+    wh(cue(5, 'hey') - 3, 0.3, 0.4)
+    hit_(cue(5, 'googles') + 4, pizz(196, 0.4), 0.4)
+    hit_(cue(6, 'shrugs'), pizz(262, 0.3), 0.3)
+    hit_(cue(6, 'opens'), glock(1318.5, 0.4), 0.3)
+    hit_(cue(6, 'blank'), click(), 0.6)
+    for k in range(8):
+        hit_(cue(7, 'everyone') + k * 8, boing(0.15, 420 + (k % 3) * 80, 330), 0.14)
+    hit_(cue(7, 'book'), hit(), 0.5)                                       # thump of the phone books
+    # L9-L13 escalation
+    for k in range(14):
+        hit_(cue(8, 'types') + k * 4, click(), 0.35)
+    hit_(cue(8, 'resume'), chime(), 0.4)
+    wh(cue(9, 'page') - 3, 0.35, 0.4, False)
+    hit_(cue(9, 'cover') + 2, glock(1568, 0.5), 0.3)
+    hit_(cue(9, 'number'), pizz(330, 0.3), 0.3)
+    add(fx, ratchet(10, 0.03), F(cue(10, 'weeks') - 4), 0.5)               # the clock spins
+    hit_(cue(10, 'nasty'), glock(784, 0.9), 0.3)                           # sad note
+    hit_(cue(10, 'breakup'), glock(659.25, 1.0), 0.3)
+    wh(cue(11, 'then') - 3, 0.35, 0.6)                                     # whip to the speech
+    hit_(cue(11, 'rehearsing'), pizz(220, 0.4), 0.35)
+    hit_(cue(12, 'then'), hit(), 0.5)
+    wh(cue(12, 'another') - 2, 0.4, 0.4)
+    hit_(cue(12, 'secret'), glock(2093, 0.4), 0.3)
+    hit_(cue(12, 'plan'), register(), 0.35)                                # the SECRET stamp
+    wh(cue(13, 'then') - 2, 0.5, 0.5)
+    for k in range(18):
+        hit_(cue(13, '4500') + k * 4, click(), 0.2)
+    hit_(cue(13, 'all') + 2, boing(0.5, 200, 90), 0.3)                    # the mug slips
+    hit_(cue(13, 'all') + 16, hit(), 0.4)
+    hit_(cue(14, 'thumb') + 2, pizz(659.25, 0.2), 0.4)
+    hit_(cue(14, 'complaint'), register(), 0.3)
+    hit_(cue(15, 'sure'), pizz(196, 0.4), 0.35)
+    hit_(cue(15, 'snorts'), boing(0.25, 260, 180), 0.25)
+    for k in range(3):
+        hit_(cue(16, 'how') + k * 6, glock([880, 988, 1174][k], 0.4), 0.2)  # ? ? ?
+    # L18-L19 the twist
+    add(fx, whoosh(0.6, False), F(cue(17, "doesn't") - 8), 0.7)
+    hit_(cue(17, 'unlocked') - 8, boing(0.6, 150, 280), 0.35)              # the door creaks open
+    hit_(cue(17, 'unlocked') + 4, chime(), 0.5)
+    wh(cue(18, 'each') - 4, 0.4, 0.6)
+    hit_(cue(18, 'ticked'), hit(), 0.7)                                    # tick stamp
+    hit_(cue(18, 'forgot'), pizz(185, 0.6), 0.4)
+    # L20-L23 the street
+    hit_(cue(19, 'their'), pizz(392, 0.5), 0.45)
+    for k, w_ in enumerate(['secrets', 'search', 'results', 'cakes', 'bakery']):
+        hit_(cue(19, w_), glock(NOTE['GCEGC'[k]] * 4, 0.4), 0.18)
+    wh(cue(20, 'reporters') - 3, 0.35, 0.6)
+    hit_(cue(20, 'pages'), pizz(494, 0.3), 0.3)
+    hit_(cue(20, 'explode') - 2, hit(), 0.7)
+    add(fx, whoosh(0.5, False), F(cue(21, 'company') - 3), 0.5)
+    hit_(cue(21, 'yanks'), boing(0.3, 400, 600), 0.3)
+    hit_(cue(21, 'hot') + 2, whoosh(0.3, False) * 0.8, 0.5)
+    hit_(cue(21, 'pan'), hit(), 0.9)                                       # CLANG
+    hit_(cue(21, 'pan'), glock(1760, 0.5), 0.25)
+    wh(cue(22, 'stranger') - 6, 0.5, 0.4, False)
+    hit_(cue(22, 'find'), pizz(262, 0.5), 0.4)
+    # L24 "You see,": one clear chime on the red ring, then the dive
+    hit_(cue(23, 'see') - 3, chime(), 0.6)
+    hit_(cue(23, 'see') + 2, click(), 0.8)
+    wh(cue(23, 'shared') - 3, 0.5, 0.6, False)
+    hit_(cue(23, 'shared') + 8, glock(1046.5, 0.8), 0.25)
+    hit_(cue(23, 'public'), glock(1568, 0.6), 0.25)
+    # L25 the mail carrier: footsteps and mailbox clanks
+    wh(cue(24, 'crawlers') - 3, 0.35, 0.5)
+    for fr in range(cue(24, 'crawlers'), cue(24, 'mailbox') + 20, 7):
+        hit_(fr, step(), 0.3)
+    for k in range(6):
+        hit_(cue(24, 'crawlers') + 14 + k * 21, boing(0.2, 700, 500), 0.2)  # flags flip
+    hit_(cue(24, 'mailbox'), chime(), 0.3)
+    # L26-L27 the diary
+    hit_(cue(25, 'tick'), click(), 0.6)
+    hit_(cue(25, 'taped') - 2, shaker(), 1.0)
+    hit_(cue(25, 'taped') + 2, click(), 0.8)
+    hit_(cue(25, 'window'), pizz(330, 0.5), 0.35)
+    hit_(cue(26, 'no'), pizz(196, 0.4), 0.4)
+    for k in range(5):
+        hit_(cue(26, 'crawler') + k * 8, click(), 0.3)                      # pencil scratches
+    hit_(cue(26, 'hung'), glock(1046.5, 0.6), 0.25)
+    # L28 the finale: pages flap, the search bar lights the street
+    for k in range(10):
+        hit_(cue(27, 'now') + k * 8, shaker(), 0.7)
+    wh(cue(27, 'street') - 2, 0.7, 0.6, False)
+    hit_(cue(27, 'flaps'), pizz(392, 0.5), 0.4)
+    wh(cue(27, 'one') - 4, 0.6, 0.6)
+    hit_(cue(27, 'lights'), chime(), 0.7)
+    for k in range(5):
+        hit_(cue(27, 'lights') + k * 4, glock(NOTE['GBDGB'[k]] * 4, 0.6), 0.22)
+    hit_(cue(27, 'all') + 2, hit(), 0.6)
+    mix = music * 0.5 + fx
+    mix = mix[: int(total * SR)]
+    mix /= np.max(np.abs(mix)) + 1e-9
+    return mix * 0.9
+
+
 def save(name, x):
     os.makedirs(OUT, exist_ok=True)
     y = (np.clip(x, -1, 1) * 32767).astype(np.int16)
