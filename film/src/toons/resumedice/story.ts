@@ -105,7 +105,7 @@ const HIRE: V3 = add3(OH, [-1.2, 2.45, -3.1]), MON: V3 = add3(OH, [1.9, 2.25, -3
 const LAMP: V3 = add3(OH, [-0.7, 1.35, 0.0]);
 const SCR: V3 = add3(OA, [-2.45, 1.2, -2.7]), WALL: V3 = add3(OA, [0.0, 1.8, -3.1]), PHONE: V3 = add3(OA, [-1.75, 0.9, -2.48]);
 const PAGE_A: V3 = add3(OA, [-2.0, 1.75, -1.7]), PAGE_H: V3 = add3(OH, [0.2, 1.95, -0.55]);
-const BOARD: V3 = add3(OD, [0.0, 1.75, -3.02]), CAKE: V3 = add3(OD, [0.5, 0.9, 0.9]), HOOK: V3 = add3(OA, [-1.4, 2.55, -3.05]);
+const CAKE: V3 = add3(OD, [0.5, 0.9, 0.9]), HOOK: V3 = add3(OA, [-1.4, 2.55, -3.05]);
 
 // ---------- the beats ----------
 export const B = {
@@ -214,9 +214,9 @@ const SHOTS: Shot[] = [
   S(B.did - 3, rA, {X: 520, Y: 740, R: 280, fov: 34, az: 14, el: 0, roll: -3}, {move: 9, drift: {orbit: -8}}),
   S(B.wizard + 6, hA, {X: 540, Y: 780, R: 185, fov: 38, az: -6, el: 1, roll: 2}, {move: 10, drift: D2}),
   // L13 (HARD CUT 2): HR, the recruiter on the phone, the page held to the lamp
-  S(CUT2, recH, {X: 540, Y: 780, R: 200, fov: 38, az: 16, el: 2, roll: -3}, {move: 0, cut: true, drift: {orbit: -8}}),
+  S(CUT2, recH, {X: 540, Y: 780, R: 200, fov: 38, az: -18, el: 2, roll: -3}, {move: 0, cut: true, drift: {orbit: -8}}),
   S(B.sir + 12, LAMP, {X: 540, Y: 840, R: 300, r: 0.7, fov: 40, az: -12, el: 2, roll: 3}, {move: 10, drift: {orbit: 10}}),
-  S(B.why - 3, recH, {X: 560, Y: 760, R: 245, fov: 36, az: -6, el: 0, roll: -2}, {move: 9, drift: D2}),
+  S(B.why - 3, recH, {X: 560, Y: 760, R: 245, fov: 36, az: -22, el: 0, roll: -2}, {move: 9, drift: D2}),
   S(B.blank + 8, hA, {X: 540, Y: 780, R: 195, fov: 38, az: 10, el: 1, roll: 2}, {move: 9, ease: 'smooth', drift: {orbit: -7}}),
   // L14: share, then the lobby fills
   S(LS(14) - 3, SCR, {X: 540, Y: 850, R: 360, r: 0.4, fov: 38, az: 20, el: 4, roll: -2}, {move: 8, drift: {orbit: 8}}),
@@ -243,8 +243,8 @@ const SHOTS: Shot[] = [
   S(LS(20) - 3, mid(EYE, add3(OH, [0.4, 2.45, -0.4])), {X: 540, Y: 840, R: 300, r: 0.9, fov: 44, az: -4, el: 0, roll: -2}, {move: 9, drift: {orbit: 9}}),
   S(B.who - 2, EYE, {X: 540, Y: 780, R: 235, r: 0.42, fov: 36, az: 14, el: 1, roll: 3}, {move: 8, drift: {orbit: -8}}),
   // L21: the analogy, in the diner
-  S(LS(21) - 6, waH, {X: 540, Y: 820, R: 125, fov: 44, az: -10, el: 4, roll: -3}, {move: 9, ease: 'smooth', drift: {orbit: 12}}),
-  S(B.scribbled - 4, BOARD, {X: 680, Y: 640, R: 360, r: 0.85, fov: 40, az: 8, el: -3, roll: 2}, {move: 10, drift: {orbit: -8}}),
+  S(LS(21) - 6, waH, {X: 540, Y: 820, R: 140, fov: 44, az: 28, el: 16, roll: -3}, {move: 9, ease: 'smooth', drift: {orbit: 12}}),
+  S(B.scribbled - 4, add3(waH, [0, 0.5, 0]), {X: 540, Y: 760, R: 300, r: 0.6, fov: 40, az: 22, el: 10, roll: 2}, {move: 10, drift: {orbit: -8}}),
   S(B.manager - 6, mid(waH, p1H), {X: 540, Y: 850, R: 260, r: 1.0, fov: 44, az: 14, el: 3, roll: -2}, {move: 10, drift: {orbit: -10}}),
   S(LS(22) - 2, mid(CAKE, p2H), {X: 540, Y: 830, R: 170, r: 0.7, fov: 40, az: -8, el: 6, roll: 3}, {move: 9, drift: {orbit: 9}}),
   // L23
