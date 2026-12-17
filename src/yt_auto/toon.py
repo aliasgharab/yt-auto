@@ -17,9 +17,11 @@ import keyword
 import os
 import re
 import shutil
+import string
 import subprocess
 import sys
 import time
+import uuid
 from datetime import date
 from pathlib import Path
 
@@ -37,7 +39,8 @@ GENERIC_TAGS = {"fyp", "foryou", "foryoupage", "fy", "viral", "viralvideo", "tre
 VOICE = {"ref": "tools/voice/refs/storyteller.wav", "exaggeration": 0.72, "cfg_weight": 0.32}
 CPU_GL = "swangle"
 RUNNER_GL = "angle-egl"      # Mesa llvmpipe on a GPU-less runner
-DEFAULTS = {"director_model": "opus", "director_timeout_min": 150, "reference": "phreak", "takes": 3,
+DEFAULTS = {"director_model": "sonnet", "writer_model": "sonnet", "director_timeout_min": 150, "director_resume_min": 35,
+            "director_reserve_min": 60, "director_min_start_min": 45, "proxy_renders": 3, "reference": "phreak", "takes": 3,
             "retake_rounds": 2, "cpu_takes": 1, "fallback_gl": "auto", "concurrency": None, "repairs": 1,
             "kaggle": {"voice": True, "render": True, "voice_timeout_min": 60, "render_timeout_min": 90,
                        "queue_timeout_min": 20}}
@@ -338,7 +341,7 @@ def write_script(cfg: dict, topic: str | None, past: list[str], guidance: str = 
         past="\n".join(f"- {t}" for t in past[-60:]) or "(none yet)",
         guidance=guidance or "(no performance data yet)",
         feedback="\n".join(f"- {f}" for f in (feedback or [])) or "(none)", words_lo=lo, words_hi=hi)
-    sc = _claude_json(prompt, cfg, TOON_SCHEMA, model=tcfg(cfg)["director_model"])
+    sc = _claude_json(prompt, cfg, TOON_SCHEMA, model=tcfg(cfg).get("writer_model") or tcfg(cfg)["director_model"])
     return finish_script(sc, levers, taken_slugs(cfg))
 
 
@@ -399,33 +402,154 @@ DIRECTOR_TOOLS = ["Read", "Edit", "Write", "Glob", "Grep", "Bash(npx tsc:*)", "B
                   "Bash(ffprobe:*)", "Bash(ls:*)", "Bash(mkdir:*)"]
 
 
-def _claude_code(cfg: dict, prompt: str, timeout_s: int, what: str) -> subprocess.CompletedProcess:
+class DirectorTimeout(subprocess.TimeoutExpired):
+    """The director ran out of time even after its resume (or there was no time left to start it). heal.diagnose
+    calls this 'timeout' (the row goes Failed and resumes next night); heal.retry does NOT re-run it inside the night:
+    a second from-scratch director session is exactly what used to burn the whole job (2026-12-15/16)."""
+    no_retry = True
+
+    def __init__(self, what: str, minutes: float, detail: str = ""):
+        super().__init__(cmd="claude", timeout=minutes * 60)
+        self.what, self.minutes, self.detail = what, minutes, detail
+
+    def __str__(self) -> str:
+        return f"{self.what} timed out after {self.minutes:.0f} min{(': ' + self.detail) if self.detail else ''}"
+
+
+def _parse_stream(text: str) -> dict:
+    """A `claude -p --output-format stream-json` log -> {result, is_error, usage, tools, last_tool, turns}. Usage comes
+    from the final `result` event when there is one, else it is summed per assistant message (deduped by id), so a
+    session killed by the timeout is still metered."""
+    out = {"result": "", "is_error": False, "usage": None, "tools": 0, "last_tool": "", "turns": 0}
+    per_msg: dict[str, dict] = {}
+    for ln in text.splitlines():
+        ln = ln.strip()
+        if not ln.startswith("{"):
+            continue
+        try:
+            ev = json.loads(ln)
+        except ValueError:
+            continue
+        kind = ev.get("type")
+        if kind == "assistant":
+            msg = ev.get("message") or {}
+            if msg.get("usage"):
+                per_msg[msg.get("id") or str(len(per_msg))] = msg["usage"]
+            for blk in msg.get("content") or []:
+                if isinstance(blk, dict) and blk.get("type") == "tool_use":
+                    out["tools"] += 1
+                    inp = blk.get("input") or {}
+                    arg = inp.get("command") or inp.get("file_path") or inp.get("pattern") or ""
+                    out["last_tool"] = f"{blk.get('name')} {str(arg)[:90]}".strip()
+        elif kind == "result":
+            out.update(result=str(ev.get("result") or ""), is_error=bool(ev.get("is_error")),
+                       usage=ev.get("usage"), turns=int(ev.get("num_turns") or 0))
+    if out["usage"] is None and per_msg:
+        keys = ("input_tokens", "output_tokens", "cache_creation_input_tokens")
+        out["usage"] = {k: sum(int((u or {}).get(k) or 0) for u in per_msg.values()) for k in keys}
+    return out
+
+
+def director_minutes(cfg: dict, want_min: float, now: float | None = None) -> float:
+    """How long a director session may run: its configured timeout, cut so the render, QA and upload after it still
+    fit inside the CI job (cfg['_job_end'], set by the nightly; absent = no cap)."""
+    end = cfg.get("_job_end")
+    if not end:
+        return float(want_min)
+    now = time.time() if now is None else now
+    left = (float(end) - now) / 60 - float(tcfg(cfg)["director_reserve_min"])
+    return max(0.0, min(float(want_min), left))
+
+
+def _director_log(cfg: dict, slug: str) -> Path:
+    d = Path(cfg.get("_root") or film_root(cfg).parent) / cfg.get("output_dir", "out") / "artifacts" / "director"
+    d.mkdir(parents=True, exist_ok=True)
+    return d / f"{slug}.jsonl"
+
+
+def _claude_code(cfg: dict, prompt: str, timeout_s: int, what: str, *, slug: str = "toon",
+                 resume_prompt: str | None = None) -> dict:
+    """One headless Claude Code session in film/, streamed to out/artifacts/director/<slug>.jsonl (uploaded with the
+    run's artifacts, so a stuck director can be read afterwards) with a progress line every 10 min. On a timeout the
+    SAME session is resumed once with `resume_prompt` (finish now, keep the work) instead of starting over.
+    Returns the parsed stream (see _parse_stream). Raises DirectorTimeout / RuntimeError."""
     root = film_root(cfg)
+    t = tcfg(cfg)
     # The director is an LLM with a Read tool working in a PUBLIC repo: it never needs the job's
     # secrets (the doctor workflow quarantines its token the same way). Scrub them from its env.
     scrub = {k: v for k, v in os.environ.items()
              if not k.startswith(("KAGGLE_", "ZERNIO_")) and k not in ("GH_TOKEN", "GITHUB_TOKEN")}
     env = {**scrub, "PATH": f"{Path(sys.executable).parent}:{os.environ.get('PATH', '')}"}   # python3 -> our venv
-    cmd = ["claude", "-p", "--output-format", "json", "--model", tcfg(cfg)["director_model"],
-           "--permission-mode", "acceptEdits", "--allowedTools", *DIRECTOR_TOOLS, "--no-session-persistence"]
+    sid = str(uuid.uuid4())
+    base = ["claude", "-p", "--output-format", "stream-json", "--verbose", "--model", t["director_model"],
+            "--permission-mode", "acceptEdits", "--allowedTools", *DIRECTOR_TOOLS]
+    logp = _director_log(cfg, slug)
 
-    def run(e: dict) -> subprocess.CompletedProcess:
-        return subprocess.run(cmd, input=prompt, cwd=str(root), capture_output=True, text=True,
-                              timeout=timeout_s, env=e)
-
-    res = run(env)
-    if res.returncode == 0:   # meter the director session BEFORE any later failure loses it (budget governor)
-        try:
-            from . import claudebudget
-            claudebudget.add(json.loads(res.stdout))
+    def run(cmd: list[str], text: str, limit_s: float) -> tuple[dict, bool]:
+        with open(logp, "a") as fh:
+            start = fh.tell()
+            fh.write(json.dumps({"type": "yt-auto", "what": what, "at": time.strftime("%Y-%m-%dT%H:%M:%S"),
+                                 "limit_min": round(limit_s / 60)}) + "\n")
+            fh.flush()
+            p = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=fh, stderr=subprocess.STDOUT, cwd=str(root),
+                                 env=env, text=True)
+            try:
+                p.stdin.write(text)
+                p.stdin.close()
+            except BrokenPipeError:
+                pass
+            t0, last, killed = time.time(), time.time(), False
+            while p.poll() is None:
+                time.sleep(5)
+                now = time.time()
+                if now - t0 > limit_s:
+                    p.terminate()
+                    try:
+                        p.wait(30)
+                    except subprocess.TimeoutExpired:
+                        p.kill()
+                        p.wait()
+                    killed = True
+                    break
+                if now - last >= 600:
+                    last = now
+                    info = _parse_stream(logp.read_text(errors="replace")[start:])
+                    print(f"  {what}: {(now - t0) / 60:.0f} min, {info['tools']} tool calls, last: {info['last_tool']}",
+                          flush=True)
+        info = _parse_stream(logp.read_text(errors="replace")[start:])
+        info["rc"] = p.returncode
+        try:   # meter EVERY session, killed ones included (the budget governor used to miss them), and write it
+            from . import claudebudget   # now: a job-cap kill later in the night must not lose it
+            claudebudget.add({"usage": info["usage"]})
+            claudebudget.flush(cfg)
         except Exception:  # noqa: BLE001 - metering is advisory
             pass
-    if res.returncode != 0:
+        return info, killed
+
+    info, killed = run([*base, "--session-id", sid], prompt, timeout_s)
+    if killed and resume_prompt:
+        more = director_minutes(cfg, float(t["director_resume_min"]))
+        if more >= 10:
+            print(f"  {what}: out of time after {timeout_s / 60:.0f} min ({info['tools']} tool calls); resuming the same "
+                  f"session for up to {more:.0f} min to finish", flush=True)
+            info, killed = run([*base, "--resume", sid], resume_prompt, more * 60)
+    if killed:
+        raise DirectorTimeout(what, timeout_s / 60, f"last tool: {info['last_tool']} (log: {logp.name})")
+    if info["rc"] != 0 or info["is_error"]:
         # No director fallback: the opencode fallback covers JSON tasks only (a free chat model
         # cannot drive this tool session reliably). A Claude failure here -- e.g. the 2026-12-13
         # monthly limit -- is transient and re-queues, which is the designed degradation.
-        raise RuntimeError(f"{what} failed: {(res.stderr or res.stdout)[-2500:]}")
-    return res
+        tail = info["result"] or logp.read_text(errors="replace")[-2500:]
+        raise RuntimeError(f"{what} failed (rc {info['rc']}): {tail[-2500:]}")
+    return info
+
+
+RESUME_PROMPT = """TIME IS UP for polishing: you have about $minutes minutes left in this session. Keep everything you
+built. Do only what is still missing, in this order: `npx tsc --noEmit -p .` passes; the Short is registered in
+src/Root.tsx; `python3 scripts/toon_sounds.py $slug` has run; `node scripts/toon_faces.mjs $slug` once (fix only what it
+flags); at most ONE proxy render + `python3 scripts/qa_motion.py out/review/proxy.mp4`; then WRITE
+`src/toons/$slug/film.json` with the gate's numbers even if the gate did not pass (the pipeline's QA decides).
+Reply with one line."""
 
 
 def stage_direct(cfg: dict, sc: dict, timings: dict) -> dict:
@@ -438,31 +562,46 @@ def stage_direct(cfg: dict, sc: dict, timings: dict) -> dict:
         print("  scenes exist, skipping")
         return json.loads(fj.read_text())
     comp = comp_id(slug)
+    t = tcfg(cfg)
+    mins = director_minutes(cfg, float(t["director_timeout_min"]))
+    if mins < float(t["director_min_start_min"]):
+        raise DirectorTimeout("toon director", mins, "not enough of the CI job left to start it tonight")
     clear_partial(root, slug)          # a director run that died midway (usage limit, timeout) left half a Short
-    prompt = load_prompt("toon_director", slug=slug, comp=comp, reference=tcfg(cfg)["reference"],
+    prompt = load_prompt("toon_director", slug=slug, comp=comp, reference=t["reference"],
                          duration_s=round(timings["duration"], 1), trick_object=sc.get("trick_object", ""),
                          cast=bullets(sc.get("cast"), ["id", "role", "look"]),
                          sets=bullets(sc.get("sets"), ["id", "description", "light", "life"]),
                          signs=bullets(sc.get("signs"), ["text", "where"]), numbered=numbered(timings, sc),
-                         hook_text=((sc.get("hook_text") or [""])[0]))
-    t = int(tcfg(cfg)["director_timeout_min"]) * 60
-    print(f"  director: Claude Code is building {comp} (up to {t // 60} min)", flush=True)
-    res = _claude_code(cfg, prompt, t, "toon director")
+                         hook_text=((sc.get("hook_text") or [""])[0]), gl=director_gl(cfg), minutes=int(mins),
+                         proxies=int(t["proxy_renders"]))
+    print(f"  director: Claude Code ({t['director_model']}) is building {comp} (up to {mins:.0f} min, "
+          f"--gl={director_gl(cfg)})", flush=True)
+    resume = string.Template(RESUME_PROMPT).safe_substitute(slug=slug, minutes=int(t["director_resume_min"]))
+    res = _claude_code(cfg, prompt, int(mins * 60), "toon director", slug=slug, resume_prompt=resume)
     if not fj.exists():
-        tail = json.loads(res.stdout).get("result", "") if res.stdout.strip().startswith("{") else res.stdout
-        raise RuntimeError(f"toon director finished without writing {fj.relative_to(root)}: {str(tail)[-1500:]}")
+        raise RuntimeError(f"toon director finished without writing {fj.relative_to(root)}: {res['result'][-1500:]}")
+    print(f"  director: done in {res.get('turns') or '?'} turns, {res['tools']} tool calls", flush=True)
     _run(["npx", "tsc", "--noEmit", "-p", "."], root, timeout=600, what="type-check")
     return json.loads(fj.read_text())
+
+
+def director_gl(cfg: dict, env: dict | None = None) -> str:
+    """--gl for the director's stills and proxy renders: llvmpipe on the CI runner (no GPU there, ~3.5x faster than
+    swangle, which made each proxy of a 90 s Short take most of an hour on 4 cores), swangle anywhere else."""
+    return fallback_gl(cfg, env)
 
 
 def stage_repair(cfg: dict, sc: dict, issues: str) -> None:
     """Hand QA failures (motion gate, face check, visual review) back to the director."""
     from .agents import load_prompt
     root = film_root(cfg)
+    mins = director_minutes(cfg, 60)
+    if mins < 15:
+        raise DirectorTimeout("toon repair", mins, "not enough of the CI job left to start it tonight")
     prompt = load_prompt("toon_repair", slug=sc["slug"], comp=comp_id(sc["slug"]), issues=issues,
-                         reference=tcfg(cfg)["reference"])
-    print("  repair: sending the problems back to the director", flush=True)
-    _claude_code(cfg, prompt, 3600, "toon repair")
+                         reference=tcfg(cfg)["reference"], gl=director_gl(cfg), minutes=int(mins))
+    print(f"  repair: sending the problems back to the director (up to {mins:.0f} min)", flush=True)
+    _claude_code(cfg, prompt, int(mins * 60), "toon repair", slug=sc["slug"])
     _run(["npx", "tsc", "--noEmit", "-p", "."], root, timeout=600, what="type-check after repair")
 
 
@@ -809,6 +948,10 @@ def _build_toon(cfg: dict, topic, job, *, guidance, feedback, on_script, past, r
     out_root.mkdir(exist_ok=True)
     if job and (Path(job) / "script.json").exists():
         sc = json.loads((Path(job) / "script.json").read_text())
+        jj = Path(job) / "job.json"
+        if not jj.exists():   # a job restored from its release on a fresh runner: without this QA took it for a
+            # duo Short (15-60 s bound, no toon gates, KeyError 'speaker' in the vision check), 2026-12-13..16
+            jj.write_text(json.dumps({"format": "toon", "style": "toon", "created": time.time()}))
     else:
         sc = _script(cfg, topic, past, recent, guidance, feedback, levers)
         job = Path(job or out_root / f"{date.today():%Y%m%d}-{_slug(sc['slug'])}-toon")

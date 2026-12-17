@@ -157,7 +157,7 @@ def persist(cfg: dict, job: Path, paths: list[str], message: str, tag: str, titl
                     print("  persist: could not push the generated code after 3 tries", flush=True)
         except Exception as e:  # noqa: BLE001 - never lose the video over a git hiccup
             print(f"  persist: git push failed: {e}", flush=True)
-    assets = [str(job / f) for f in ("video.mp4", "script.json", "voice.wav", "narration.json", "voice-timings.json",
+    assets = [str(job / f) for f in ("video.mp4", "script.json", "job.json", "voice.wav", "narration.json", "voice-timings.json",
                                      "voice-words.json", "thumbnail.jpg", "thumbnail_b.jpg", "thumbnail_c.jpg")
               if (job / f).exists()]
     try:

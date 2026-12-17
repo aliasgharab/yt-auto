@@ -60,24 +60,29 @@ DO
    edge, no face wider than 60% of the frame. Frame shots by intent with `aim()` (which face, where on screen,
    how big) instead of guessing camera positions, and keep every camera inside its set (clamp the keys).
 7. STILLS: render one still from the middle of EVERY shot and every punch word in one browser session
-   (`node scripts/toon_stills.mjs $comp out/review/beats.jpg --frames=<N>,<N>,... --scale=0.4`, or
+   (`node scripts/toon_stills.mjs $comp out/review/beats.jpg --frames=<N>,<N>,... --scale=0.4 --gl=$gl`, or
    `--every=30` for one frame per second); it tiles a labelled contact sheet. LOOK at it with the Read tool.
    Only ONE red (#FF2A2A) ring in the whole Short, on the trick object at the "You see," beat; nothing
    else glows in rings. The last word lands on a clean, held punchline (0.5-1 s, nothing flying over a
    face). Frame 0 shows the stakes (a price, a count) in the world, because it is the Shorts thumbnail. Check the
-   QA GATE still list in TOON.md. Fix and re-check; at least two passes. Also time one still: a frame that takes
+   QA GATE still list in TOON.md. Fix and re-check: two passes (a third only for a real problem). Also time one still: a frame that takes
    far longer than the others needs simplifying.
 8. MOTION GATE: render a proxy of the whole Short
-   (`npx remotion render $comp out/review/proxy.mp4 --scale=0.25 --gl=swangle --log=error`) and run
+   (`npx remotion render $comp out/review/proxy.mp4 --scale=0.25 --gl=$gl --log=error`) and run
    `python3 scripts/qa_motion.py out/review/proxy.mp4`. It must PASS. If it fails, add story actions,
    reactors, background life and parallax where the numbers are weakest (never just camera wiggle),
-   then re-render the proxy and re-check.
+   then re-render the proxy and re-check. At most $proxies proxy renders in total: if the gate still fails after
+   the last one, go to step 9 anyway and record its numbers (the pipeline's QA sends real problems back to you).
 9. Finally write `src/toons/$slug/film.json`:
    {"composition": "$comp", "format": "toon", "shots": <number of compositions>, "qa_motion": <the gate's numbers>}
 
-GPU RULE: every render and still here uses `--gl=swangle` (CPU). Never `--gl=angle-egl`, `angle`, `vulkan` or
-`egl` and never a GPU video encoder: this machine's GPU is off limits. The pipeline renders the final video on
-Kaggle's T4.
+GPU RULE: every render and still here uses `--gl=$gl` (CPU only; on the CI runner that is Mesa llvmpipe, on any other
+machine swangle). Never any other `--gl` mode and never a GPU video encoder: this machine's GPU is off limits. The
+pipeline renders the final video on Kaggle's T4.
+
+TIME: this session has about $minutes minutes, and a killed session loses the night. Budget it: the code first
+(steps 1-6, about half the time), then stills and the motion gate. Never re-render the proxy for polish; finishing
+with film.json beats a perfect Short that never ships.
 
 DON'T: download or install anything, use photos, stock, AI images or AI audio, trace or copy another
 channel's characters, frames or stories, edit other Shorts' or films' folders, or render the full-size

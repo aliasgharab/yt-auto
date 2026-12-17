@@ -324,13 +324,28 @@ def test_produce_transient_goes_back_to_idea(cfg, fake_notion, monkeypatch):
     assert nc.rows[0]["Status"] == "Idea" and "requeue:1" in nc.rows[0]["Alerts"]
 
 
-def test_produce_transient_never_gives_up_or_calls_the_doctor(cfg, fake_notion, monkeypatch):
+def test_produce_transient_requeues_are_capped_and_never_call_the_doctor(cfg, fake_notion, monkeypatch):
+    # past heal.max_requeues a transient row goes to the heal pass (Failed, err:timeout: resumable, bounded by
+    # heal.max_nights) instead of looping Idea -> new script -> new voice forever (2026-12-13..16)
     monkeypatch.setenv("GITHUB_RUN_ID", "77")
     nc, row = _idea(fake_notion, Alerts="requeue:9")
     res = pipeline.produce(cfg, nc, row, "", [], build=lambda *a, **k: (_ for _ in ()).throw(TimeoutError("t")),
                            sleep=lambda s: None)
-    assert res["_error"] == "transient" and nc.rows[0]["Status"] == "Idea"
-    assert "requeue:10" in nc.rows[0]["Alerts"] and "run:77" not in nc.rows[0]["Alerts"]
+    assert res["_error"] == "timeout" and nc.rows[0]["Status"] == "Failed"
+    assert "requeue:10" in nc.rows[0]["Alerts"] and "err:timeout" in nc.rows[0]["Alerts"]
+    assert "run:77" not in nc.rows[0]["Alerts"]
+
+
+def test_produce_transient_with_a_script_resumes_via_the_heal_pass(cfg, fake_notion, tmp_path):
+    nc, row = _idea(fake_notion)
+    job = tmp_path / "job"
+    job.mkdir()
+
+    def build(cfg_, topic, j, *, on_script=None, **kw):
+        on_script({"title": "T", "lines": [{"text": "hi"}]}, job)
+        raise TimeoutError("read timed out")
+    res = pipeline.produce(cfg, nc, row, "", [], build=build, sleep=lambda s: None)
+    assert res["_error"] == "timeout" and nc.rows[0]["Status"] == "Failed" and nc.rows[0]["Job"]
 
 
 def test_produce_timeout_is_resumable_not_a_bug(cfg, fake_notion, monkeypatch):
@@ -341,7 +356,8 @@ def test_produce_timeout_is_resumable_not_a_bug(cfg, fake_notion, monkeypatch):
         subprocess.TimeoutExpired(["npx", "remotion", "render"], 14400)))
     assert res["_error"] == "timeout" and nc.rows[0]["Status"] == "Failed"
     assert "err:timeout" in nc.rows[0]["Alerts"] and "run:" not in nc.rows[0]["Alerts"]
-    assert pipeline.nightly_status([res]) is None
+    # nothing finished tonight: the run is red (no longer a silent green), but it is not tagged as a bug
+    assert "nothing was built" in pipeline.nightly_status([res])
 
 
 def test_produce_bug_goes_failed(cfg, fake_notion, monkeypatch):
@@ -363,8 +379,17 @@ def test_nightly_status():
     ok = {"Title": "c", "Status": "Needs Approval"}
     assert pipeline.nightly_status([]) is None
     assert "failed with an error" in pipeline.nightly_status([ok, bug])
-    assert pipeline.nightly_status([tr, dict(tr)]) is None   # heals itself; only code bugs make the run red
-    assert pipeline.nightly_status([ok, tr]) is None
+    # nothing finished at all: red, so a stuck pipeline is never a silent green run again (2026-12-16)
+    assert "nothing was built" in pipeline.nightly_status([tr, dict(tr)])
+    assert pipeline.nightly_status([ok, tr]) is None        # something was made: transient ones heal themselves
+
+
+def test_heal_pass_gives_up_after_max_nights(cfg, fake_notion):
+    nc = fake_notion([{"Title": "stuck", "Status": "Failed", "Format": "toon", "Alerts": "heal:4",
+                       "QA Notes": "[fail] x"}])
+    cfg.setdefault("heal", {})["max_nights"] = 4
+    out = pipeline.heal_pass(cfg, nc, "", [])
+    assert out == [] and nc.rows[-1]["Status"] == "Rejected" and "Gave up after 4" in nc.rows[-1]["QA Notes"]
 
 
 def test_nightly_prefers_followups(cfg, fake_notion, fake_module):

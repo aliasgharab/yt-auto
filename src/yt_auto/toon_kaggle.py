@@ -64,7 +64,17 @@ def has_token(env: dict | None = None, home: Path | None = None) -> bool:
                 or (k / "kaggle.json").exists() or (k / "access_token").exists())
 
 
+_NO_T4 = {"since": 0.0}   # set when a kernel sat queued with no T4 free: the rest of this run skips Kaggle
+NO_T4_HOLD_S = 4 * 3600   # (each further try cost another queue_timeout of the night, 2026-12-14/16)
+
+
+def no_t4_reset() -> None:
+    _NO_T4["since"] = 0.0
+
+
 def available(env: dict | None = None, home: Path | None = None) -> tuple[bool, str]:
+    if _NO_T4["since"] and time.time() - _NO_T4["since"] < NO_T4_HOLD_S:
+        return False, "no T4 was free earlier in this run"
     if not cli(env, home):
         return False, "no kaggle CLI (uv tool install kaggle)"
     if not has_token(env, home):
@@ -250,6 +260,7 @@ def run_job(job: str, files: dict[str, Path], spec: dict, out_dir: Path, timeout
                 print(f"  kaggle {job}: cancelled queued kernel {kid} (frees a batch GPU session)", flush=True)
             except Exception as e:  # noqa: BLE001 - best effort; the CPU fallback proceeds either way
                 print(f"  kaggle {job}: could not cancel queued kernel {kid}: {e}", flush=True)
+            _NO_T4["since"] = time.time()
             raise KaggleError(f"kernel {kid} still queued after {queue_timeout_min:.0f} min: no T4 free")
         if st in ("complete", "error", "cancelled"):
             shutil.rmtree(got, ignore_errors=True)

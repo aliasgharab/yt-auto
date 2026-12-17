@@ -364,3 +364,26 @@ The user's answers on how the pipeline should run, and what changed for them:
 - claude-animated-shorts (MIT, Remotion + @remotion/three): https://github.com/mromidev/claude-animated-shorts
 - Zack D-style AI pipeline: https://github.com/Anil-matcha/zack-d-films-ai-video-generator
 - Remotion three.js rendering and `--gl` modes: https://www.remotion.dev/docs/three
+
+## Unstick (2026-12-16): why no toon had shipped, and what changed
+No toon reached YouTube in the first week of the toon-only channel. Causes and fixes:
+- **Director never finished.** Every night it hit its 150-min timeout, was retried from scratch (`clear_partial`), timed
+  out again, and the run still ended green. Now: `toon.director_model` / `writer_model` = **sonnet** (about half
+  opus's usage per token); stills and proxies use `--gl=$gl` = llvmpipe on the runner (was swangle, ~3.5x slower);
+  at most `proxy_renders` proxies; the timeout is cut to fit the CI job (`heal.job_min` - `director_reserve_min`);
+  a timed-out session is **resumed** once (`--resume`, `director_resume_min`) to finish instead of starting over;
+  `toon.DirectorTimeout` is never retried inside the night. Each session streams to
+  `out/artifacts/director/<slug>.jsonl` (uploaded with the run) with a progress line every 10 min.
+- **QA length bound** for toons was 35-70 s; now 80-100 s (`agents.py`).
+- **Healed toons were QA'd as duo Shorts**: `job.json` was not restored on fresh runners (KeyError 'speaker',
+  15-60 s bound). `_build_toon` rewrites it and `cuts.persist` uploads it.
+- **Silent green runs**: `nightly_status` is red when nothing reached Needs Approval/Scheduled/Live (the doctor
+  diagnoses; it only changes code for a real bug).
+- **Nightly cancelled by publish**: one concurrency group keeps one pending run, so the 05:30Z publish replaced the
+  nightly. Publish now has its own group and the nightly leaves publishing to it on CI (`YT_AUTO_NIGHTLY_PUBLISH=0`).
+- **Loops**: `heal.max_nights: 4` closes a Failed row as Rejected (was never); a transient failure with a script
+  resumes via the heal pass, and `heal.max_requeues: 2` caps back-to-Idea requeues; `heal.per_night: 1`,
+  `budget_min: 180`.
+- **Kaggle queue**: `queue_timeout_min: 10`, and after one "no T4 free" the rest of the run uses the CPU at once.
+- **Budget meter**: every director session is metered (killed ones too, from the stream) and flushed right away.
+  `llm.budget.weekly_tokens` may need retuning once real numbers come in.

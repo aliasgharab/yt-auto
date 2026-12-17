@@ -499,7 +499,7 @@ def deterministic_checks(job: Path, cfg: dict | None = None) -> tuple[list[tuple
     facts["duration_s"] = round(dur, 2)
     vs = [s for s in info.get("streams", []) if s.get("codec_type") == "video"]
     aus = [s for s in info.get("streams", []) if s.get("codec_type") == "audio"]
-    lo, hi = (100, 240) if film else (300, 900) if fmt == "compilation" else (35, 70) if toon else (15, 60)
+    lo, hi = (100, 240) if film else (300, 900) if fmt == "compilation" else (80, 100) if toon else (15, 60)   # toons: ~90 s (user, 2026-12-16: 80-100 s)
     if not lo <= dur <= hi:
         add("fail", f"duration {dur:.1f}s outside {lo}-{hi}s")
     else:

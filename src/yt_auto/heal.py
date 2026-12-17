@@ -68,7 +68,9 @@ HEAL_DEFAULTS = {
     "rebuild_after": 2,        # after this many failed repair nights, rebuild from the topic (QA notes as feedback)
     "per_night": 2,            # failed rows the nightly tries to heal before making new videos
     "budget_min": 240,         # nightly stops STARTING heal/build work after this many minutes (job cap 330)
-    "max_nights": 0,           # 0 = never give up (user, 2026-12-07: retry until it publishes)
+    "max_nights": 4,           # heal nights before a Failed row is closed (user, 2026-12-16; was 0 = never)
+    "max_requeues": 2,         # transient back-to-Idea requeues before the row goes to the heal pass instead
+    "job_min": 315,            # minutes of the CI job the nightly may use (cap 330, minus checkout/setup)
 }
 
 
@@ -122,8 +124,9 @@ def retry(fn, tries: int = 3, base: float = 5.0, sleep=time.sleep, what: str = "
         try:
             return fn()
         except Exception as e:
-            if attempt >= tries or not is_transient(e) or (deadline is not None and time.time() >= deadline):
-                raise
+            if attempt >= tries or getattr(e, "no_retry", False) or not is_transient(e) or \
+                    (deadline is not None and time.time() >= deadline):
+                raise   # no_retry: e.g. toon.DirectorTimeout -- it already resumed its own session once
             wait = base * 2 ** (attempt - 1) * (1 + random.random() / 2)
             log.warning("%s: transient error (%s: %s); retry %d/%d in %.0fs", what, type(e).__name__,
                         str(e)[:200], attempt + 1, tries, wait)
