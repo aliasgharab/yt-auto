@@ -42,11 +42,29 @@ def _public_copy(cfg: dict, src: Path, name: str) -> str:
 
 
 def _render(cfg: dict, comp: str, out: Path, props: dict) -> None:
+    from .segments import RENDER_FLAGS
     out = Path(out).resolve()   # remotion runs in film/
     pf = out.with_suffix(".props.json")
     pf.write_text(json.dumps(props))
-    _run(["npx", "remotion", "render", comp, str(out), f"--props={pf}", "--log=error"], film_root(cfg),
+    _layout(cfg, comp, out.parent, props)
+    _run(["npx", "remotion", "render", comp, str(out), f"--props={pf}", *RENDER_FLAGS], film_root(cfg),
          timeout=4 * 3600, what=f"remotion render {comp}")
+
+
+def _layout(cfg: dict, comp: str, job: Path, props: dict) -> None:
+    """Layout check of a cut (sampled frames, CPU, no screenshots) -> job/layout.json for QA: the hook and
+    captions inside the Shorts safe area, the film footage not cropped. Never blocks the render."""
+    from . import layout
+    from .film import fcfg
+    if not fcfg(cfg).get("layout_check", True):
+        return
+    try:
+        rep = layout.probe(film_root(cfg), comp, Path(job) / "probe.json", props=props)
+        issues = layout.check(rep)
+        layout.save(job, rep, issues)
+        print(f"  layout ({comp}): {len(layout.failing(issues))} failing, {len(issues)} issue(s)", flush=True)
+    except Exception as e:  # noqa: BLE001
+        print(f"  layout check of {comp} failed: {type(e).__name__}: {str(e)[:300]}", flush=True)
 
 
 # ---------------------------------------------------------------- Short (cold-open teaser)
@@ -146,8 +164,9 @@ def persist_film(cfg: dict, job: Path, sc: dict) -> str | None:
     except Exception as e:  # noqa: BLE001 - never lose the video over a git hiccup
         print(f"  persist: git push failed: {e}", flush=True)
     tag = f"film-{slug}"
-    assets = [str(job / f) for f in ("video.mp4", "script.json", "thumbnail.jpg", "thumbnail_b.jpg", "thumbnail_c.jpg")
-              if (job / f).exists()]
+    # render.json: the frame fingerprints of video.mp4, so a repair on a later runner re-renders only what changed
+    assets = [str(job / f) for f in ("video.mp4", "render.json", "script.json", "thumbnail.jpg", "thumbnail_b.jpg",
+                                     "thumbnail_c.jpg") if (job / f).exists()]
     try:
         if subprocess.run(["gh", "release", "view", tag], cwd=root, capture_output=True).returncode != 0:
             subprocess.run(["gh", "release", "create", tag, "--title", sc["subject"], "--notes",
@@ -303,7 +322,7 @@ def repair_short(cfg: dict, job: Path, qa_notes: str) -> Path:
     """A QA-failed film-cut Short. Text cut off at the edges came from the old 1.25x crop: a re-cut (the
     film is now shown full width) fixes it. Any other visual problem is in the film's own scenes: the
     director repairs them, the film is re-rendered, then re-cut. Works from the release on a fresh runner."""
-    from .film import composition_id, stage_render, stage_repair
+    from .film import composition_id, stage_probe, stage_render, stage_repair
     from .heal import fail_lines
     job = Path(job).resolve()
     film_job = job.parent
@@ -321,9 +340,13 @@ def repair_short(cfg: dict, job: Path, qa_notes: str) -> Path:
         stage_repair(cfg, sc, "These problems were seen in the vertical Short cut of this film (the film is shown "
                               "full width in the middle of a 1080x1920 frame; the times are film times):\n"
                      + "\n".join(content))
-        raw = stage_render(cfg, composition_id(slug), film_job)
+        comp = composition_id(slug)
+        if (film_job / "video.mp4").exists():   # the previous render: only the changed frames are redrawn
+            (film_job / "video.mp4").replace(film_job / "prev.mp4")
+        raw = stage_render(cfg, comp, film_job, stage_probe(cfg, comp, film_job))
         master_audio(raw, film_job / "video.mp4")
         raw.unlink(missing_ok=True)
+        (film_job / "prev.mp4").unlink(missing_ok=True)
     shutil.rmtree(film_job / "short", ignore_errors=True)
     return make_short(cfg, sc, timings, film_job)
 

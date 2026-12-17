@@ -2,6 +2,7 @@ import React from 'react';
 import {AbsoluteFill, useCurrentFrame} from 'remotion';
 import {BAR, C} from '../theme';
 import {LookName} from '../looks';
+import {LayoutProbe} from './LayoutProbe';
 
 // Whole-frame post effects for each look (SVG filters + overlays).
 export const LookFx: React.FC<{look: LookName; children: React.ReactNode}> = ({look, children}) => {
@@ -44,6 +45,7 @@ export const LookFx: React.FC<{look: LookName; children: React.ReactNode}> = ({l
 
   return (
     <AbsoluteFill style={{background: C.bg}}>
+      <LayoutProbe />
       <svg width={0} height={0} style={{position: 'absolute'}}>
         <defs>{filter}</defs>
       </svg>

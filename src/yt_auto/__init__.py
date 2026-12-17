@@ -196,8 +196,9 @@ def main():
                     help="default: config default_format")
     mk.add_argument("--topic")
     mk.add_argument("--from", dest="job", type=Path, help="existing job dir to rebuild")
-    from . import agents, heal, pipeline, report, youtube
+    from . import agents, heal, layout, pipeline, report, youtube
     heal.register(sub)
+    layout.register(sub)
     youtube.register(sub)
     pipeline.register(sub)
     agents.register(sub)

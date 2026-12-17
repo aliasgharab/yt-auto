@@ -1,8 +1,13 @@
 """Film format: 2-3 minute narrated dark-documentary films about true tech stories, drawn in Remotion
 (the project in film/, rules in film/CLAUDE.md).
 
-  build_film(cfg, topic, job)   script -> voice -> scenes (Claude Code director) -> music -> render ->
-                                loudness pass -> speech check -> captions -> thumbnail -> metadata.json
+  build_film(cfg, topic, job)   script -> voice -> scenes (Claude Code director) -> music -> layout check
+                                (+ one repair round) -> render -> loudness pass -> speech check -> captions ->
+                                thumbnail -> metadata.json
+
+The layout check (layout.py) measures every text box in the browser before the render, so clipped,
+unsafe or colliding text goes back to the director before the slow render. Renders after a repair
+re-render only the frames the repair changed (segments.py).
 
 Every stage is resumable: re-running with the same job dir skips what already exists, so a failed
 render does not re-write the script or re-voice the narration.
@@ -35,7 +40,11 @@ CHANNEL = "Errata"
 DISCLOSURE = "Animation, music and sound effects are made in code. The narration is a synthetic voice."
 
 DEFAULTS = {"dir": "film", "voice_python": "film/tools/voice/.venv/bin/python",
-            "director_model": "opus", "director_timeout_min": 150, "words": [290, 350], "repairs": 1}
+            "director_model": "opus", "director_timeout_min": 150, "words": [290, 350], "repairs": 1,
+            "layout_check": True,     # probe text boxes before the render (layout.py)
+            "layout_repairs": 1,      # director rounds for layout failures before rendering anyway
+            "layout_every": 12,       # sample spacing in frames
+            "segment_render": True}   # after a repair, re-render only the changed frames (segments.py)
 
 
 def fcfg(cfg: dict) -> dict:
@@ -360,8 +369,9 @@ def stage_direct(cfg: dict, sc: dict, timings: dict) -> dict:
                          thumb_line=sc["thumbnail"]["line"], voice_at=VOICE_AT,
                          duration_s=round(timings["duration"], 1))
     tools = ["Read", "Edit", "Write", "Glob", "Grep", "Bash(npx tsc:*)", "Bash(npx remotion still:*)",
-             "Bash(python3 scripts/make_sounds.py:*)", "Bash(ffmpeg:*)", "Bash(ls:*)", "Bash(mkdir:*)"]
-    env = {"PATH": f"{Path(sys.executable).parent}:{os.environ.get('PATH', '')}"}   # python3 -> our venv (numpy)
+             "Bash(python3 scripts/make_sounds.py:*)", "Bash(python3 -m yt_auto.layout:*)", "Bash(ffmpeg:*)",
+             "Bash(ls:*)", "Bash(mkdir:*)"]
+    env = _director_env()
     cmd = ["claude", "-p", "--output-format", "json", "--model", fcfg(cfg)["director_model"],
            "--permission-mode", "acceptEdits", "--allowedTools", *tools, "--no-session-persistence"]
     t = int(fcfg(cfg)["director_timeout_min"]) * 60
@@ -377,15 +387,75 @@ def stage_direct(cfg: dict, sc: dict, timings: dict) -> dict:
     return json.loads(fj.read_text())
 
 
+def _director_env() -> dict:
+    """python3 -> our venv (numpy for make_sounds.py, yt_auto for the layout check)."""
+    return {"PATH": f"{Path(sys.executable).parent}:{os.environ.get('PATH', '')}"}
+
+
 def stage_sounds(cfg: dict) -> None:
     root = film_root(cfg)
     _run([sys.executable, "scripts/make_sounds.py"], root, timeout=1800, what="make_sounds.py")
 
 
-def stage_render(cfg: dict, comp: str, job: Path) -> Path:
+def stage_probe(cfg: dict, comp: str, job: Path) -> dict | None:
+    """The layout probe of the current code (film/scripts/probe.mjs, CPU, no screenshots): text/face boxes
+    on every 12th frame -> job/layout.json (QA reads it), and every frame's fingerprint (segments.py).
+    About 2-3 min for a film. None if it failed (the render still goes ahead)."""
+    from . import layout
+    job = Path(job).resolve()
+    try:
+        rep = layout.probe(film_root(cfg), comp, job / "probe.json", all_frames=True,
+                           every=int(fcfg(cfg)["layout_every"]))
+    except Exception as e:  # noqa: BLE001 - a broken probe must never stop a film
+        print(f"  layout probe failed, rendering without it: {type(e).__name__}: {str(e)[:500]}", flush=True)
+        (job / "layout.json").unlink(missing_ok=True)
+        return None
+    issues = layout.check(rep)
+    layout.save(job, rep, issues)
+    bad = layout.failing(issues)
+    print(f"  layout: {len(bad)} failing, {len(issues) - len(bad)} warning(s) on {len(rep.get('layout', {}))} "
+          f"sampled frames ({rep.get('seconds')} s)", flush=True)
+    for e in rep.get("errors", [])[:3]:
+        print(f"  layout probe: {e}", flush=True)
+    return rep
+
+
+def stage_layout(cfg: dict, sc: dict, comp: str, job: Path) -> dict | None:
+    """Layout check before the render: failures go to the director (film.layout_repairs rounds, default 1),
+    then the film renders anyway and QA decides. Returns the probe of the code that will be rendered."""
+    from . import layout
+    if not fcfg(cfg).get("layout_check", True):
+        return None
+    rep = stage_probe(cfg, comp, job)
+    for _ in range(int(fcfg(cfg).get("layout_repairs", 1))):
+        bad = layout.failing(layout.check(rep)) if rep else []
+        if not bad:
+            break
+        stage_repair(cfg, sc, "\n".join(layout.lines(bad)), source="layout")
+        rep = stage_probe(cfg, comp, job)
+    return rep
+
+
+def stage_render(cfg: dict, comp: str, job: Path, probe: dict | None = None) -> Path:
+    """Render job/raw.mp4 (CPU). With the probe of the code being rendered and an earlier render of the same
+    film in the job dir (video.mp4 or prev.mp4 + render.json), only the frames that changed are re-rendered
+    and spliced in (segments.py); anything it can't trust renders in full."""
+    from . import segments
     root = film_root(cfg)
-    raw = Path(job).resolve() / "raw.mp4"
-    _run(["npx", "remotion", "render", comp, str(raw), "--log=error"], root, timeout=4 * 3600, what="remotion render")
+    job = Path(job).resolve()
+    raw = job / "raw.mp4"
+    new = segments.state_from_probe(root, probe) if probe else None
+    if new and fcfg(cfg).get("segment_render", True):
+        try:
+            got = segments.rerender(root, comp, job, new)
+            if got:
+                segments.save_state(job, new)
+                return got[0]
+        except Exception as e:  # noqa: BLE001 - the full render below is always correct
+            print(f"  segments failed, rendering in full: {type(e).__name__}: {str(e)[:500]}", flush=True)
+    _run(["npx", "remotion", "render", comp, str(raw), *segments.RENDER_FLAGS], root, timeout=4 * 3600,
+         what="remotion render")
+    segments.save_state(job, new)   # no probe: forget older fingerprints (they no longer match)
     return raw
 
 
@@ -433,16 +503,26 @@ def template_thumbnails(cfg: dict, film: dict, sc: dict, job: Path) -> list[Path
     return out
 
 
-def stage_repair(cfg: dict, sc: dict, issues: str) -> None:
-    """Hand visual-QA failures back to the director (Claude Code) to fix the scenes before a re-render."""
+REPAIR_SOURCES = {
+    "qa": "was rendered and the visual QA reviewer FAILED it",
+    "layout": "was checked by the automatic layout check BEFORE rendering (every text box measured in the "
+              "browser on every 12th frame) and it FAILED",
+}
+
+
+def stage_repair(cfg: dict, sc: dict, issues: str, source: str = "qa") -> None:
+    """Hand visual-QA (or layout-check) failures back to the director (Claude Code) to fix the scenes."""
     from .agents import load_prompt
     root = film_root(cfg)
-    prompt = load_prompt("film_repair", slug=sc["slug"], comp=composition_id(sc["slug"]), issues=issues, voice_at=VOICE_AT)
-    tools = ["Read", "Edit", "Write", "Glob", "Grep", "Bash(npx tsc:*)", "Bash(npx remotion still:*)", "Bash(ls:*)", "Bash(mkdir:*)"]
+    prompt = load_prompt("film_repair", slug=sc["slug"], comp=composition_id(sc["slug"]), issues=issues,
+                         voice_at=VOICE_AT, source=REPAIR_SOURCES.get(source, REPAIR_SOURCES["qa"]))
+    tools = ["Read", "Edit", "Write", "Glob", "Grep", "Bash(npx tsc:*)", "Bash(npx remotion still:*)",
+             "Bash(python3 -m yt_auto.layout:*)", "Bash(ls:*)", "Bash(mkdir:*)"]
     cmd = ["claude", "-p", "--output-format", "json", "--model", fcfg(cfg)["director_model"],
            "--permission-mode", "acceptEdits", "--allowedTools", *tools, "--no-session-persistence"]
-    print("  repair: sending QA issues back to the director", flush=True)
-    res = subprocess.run(cmd, input=prompt, cwd=str(root), capture_output=True, text=True, timeout=3600)
+    print(f"  repair: sending {source} issues back to the director", flush=True)
+    res = subprocess.run(cmd, input=prompt, cwd=str(root), capture_output=True, text=True, timeout=3600,
+                         env={**os.environ, **_director_env()})
     if res.returncode != 0:
         raise RuntimeError(f"film repair failed: {(res.stderr or res.stdout)[-1500:]}")
     _run(["npx", "tsc", "--noEmit", "-p", "."], root, timeout=600, what="type-check after repair")
@@ -539,17 +619,24 @@ def _build_film(cfg: dict, topic: str | None, job: Path | None, *, guidance: str
     stage_sounds(cfg)
     _done(t0)
 
+    t0 = _stage("layout check (text boxes measured before the render)")
+    probe = {"rep": stage_layout(cfg, sc, film["composition"], job)}
+    _done(t0)
+
     write_srt(timings, job / "captions.srt")
     (job / "timing.json").write_text(json.dumps(
         [{"start": ln["start"] + VOICE_AT / FPS, "end": ln["end"] + VOICE_AT / FPS, "text": ln["text"]} for ln in timings["lines"]]))
 
     def render_and_check() -> dict:
+        if probe["rep"] is None and fcfg(cfg).get("layout_check", True):
+            probe["rep"] = stage_probe(cfg, film["composition"], job)   # the code changed (a repair)
         t0 = _stage("render (Remotion)")
-        raw = stage_render(cfg, film["composition"], job)
+        raw = stage_render(cfg, film["composition"], job, probe["rep"])
         _done(t0)
         t0 = _stage("loudness + speech check")
         lufs, peak = master_audio(raw, job / "video.mp4")
         raw.unlink(missing_ok=True)
+        (job / "prev.mp4").unlink(missing_ok=True)   # the render repair_film kept for segments.py
         cover = speech_coverage(job / "video.mp4", sc["lines"])
         print(f"  {lufs:.1f} LUFS, peak {peak:.1f} dBFS, Whisper heard {cover:.0%} of the script")
         # no raise here: QA decides (fail < 90%), so the repair pass, the Short and persist_film still run
@@ -574,10 +661,11 @@ def _build_film(cfg: dict, topic: str | None, job: Path | None, *, guidance: str
     qa = qa_review(cfg, job)
     for attempt in range(int(fcfg(cfg).get("repairs", 1))):
         visual = [ln for ln in qa["notes"].splitlines()
-                  if ln.startswith("[fail]") and ("frame_" in ln or "blank frames" in ln)]
+                  if ln.startswith("[fail]") and ("frame_" in ln or "blank frames" in ln or "layout:" in ln)]
         if qa["verdict"] != "fail" or not visual:
             break
         stage_repair(cfg, sc, "\n".join(visual))
+        probe["rep"] = None
         meta = render_and_check()
         qa = qa_review(cfg, job, force=True)
     print(f"  QA {qa['verdict']}")
@@ -636,7 +724,9 @@ def repair_film(cfg: dict, job: Path, qa_notes: str) -> Path:
         print(f"  heal: rewriting the script ({len(script_issues.splitlines())} issue(s))", flush=True)
         _rewrite_in_place(cfg, job, sc, script_issues)
     visual = fail_lines(qa_notes, "visual")
-    for name in ("video.mp4", "qa.json", "metadata.json"):
+    if (job / "video.mp4").exists():   # kept: the re-render only redraws the frames the repair changes
+        (job / "video.mp4").replace(job / "prev.mp4")
+    for name in ("qa.json", "metadata.json"):
         (job / name).unlink(missing_ok=True)
     shutil.rmtree(job / "short", ignore_errors=True)
     return build_film(cfg, None, job, repair=visual or None)

@@ -325,3 +325,104 @@ def test_persist_film_commits_shared_components(tmp_path, monkeypatch):
     cuts.persist_film({"_root": tmp_path}, tmp_path / "job", {"slug": "moth", "subject": "The Moth"})
     added = next(c for c in calls if c[:2] == ["git", "add"])
     assert "film/src/components" in added and "film/src/films/moth" in added and "film/src/theme.ts" in added
+
+
+# ---------------------------------------------------------------- layout check + segment re-render wiring
+
+def _cfg(tmp_path: Path, **film_cfg) -> dict:
+    (tmp_path / "film").mkdir(exist_ok=True)
+    return {"_root": tmp_path, "film": film_cfg}
+
+
+def test_qa_reads_the_layout_check(tmp_path: Path, monkeypatch):
+    from yt_auto import agents, layout
+    (tmp_path / "job.json").write_text(json.dumps({"format": "film"}))
+    (tmp_path / "script.json").write_text(json.dumps({"lines": [{"text": "hello there"}]}))
+    (tmp_path / "video.mp4").write_bytes(b"0" * 20000)
+    monkeypatch.setattr(agents, "ffprobe", lambda v: {"format": {"duration": "163.0"}, "streams": [
+        {"codec_type": "video", "width": 1920, "height": 1080}, {"codec_type": "audio"}]})
+    monkeypatch.setattr(agents, "volumedetect", lambda v: {"mean_volume": -18.0, "max_volume": -1.2})
+    monkeypatch.setattr(agents, "media_checks", lambda *a: None)
+    issue = {"kind": "cut", "severity": "fail", "frames": [960, 1032], "seconds": [32.0, 34.4], "samples": 7,
+             "message": 'text "NPM" (svg <text>) is cut off at the frame edge (right 70 px)', "fix": "move it"}
+    layout.save(tmp_path, {"comp": "FilmX", "layout": {}}, [issue])
+    checks, _ = agents.deterministic_checks(tmp_path)
+    fails = [m for s, m in checks if s == "fail" and m.startswith("layout")]
+    assert fails == ['layout: frames 960-1032 (32.0-34.4 s): text "NPM" (svg <text>) is cut off at the frame edge '
+                     '(right 70 px). Fix: move it']
+
+
+def test_stage_layout_sends_failures_to_the_director_once(tmp_path: Path, monkeypatch):
+    bad = {"width": 1920, "height": 1080, "fps": 30, "every": 12, "layout": {
+        str(f): {"texts": [{"t": "NPM", "k": "svg <text>", "b": [1850, 200, 150, 120], "c": [0, 0, 1920, 1080],
+                            "fs": 80, "o": 1, "i": 0, "p": -1}]} for f in (0, 12)}}
+    probes = [bad, bad]
+    repairs = []
+    monkeypatch.setattr(film, "stage_probe", lambda cfg, comp, job: probes.pop(0))
+    monkeypatch.setattr(film, "stage_repair", lambda cfg, sc, issues, source="qa": repairs.append((source, issues)))
+    rep = film.stage_layout(_cfg(tmp_path), {"slug": "x"}, "FilmX", tmp_path)
+    assert rep is bad and len(repairs) == 1 and repairs[0][0] == "layout"   # one round, then render anyway
+    assert repairs[0][1].startswith("[fail] layout: frames 0-12")
+    # clean: no repair; switched off: no probe at all
+    monkeypatch.setattr(film, "stage_probe", lambda cfg, comp, job: {**bad, "layout": {}})
+    film.stage_layout(_cfg(tmp_path), {"slug": "x"}, "FilmX", tmp_path)
+    assert len(repairs) == 1
+    assert film.stage_layout(_cfg(tmp_path, layout_check=False), {"slug": "x"}, "FilmX", tmp_path) is None
+
+
+def test_stage_render_uses_segments_or_renders_in_full(tmp_path: Path, monkeypatch):
+    from yt_auto import segments
+    cfg = _cfg(tmp_path)
+    probe = {"comp": "FilmX", "width": 1920, "height": 1080, "fps": 30, "durationInFrames": 2, "range": [0, 1],
+             "hashes": {"0": "a", "1": "b"}}
+    runs = []
+    monkeypatch.setattr(film, "_run", lambda cmd, cwd, **kw: runs.append(cmd))
+    monkeypatch.setattr(segments, "rerender", lambda root, comp, job, new: (job / "raw.mp4", {"frames": 2}))
+    raw = film.stage_render(cfg, "FilmX", tmp_path, probe)
+    assert raw == tmp_path.resolve() / "raw.mp4" and runs == []                       # spliced, no full render
+    assert json.loads((tmp_path / segments.STATE).read_text())["frames"] == ["a", "b"]
+    monkeypatch.setattr(segments, "rerender", lambda *a: None)                      # can't be trusted
+    film.stage_render(cfg, "FilmX", tmp_path, probe)
+    assert runs[-1][:4] == ["npx", "remotion", "render", "FilmX"] and "--gl=swangle" in runs[-1]
+
+    def boom(*a):
+        raise RuntimeError("ffmpeg died")
+    monkeypatch.setattr(segments, "rerender", boom)                                 # broken: full render
+    film.stage_render(cfg, "FilmX", tmp_path, probe)
+    assert len(runs) == 2
+    film.stage_render(cfg, "FilmX", tmp_path, None)                                 # no probe: no stale state
+    assert len(runs) == 3 and not (tmp_path / segments.STATE).exists()
+    film.stage_render(_cfg(tmp_path, segment_render=False), "FilmX", tmp_path, probe)
+    assert len(runs) == 4
+
+
+def test_repair_film_keeps_the_previous_render(tmp_path: Path, monkeypatch):
+    job = tmp_path / "job"
+    job.mkdir()
+    (job / "script.json").write_text(json.dumps({"slug": "x", "lines": []}))
+    for name in ("video.mp4", "qa.json", "metadata.json"):
+        (job / name).write_text(name)
+    seen = {}
+    monkeypatch.setattr(film, "build_film", lambda cfg, topic, j, repair=None: seen.update(repair=repair) or j)
+    film.repair_film({}, job, "[fail] layout: frames 1-2 (0.0-0.1 s): text \"A\" is cut off at the frame edge")
+    assert (job / "prev.mp4").read_text() == "video.mp4" and not (job / "video.mp4").exists()
+    assert not (job / "qa.json").exists() and "layout:" in seen["repair"]
+
+
+def test_restore_job_fetches_the_render_and_its_fingerprints(tmp_path: Path, monkeypatch):
+    import subprocess
+    cfg = {"_root": tmp_path, "output_dir": "out"}
+    got = []
+
+    class R:
+        def __init__(self, rc):
+            self.returncode = rc
+
+    def run(cmd, **kw):
+        got.append(cmd[cmd.index("-p") + 1])
+        Path(cmd[cmd.index("-D") + 1], cmd[cmd.index("-p") + 1]).write_text("{}")
+        return R(0)
+    monkeypatch.setattr(subprocess, "run", run)
+    job = pipeline._restore_job(cfg, {"Job": "out/20261208-moth-film", "Format": "film"})
+    assert got == ["script.json", "render.json", "video.mp4"]
+    assert (job / "render.json").exists() and (job / "video.mp4").exists()

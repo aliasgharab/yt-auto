@@ -85,6 +85,12 @@ and expects a **job dir** back (contract in §4). Today's builders:
 
 ### 3.4 QA: `agents.qa` → `qa.json`
 - Python checks first (ffprobe: duration, resolution, audio present, loudness, word count).
+- **Layout check** (Remotion formats: films, film-cut Shorts, compilations): `layout.py` + `film/scripts/probe.mjs`
+  measure every visible text box in headless Chrome *before* the render (CPU, no screenshots, every 12th
+  frame) and write `job/layout.json`; QA adds its lines (`[fail] layout: frames A-B (s): ... Fix: ...`).
+  Text cut off by the frame or its container, text on text, text on a face (Hero's head), a FitText that
+  overflows even at its minimum size and cropped film footage fail (when seen on ≥ 2 consecutive samples);
+  safe-area overhangs, covered and too-small text are warnings in QA. Details in §6.2.
 - Then Claude vision looks at sampled frames (`prompts/qa_vision.md`).
 - Verdict is `pass`, `warn` or `fail`. Only `fail` blocks. With `auto_approve: true`, pass/warn rows are approved automatically.
 
@@ -128,10 +134,16 @@ and expects a **job dir** back (contract in §4). Today's builders:
 - **Transient** (network, 429/5xx, HF download, Claude overload): retried with backoff, then back to **Idea**
   every night (`requeue:N`, no limit). Never sent to the doctor.
 - **Timeout**: **Failed** + `err:timeout`; next night resumes from the cached stages (every stage skips finished work).
+- **Before the render** (films): the layout check runs on the director's scenes; its failures go back to the
+  director once (`film.stage_layout`, `film.layout_repairs`), then the film renders anyway and QA decides.
+  Most QA failures so far were text layout, and each used to cost a full CPU re-render.
 - **QA fail**: same night, the format's repairer fixes it in place (`repairer_for(fmt, source)`: film →
   `film.repair_film` (script rewrite and/or scene repair, re-render), film-cut Short → `cuts.repair_short`
   (re-cut, then scene repair), compilation → `cuts.repair_compilation`), then QA again. Still failing →
-  **Failed** + `qa:<kind>`.
+  **Failed** + `qa:<kind>`. `[fail] layout:` lines count as visual (scene repair).
+- **Re-renders after a repair only redraw what changed** (`segments.py`, §6.2): the previous render is kept
+  (`prev.mp4` + `render.json`), the frames whose fingerprint changed are rendered and spliced in at keyframes,
+  and the soundtrack is re-rendered on its own. Anything it can't trust falls back to a full render.
 - **Every night** (also non-build days) `heal_pass` retries Failed rows of current formats before new builds:
   oldest first, QA/timeout before bugs, `heal.per_night` rows, only while `heal.budget_min` lasts. After
   `heal.rebuild_after` failed repair nights it rebuilds the topic fresh with every QA failure as feedback.
@@ -229,7 +241,8 @@ The Remotion project lives in the repo at `film/` (`~/my-film` is a symlink to i
 | Voice | `film/scripts/make_voice.py` (Chatterbox Turbo + Whisper retry), python from `film.voice_python` or `tools/clone/.venv` | `film/public/voice/<slug>.{wav,json}` |
 | Scenes | **Claude Code headless** (`prompts/film_director.md`, model `film.director_model`) writes `film/src/films/<slug>/`, registers the composition, adds the score/SFX, reviews its own stills | `film/src/films/<slug>/film.json` |
 | Music | `film/scripts/make_sounds.py` | `film/public/sfx/*.wav` |
-| Render | `npx remotion render Film<Slug>` | `job/raw.mp4` |
+| Layout check | `film/scripts/probe.mjs` (every text box on every 12th frame + a fingerprint of every frame, CPU, ~2-3 min); failures go back to the director once (`prompts/film_repair.md`), re-checked | `job/layout.json`, `job/probe.json` |
+| Render | `npx remotion render Film<Slug> --gl=swangle` (CPU); after a repair only the changed frames (`segments.py`) | `job/raw.mp4`, `job/render.json` |
 | Master | gain to -14.2 LUFS + limiter, then Whisper must hear ≥ 90% of the script | `job/video.mp4` |
 | Extras | SRT from line timings (uploaded as captions), `Thumbnail` still → jpg, metadata | `captions.srt`, `thumbnail.jpg`, `metadata.json` |
 
@@ -253,7 +266,8 @@ On CI every film is persisted: its code is committed back and video/script/thumb
 **QA gates (strict, since nothing waits for a human):** loudness -14±1 LUFS and peak ≤ -0.5 dB, Whisper ≥ 95%
 (warn 90-95, fail below), no black gaps > 2 s, no colour but the red accent, letterbox bars, title pattern,
 ≥ 2 checked sources, hashtags; a 24-frame visual review against the red-placement/framing rules (a visual fail
-goes back to the director for a repair + re-render, then the heal pass keeps going); a Claude script check for false or defamatory claims
+goes back to the director for a repair + re-render, then the heal pass keeps going); the layout check (text cut off,
+text on text, text on a face, FitText overflow; §6.2); a Claude script check for false or defamatory claims
 and policy problems. Any fail = not published.
 
 **Thumbnails:** 3 per film (circle / face / case-file stamp), tested hands-off by `thumbtest.py` (Studio's
@@ -295,6 +309,37 @@ Remotion render ~15–30 min (measure the first run), encode and upload ~3 min. 
 Backup option if Actions limits ever bite: an **Oracle Cloud Always Free** ARM VM (4 cores, 24 GB RAM, always on)
 running the same pipeline with the `deploy/systemd/*` timers. Paid services such as Remotion Lambda or GPU clouds aren't needed.
 
+### 6.2 Layout check and segment re-render (ideas borrowed from the givemotion engine; our own code)
+
+**Layout probe.** `film/src/components/LayoutProbe.tsx` is mounted by `LookFx` (every film, the compilation)
+and `ShortCut`. It does nothing unless the render sets the env variable `LAYOUT_PROBE`, which
+`film/scripts/probe.mjs` does: it bundles the project and evaluates frames with Remotion's `renderFrames`
+(`imageFormat: 'none'`: no screenshots; `gl: swangle`: software GL; scale 0.25) and collects one console line
+per frame. On every 12th frame the probe waits until every other `delayRender` handle is cleared, then
+records each visible text's on-screen box (via DOM ranges, so FitText, HTML and raw SVG `<text>` alike, after
+every transform such as a `Cam` push-in, trimmed to the glyph ink with canvas text metrics), the area clipping
+it, its rendered font size and opacity, whether an opaque shape is drawn over it, faces (`data-face` on
+Hero's/the Shadow's head), FitText boxes (`data-fit`, `data-fit-overflow`) and video/canvas boxes.
+`layout.check` applies the rules (cut, safe, overlap, face, fit, covered, small, crop), groups a problem over
+consecutive samples (one sample = warning; text moving through an edge, e.g. a crate on a belt, = warning) and
+writes lines with frames, seconds, the text and a fix hint. Run it on any composition:
+`yt-auto layout FilmTanstack [--frames 900-1200] [--props p.json]` (or `python -m yt_auto.layout`, which the
+director may run itself). A 2.5-min film: ~45 s sampled only, ~2.5 min with every frame fingerprinted.
+Toon compositions (three.js canvas, `film/src/toon/`) are not covered: their text is drawn into the canvas.
+
+**Segment re-render.** On every frame the probe also hashes the visible DOM (tags, attributes, text;
+subtrees hidden by `display:none`/`opacity:0` such as premounted sequences skipped; React `useId` ids renamed
+by order of appearance) plus the content of the images the frame shows. Equal hash = equal pixels, so after a
+repair `segments.rerender` re-renders exactly the frames whose hash changed: each run of changed frames is
+widened to the previous video's keyframes (x264 IDR, closed GOP; scene cuts usually are keyframes), rendered by
+`npx remotion render --frames=a-b --muted` with the same flags as the full render (so the same encoder settings
+and SPS/PPS, checked), the old video is split at those keyframes with stream copy and the pieces are
+concatenated, then the soundtrack is rendered alone (`--codec=wav`, no frames drawn; audio can't be fingerprinted
+reliably because the browser decodes it slightly differently per tab) and muxed. Full render instead when there is
+no previous render or fingerprints, the composition/size/fps/length/props/Remotion version changed, a frame
+draws into a `<canvas>` (toon, `<Video>`), more than half the film changed, or the segment's encoder settings
+differ. `film.segment_render: false` turns it off.
+
 ## 7. File map (yt-auto)
 
 ```
@@ -309,6 +354,7 @@ src/yt_auto/
   notion.py     Notion client                       analytics.py checkpoints, verdicts, alerts, guard
   agents.py     researcher, QA, analyst             helper.py    free LLM first, Claude fallback
   heal.py       retry / diagnose / preflight        notify.py    ntfy.sh (send) + event (log only)
+  layout.py     layout check (probe.mjs + rules)    segments.py  re-render only the frames a repair changed
   learn.py      levers (Thompson) + live retitles   report.py    weekly metrics push
   prompts/      duo_writer, duo_editor, story_*, qa_vision, research, analyze
 tools/          story_test.py, branding.py, make_ref.py, clean_voice.py, rvc/, clone/ (Chatterbox venv)

@@ -36,6 +36,10 @@ DO
    at least one per shot plus every red marker at full draw) and LOOK at them with the Read tool. Fix
    anything that breaks the Bible: misplaced or clipped red markers, floating labels, characters too small,
    text over text, empty frames, repeated framings. Re-check after fixing. Do at least two review passes.
+   Then run the layout check on the whole film: `python3 -m yt_auto.layout $comp` (measures every text box
+   in the browser on every 12th frame: text cut off or outside the safe area, text on text, text on a face,
+   FitText overflow; CPU only, a minute or two). Fix every `[fail]` line and run it again until none is left.
+   The pipeline runs the same check before rendering and sends any failure back to you.
 7. Finally write `src/films/$slug/film.json`:
    {"composition": "$comp", "thumbnail": {"word": "$thumb_word", "line": "$thumb_line", "brow": 0.6}}
    Adjust the thumbnail word/line/brow only if a better one is obvious from the finished film.

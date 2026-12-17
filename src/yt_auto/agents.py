@@ -536,6 +536,9 @@ def deterministic_checks(job: Path) -> tuple[list[tuple[str, str]], dict]:
             media_checks(job, fmt, style, dur, add, facts)
         except Exception as e:  # noqa: BLE001
             add("warn", f"media checks failed to run: {type(e).__name__}: {e}"[:300])
+        from .layout import qa_lines   # the layout check of the code that was rendered (job/layout.json)
+        for sev, msg in qa_lines(job):
+            add(sev, msg)
     refs, missing = _popup_refs(job, sc)
     if missing:
         add("fail", "missing popup images: " + ", ".join(missing))

@@ -637,8 +637,16 @@ def _restore_job(cfg: dict, row: dict) -> Path | None:
     try:
         job.mkdir(parents=True, exist_ok=True)
         import subprocess
-        subprocess.run(["gh", "release", "download", f"film-{_film_slug(job)}", "-p", "script.json", "-D", str(job),
+        tag = f"film-{_film_slug(job)}"
+        subprocess.run(["gh", "release", "download", tag, "-p", "script.json", "-D", str(job),
                         "--clobber"], cwd=cfg["_root"], check=True, capture_output=True, timeout=600)
+        # the failed render + its frame fingerprints: the repair then re-renders only the frames it changes
+        # (segments.py); without them it simply renders in full
+        if subprocess.run(["gh", "release", "download", tag, "-p", "render.json", "-D", str(job), "--clobber"],
+                          cwd=cfg["_root"], capture_output=True, timeout=600).returncode == 0:
+            if subprocess.run(["gh", "release", "download", tag, "-p", "video.mp4", "-D", str(job), "--clobber"],
+                              cwd=cfg["_root"], capture_output=True, timeout=1800).returncode != 0:
+                (job / "render.json").unlink(missing_ok=True)
         return job if (job / "script.json").exists() else None
     except Exception as e:  # noqa: BLE001 - no release yet: rebuild from the topic instead
         log.info("could not restore %s: %s", job, e)

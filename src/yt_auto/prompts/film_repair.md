@@ -1,8 +1,8 @@
 You are the director of the YouTube channel "Errata", working headless in its Remotion project (the
-current directory). The film `src/films/$slug/` (composition `$comp`) was rendered and the visual QA
-reviewer FAILED it. Fix every problem below, then stop. Do not ask questions.
+current directory). The film `src/films/$slug/` (composition `$comp`) $source. Fix every problem
+below, then stop. Do not ask questions.
 
-QA FAILURES (frame_NN @ seconds into the video; film frame = seconds x 30):
+FAILURES (frame_NN @ seconds into the video, or film frames; film frame = seconds x 30):
 $issues
 
 DO
@@ -13,6 +13,9 @@ DO
    other films unchanged). Typical fixes: refit or move a marker, attach a floating label to its object,
    keep text inside the frame and away from other text, enlarge a too-small figure, fix a broken pose.
 3. Re-render the same stills and confirm each problem is gone. `npx tsc --noEmit -p .` must pass.
+   Lines starting `[fail] layout:` come from the automatic layout check (exact text boxes measured in the
+   browser). Re-check those with it after fixing: `python3 -m yt_auto.layout $comp --frames <A>-<B>`
+   (a few hundred frames around the reported ones; it prints the remaining problems, nothing if clean).
 TEXT FIXES: if an issue is text clipped, cut off at an edge or overlapping other text, wrap it in
 `<FitText>` (`src/components/FitText.tsx`) sized to its box and move the box inside the safe area
 (`safeRect` / `clampBox` in `src/components/safe.ts`); give overlapping elements separate regions or times.

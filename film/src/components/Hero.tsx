@@ -325,6 +325,7 @@ export const Hero: React.FC<HeroProps> = ({
       ) : null}
       <g transform={`rotate(${tilt} ${headC[0]} ${headC[1] + HEAD_R * 0.6})`}>
         <circle
+          data-face={shadow ? 'shadow' : 'hero'}
           cx={headC[0]}
           cy={headC[1]}
           r={HEAD_R}

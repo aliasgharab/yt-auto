@@ -29,7 +29,8 @@ export type FitTextProps = {
   boxStyle?: React.CSSProperties; // positioning of the box (position, top, left...)
 };
 
-const cache = new Map<string, number>();
+type Fit = {size: number; over: boolean}; // over: even minFontSize does not fit (text overflows its box)
+const cache = new Map<string, Fit>();
 
 const keyOf = (p: FitTextProps) =>
   JSON.stringify([
@@ -50,7 +51,7 @@ const fontsReady = (p: FitTextProps) => {
   }
 };
 
-const measure = (p: FitTextProps): number => {
+const measure = (p: FitTextProps): Fit => {
   const maxLines = p.maxLines ?? 2;
   const lh = p.lineHeight ?? 1.15;
   const min = p.minFontSize ?? Math.max(8, Math.round(p.fontSize * 0.4));
@@ -71,6 +72,7 @@ const measure = (p: FitTextProps): number => {
     return el.scrollWidth <= p.width + 0.5 && lines <= maxLines && (p.height === undefined || h <= p.height + 0.5);
   };
   let size = p.fontSize;
+  let over = false;
   if (!fits(size)) {
     let lo = min;
     let hi = p.fontSize;
@@ -80,19 +82,20 @@ const measure = (p: FitTextProps): number => {
       else hi = mid;
     }
     size = Math.floor(lo * 2) / 2;
+    over = !fits(size);
   }
   el.remove();
-  return size;
+  return {size, over};
 };
 
 const FitInner: React.FC<FitTextProps & {cacheKey: string}> = ({cacheKey, ...p}) => {
-  const [st, setSt] = useState<{size: number | null; handle: number | null}>(() => {
-    let size = cache.get(cacheKey) ?? null;
-    if (size === null && typeof document !== 'undefined' && fontsReady(p)) {
-      size = measure(p);
-      cache.set(cacheKey, size);
+  const [st, setSt] = useState<{fit: Fit | null; handle: number | null}>(() => {
+    let fit = cache.get(cacheKey) ?? null;
+    if (fit === null && typeof document !== 'undefined' && fontsReady(p)) {
+      fit = measure(p);
+      cache.set(cacheKey, fit);
     }
-    return {size, handle: size === null ? delayRender(`FitText: ${p.text.slice(0, 40)}`) : null};
+    return {fit, handle: fit === null ? delayRender(`FitText: ${p.text.slice(0, 40)}`) : null};
   });
 
   useLayoutEffect(() => {
@@ -109,9 +112,9 @@ const FitInner: React.FC<FitTextProps & {cacheKey: string}> = ({cacheKey, ...p})
       .catch(() => undefined)
       .then(() => document.fonts.ready)
       .then(() => {
-        const size = measure(p);
-        cache.set(cacheKey, size);
-        setSt({size, handle: null});
+        const fit = measure(p);
+        cache.set(cacheKey, fit);
+        setSt({fit, handle: null});
         finish();
       });
     return finish; // unmounted before measuring: never leave the frame blocked
@@ -119,10 +122,13 @@ const FitInner: React.FC<FitTextProps & {cacheKey: string}> = ({cacheKey, ...p})
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const size = st.size ?? p.fontSize;
+  const size = st.fit?.size ?? p.fontSize;
   const justify = p.valign === 'center' ? 'center' : p.valign === 'bottom' ? 'flex-end' : 'flex-start';
   return (
+    // data-fit marks the box for the layout probe (LayoutProbe.tsx); data-fit-overflow: the text is too long
     <div
+      data-fit=""
+      data-fit-overflow={st.fit?.over ? '1' : undefined}
       style={{
         width: p.width,
         height: p.height,
@@ -146,7 +152,7 @@ const FitInner: React.FC<FitTextProps & {cacheKey: string}> = ({cacheKey, ...p})
           wordBreak: 'normal',
           overflowWrap: 'normal',
           ...p.style,
-          opacity: st.size === null ? 0 : p.style?.opacity,
+          opacity: st.fit === null ? 0 : p.style?.opacity,
         }}
       >
         {p.text}

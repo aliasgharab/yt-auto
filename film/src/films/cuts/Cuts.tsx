@@ -9,6 +9,7 @@ import {TitleCard} from '../../components/TitleCard';
 import {CHANNEL} from '../brand/Brand';
 import {FitText} from '../../components/FitText';
 import {SAFE_TALL, SAFE_WIDE} from '../../components/safe';
+import {LayoutProbe} from '../../components/LayoutProbe';
 
 // Re-cuts of finished films (rendered by yt-auto from a film's video.mp4, copied into public/cuts/):
 //   ShortCut    — 1080x1920 teaser of a film's cold open, ending on its cliffhanger + "full story" card
@@ -62,6 +63,7 @@ export const ShortCut: React.FC<ShortProps> = ({src, from, to, hook, lines}) => 
   return (
     <>
       <AbsoluteFill style={{background: C.bgDark}}>
+        <LayoutProbe />
         {/* hook headline: fitted inside the Shorts safe area (above the film) */}
         <div style={{position: 'absolute', top: SAFE_TALL.top, height: HOOK_H + 34, left: SAFE_TALL.left, right: SAFE_TALL.right, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', alignItems: 'center', opacity: hookIn}}>
           <FitText text={hook} width={SHORT_TEXT_W} height={HOOK_H} maxLines={4} fontSize={104} minFontSize={52} fontFamily={LOOK.display} lineHeight={1.05} letterSpacing={2} uppercase align="center" valign="bottom" color={C.white} />
