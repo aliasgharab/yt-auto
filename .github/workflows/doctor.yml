@@ -48,7 +48,7 @@ jobs:
           echo "nightly step failed: $hit"
           [ "$hit" = "true" ] && echo "nightly=true" >> "$GITHUB_OUTPUT" || true
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         if: steps.which.outputs.nightly == 'true'
         with:
           ref: main
@@ -140,7 +140,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       YT_AUTO_CONFIG_DIR: ${{ github.workspace }}/../.ci-config
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v6
         with:
           enable-cache: true
