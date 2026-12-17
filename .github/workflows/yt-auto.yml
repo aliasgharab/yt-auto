@@ -211,7 +211,7 @@ jobs:
         continue-on-error: true    # without it toons fall back to the runner (CPU voice, llvmpipe render)
         run: uv tool install --with six kaggle@2.2.5 && kaggle --version   # --with six: 2.2.5's env lacks it (import crash, 2026-12-12)
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         if: env.TASK == 'nightly' && env.FILM == '1'
         with:
           node-version: 20
