@@ -1,0 +1,118 @@
+{
+  "voice": {
+    "ref": "tools/voice/refs/storyteller.wav",
+    "exaggeration": 0.72,
+    "cfg_weight": 0.32
+  },
+  "captions": {
+    "merge": {
+      "ten gigabytes": "10 GB"
+    }
+  },
+  "lines": [
+    {
+      "text": "Hackers stole a casino's high-roller list through the thermometer in its fish tank.",
+      "pause": 0.07
+    },
+    {
+      "text": "You see, this casino loves gadgets.",
+      "pause": 0.07
+    },
+    {
+      "text": "It buys a smart tank that reports its water temperature over the internet.",
+      "pause": 0.07
+    },
+    {
+      "text": "The casino has armed guards, locked vaults, and a firewall thick as a castle wall.",
+      "pause": 0.07
+    },
+    {
+      "text": "The manager brags to guests, \"Our fish have better Wi-Fi than you.\"",
+      "pause": 0.07
+    },
+    {
+      "text": "A guard grins. \"Who hacks a goldfish?\"",
+      "pause": 0.07
+    },
+    {
+      "text": "Another guest laughs. \"Careful, the shark might tweet.\"",
+      "pause": 0.07
+    },
+    {
+      "text": "Far away, a hacker hears the joke and stays calm.",
+      "pause": 0.07
+    },
+    {
+      "text": "Weeks later, the hacker finds the tank's thermometer online.",
+      "pause": 0.07
+    },
+    {
+      "text": "Then one night, he slips through it into the casino network.",
+      "pause": 0.07
+    },
+    {
+      "text": "Then he walks past the slot machines, the cameras, the cashier cage.",
+      "pause": 0.07
+    },
+    {
+      "text": "Then he finds the list: every high roller, every bet, every address.",
+      "pause": 0.07
+    },
+    {
+      "text": "Then he copies ten gigabytes.",
+      "pause": 0.07
+    },
+    {
+      "text": "Then he sends it all to a computer in Finland.",
+      "pause": 0.07
+    },
+    {
+      "text": "Wait, a fish tank did that?",
+      "pause": 0.07
+    },
+    {
+      "text": "The hacker never touches a single chip.",
+      "pause": 0.07
+    },
+    {
+      "text": "Nobody notices. The guards watch the doors. The vault stays shut.",
+      "pause": 0.07
+    },
+    {
+      "text": "Only a security program spots a strange flood of data leaving the tank.",
+      "pause": 0.07
+    },
+    {
+      "text": "The security program is an AI that learned the network's normal habits.",
+      "pause": 0.07
+    },
+    {
+      "text": "The casino guarded the vault. It forgot the fish.",
+      "pause": 0.07
+    },
+    {
+      "text": "You see, a casino network is like a house with a locked door and a cat flap.",
+      "pause": 0.07
+    },
+    {
+      "text": "The thermometer is a tiny computer with almost no protection.",
+      "pause": 0.07
+    },
+    {
+      "text": "A burglar can't use the front door, so he crawls through the cat flap.",
+      "pause": 0.07
+    },
+    {
+      "text": "Once inside, every room connects to the next.",
+      "pause": 0.07
+    },
+    {
+      "text": "Total haul: no cash, no chips, one list of the richest gamblers in town.",
+      "pause": 0.07
+    },
+    {
+      "text": "Ten gigabytes pour out of the fish tank, and the fish just keeps swimming.",
+      "pause": 0.07
+    }
+  ]
+}

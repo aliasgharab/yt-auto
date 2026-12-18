@@ -1,0 +1,213 @@
+{
+ "duration": 89.06,
+ "lines": [
+  {
+   "text": "Hackers stole a casino's high-roller list through the thermometer in its fish tank.",
+   "start": 0.0,
+   "end": 3.8,
+   "startFrame": 0,
+   "endFrame": 114,
+   "take": 0
+  },
+  {
+   "text": "You see, this casino loves gadgets.",
+   "start": 3.87,
+   "end": 6.5,
+   "startFrame": 116,
+   "endFrame": 195,
+   "take": 0
+  },
+  {
+   "text": "It buys a smart tank that reports its water temperature over the internet.",
+   "start": 6.57,
+   "end": 10.22,
+   "startFrame": 197,
+   "endFrame": 307,
+   "take": 0
+  },
+  {
+   "text": "The casino has armed guards, locked vaults, and a firewall thick as a castle wall.",
+   "start": 10.29,
+   "end": 14.99,
+   "startFrame": 309,
+   "endFrame": 450,
+   "take": 0
+  },
+  {
+   "text": "The manager brags to guests, \"Our fish have better Wi-Fi than you.\"",
+   "start": 15.06,
+   "end": 18.66,
+   "startFrame": 452,
+   "endFrame": 560,
+   "take": 1
+  },
+  {
+   "text": "A guard grins. \"Who hacks a goldfish?\"",
+   "start": 18.73,
+   "end": 21.31,
+   "startFrame": 562,
+   "endFrame": 639,
+   "take": 0
+  },
+  {
+   "text": "Another guest laughs. \"Careful, the shark might tweet.\"",
+   "start": 21.38,
+   "end": 24.43,
+   "startFrame": 641,
+   "endFrame": 733,
+   "take": 1
+  },
+  {
+   "text": "Far away, a hacker hears the joke and stays calm.",
+   "start": 24.5,
+   "end": 27.24,
+   "startFrame": 735,
+   "endFrame": 817,
+   "take": 0
+  },
+  {
+   "text": "Weeks later, the hacker finds the tank's thermometer online.",
+   "start": 27.31,
+   "end": 30.74,
+   "startFrame": 819,
+   "endFrame": 922,
+   "take": 0
+  },
+  {
+   "text": "Then one night, he slips through it into the casino network.",
+   "start": 30.81,
+   "end": 34.08,
+   "startFrame": 924,
+   "endFrame": 1022,
+   "take": 0
+  },
+  {
+   "text": "Then he walks past the slot machines, the cameras, the cashier cage.",
+   "start": 34.15,
+   "end": 38.14,
+   "startFrame": 1025,
+   "endFrame": 1144,
+   "take": 0
+  },
+  {
+   "text": "Then he finds the list: every high roller, every bet, every address.",
+   "start": 38.21,
+   "end": 42.19,
+   "startFrame": 1146,
+   "endFrame": 1266,
+   "take": 0
+  },
+  {
+   "text": "Then he copies ten gigabytes.",
+   "start": 42.26,
+   "end": 44.48,
+   "startFrame": 1268,
+   "endFrame": 1334,
+   "take": 0
+  },
+  {
+   "text": "Then he sends it all to a computer in Finland.",
+   "start": 44.55,
+   "end": 46.67,
+   "startFrame": 1337,
+   "endFrame": 1400,
+   "take": 0
+  },
+  {
+   "text": "Wait, a fish tank did that?",
+   "start": 46.74,
+   "end": 48.19,
+   "startFrame": 1402,
+   "endFrame": 1446,
+   "take": 0
+  },
+  {
+   "text": "The hacker never touches a single chip.",
+   "start": 48.26,
+   "end": 50.33,
+   "startFrame": 1448,
+   "endFrame": 1510,
+   "take": 0
+  },
+  {
+   "text": "Nobody notices. The guards watch the doors. The vault stays shut.",
+   "start": 50.4,
+   "end": 54.51,
+   "startFrame": 1512,
+   "endFrame": 1635,
+   "take": 0
+  },
+  {
+   "text": "Only a security program spots a strange flood of data leaving the tank.",
+   "start": 54.58,
+   "end": 58.79,
+   "startFrame": 1637,
+   "endFrame": 1764,
+   "take": 0
+  },
+  {
+   "text": "The security program is an AI that learned the network's normal habits.",
+   "start": 58.86,
+   "end": 62.83,
+   "startFrame": 1766,
+   "endFrame": 1885,
+   "take": 0
+  },
+  {
+   "text": "The casino guarded the vault. It forgot the fish.",
+   "start": 62.9,
+   "end": 65.82,
+   "startFrame": 1887,
+   "endFrame": 1975,
+   "take": 0
+  },
+  {
+   "text": "You see, a casino network is like a house with a locked door and a cat flap.",
+   "start": 65.89,
+   "end": 69.9,
+   "startFrame": 1977,
+   "endFrame": 2097,
+   "take": 0
+  },
+  {
+   "text": "The thermometer is a tiny computer with almost no protection.",
+   "start": 69.97,
+   "end": 73.62,
+   "startFrame": 2099,
+   "endFrame": 2209,
+   "take": 0
+  },
+  {
+   "text": "A burglar can't use the front door, so he crawls through the cat flap.",
+   "start": 73.69,
+   "end": 76.76,
+   "startFrame": 2211,
+   "endFrame": 2303,
+   "take": 0
+  },
+  {
+   "text": "Once inside, every room connects to the next.",
+   "start": 76.83,
+   "end": 79.88,
+   "startFrame": 2305,
+   "endFrame": 2396,
+   "take": 0
+  },
+  {
+   "text": "Total haul: no cash, no chips, one list of the richest gamblers in town.",
+   "start": 79.95,
+   "end": 84.95,
+   "startFrame": 2398,
+   "endFrame": 2548,
+   "take": 1
+  },
+  {
+   "text": "Ten gigabytes pour out of the fish tank, and the fish just keeps swimming.",
+   "start": 85.02,
+   "end": 88.99,
+   "startFrame": 2551,
+   "endFrame": 2670,
+   "take": 0
+  }
+ ]
+}
