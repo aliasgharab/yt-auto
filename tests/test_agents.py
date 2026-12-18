@@ -255,3 +255,9 @@ def test_write_script_backward_compatible_three_args(cfg):
 def test_script_facts_flags_out_of_range(cfg):
     facts = duo.script_facts(_script(20), cfg)
     assert "OUT OF RANGE" in facts and "line 0 (20 words)" in facts
+
+
+def test_parse_ebur128_reads_lra():
+    out = "    I:         -14.1 LUFS\n    LRA:         2.3 LU\n    True peak:\n      Peak:       -2.1 dBFS\n"
+    assert agents.parse_ebur128(out) == (-14.1, -2.1, 2.3)
+    assert agents.parse_ebur128("") == (None, None, None)

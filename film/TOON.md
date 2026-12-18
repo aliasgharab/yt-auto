@@ -12,8 +12,9 @@ format (~33,000 frames; MIT-licensed study kit by @caesarscales, notes in `docs/
 We match the craft bar; the cast, sets, stories and sound are always our own.
 
 ## FORMAT
-- 1080x1920, 30 fps, no letterbox. ~90 s, fixed (user, 2026-12-10; the reference channel's median is 60.5 s, so keep
-  the same pace and spend the extra half-minute on more story, never on slower shots). Frame 0 is already the hook happening:
+- 1080x1920, 30 fps, no letterbox. Length by the learn.py arm: ~60 s or ~90 s (2026-12-17 experiment; the
+  reference channel's median is 60.5 s, so keep the same pace either way and spend any extra time on more
+  story, never on slower shots). Frame 0 is already the hook happening:
   no intro, no title card, no logo. Frame 0 also shows the stakes in the world (a price tag, a count): in the
   Shorts feed it does a thumbnail's job. The script's search-first `hook_text` (at most ~5 words, e.g. "$2 TICKETS,
   $1M PROFIT") is readable IN THE WORLD by 2 s (a sign, a tag, a ticket, a headline), never as a title card or a flat
@@ -83,9 +84,13 @@ Every shot stacks **at least 4 of these 7 layers, always A or D, plus F and G**:
 Every noun and verb in the narration gets a visual. 3+ characters on screen in at least 25% of frames.
 
 ## CAMERA: one continuous flight
-- The camera moves on ~83% of frames (m) and never parks. Two speeds: a **fast eased move (0.3-0.6 s)**
-  into each new composition, then a **slow drift with ±1-3° roll** under the line (roll changing on
-  35-45% of frames), plus 1-2 px handheld noise and a real shake on impacts.
+- The camera moves on ~83% of frames (m) and never fully parks — but it *lands and holds*: pushes end
+  on a readable size (MS/INSERT usually) and hold near-still (0.02-0.08 frame-widths/s drift) while the
+  character acts; the 813-framing study behind the 2026-12-17 skill pack caps normal moves at
+  ~0.3 fw/s with eases of at least 12 frames, and locks off for payoffs. Two speeds: a **fast eased move
+  (0.3-0.6 s)** into each new composition, then a **slow drift with ±1-3° roll** under the line (roll
+  changing on 35-45% of frames), plus 1-2 px handheld noise and a real shake on impacts. Walk gait is
+  driven by **distance travelled**, never by time, so feet stay planted through an ease.
 - **New composition every 2.2 s or less** (m 2.1 s), made by camera moves, not cuts.
   **Hard cuts: 0-2 per Short, only on a word onset.**
 - Transition toolkit (rotate them): moving dissolve (6-10 frames, both shots moving the same way; the

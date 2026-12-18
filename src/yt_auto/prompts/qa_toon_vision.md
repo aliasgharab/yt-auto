@@ -19,6 +19,8 @@ This Short publishes automatically if you pass it, so judge it against the chann
 - a frame that shows only a hat, feet, legs or a torso with no face, a face cut off by the frame edge, or a
   face filling more than about 60% of the width
 - an empty set (no character, no named object doing something) or the camera inside a wall or object
+- the FIRST frame: it is the feed thumbnail, so it must show a character mid-act with the trick object
+  large/readable; an establishing shot, an empty set or a title-like frame here is a warn
 - broken drawings: a detached head or limbs, garbled shapes, black or frozen frames
 - more than one red ring, or a red ring around something that is not the trick object
 - anything that looks like a real person's photo/likeness or a known cartoon/brand character or logo

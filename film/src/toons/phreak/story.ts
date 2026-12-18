@@ -494,7 +494,8 @@ function updateWorld(f: number) {
 const BUY = {bro: D(2.5, 0, -0.75), pal: D(2.95, 0, 0.0), kid: D(2.3, 0, 0.55)};
 const walkIn = (from: V3, to: V3, f0: number, f1: number, f: number): {p: V3; w: number} => {
   const t = E.smooth(ramp(f, f0, f1)); const moving = f > f0 && f < f1;
-  return {p: lerp3(from, to, t), w: moving ? walk(f, f0, 2.2, 0.55).phase : -1};
+  const seg = Math.hypot(to[0] - from[0], to[1] - from[1], to[2] - from[2]);
+  return {p: lerp3(from, to, t), w: moving ? walk(f, f0, 2.2, 0.55, t * seg).phase : -1};
 };
 function actors(f: number, sec: Section): Actor[] {
   const out: Actor[] = [];

@@ -69,8 +69,13 @@ export const idle = (f: number, seed = 1) => ({
 });
 /** Blink: a 4-frame lid every 0.5-2.3 s. 0 = open, 1 = closed. */
 export const blinkAt = (f: number, seed: number) => { const per = 38 + (seed * 17) % 31, ph = (f + seed * 13) % per; return ph < 2 ? 0.5 : ph < 4 ? 1 : 0; };
-/** Walk cycle: travelled distance (m) and step phase 0..1. */
-export const walk = (f: number, f0: number, speed = 1.1, stride = 0.8) => { const t = Math.max(0, f - f0) / 30; return {dist: t * speed, phase: (t * speed / (2 * stride)) % 1}; };
+/** Walk cycle: travelled distance (m) and step phase 0..1. Pass `dist` (metres actually travelled along
+    the path) whenever the mover eases: phase follows distance, so feet stay planted through an ease-in/out
+    instead of skating at a constant cadence (System PDF §4.11). Without it, dist assumes constant speed. */
+export const walk = (f: number, f0: number, speed = 1.1, stride = 0.8, dist?: number) => {
+  const d = dist ?? (Math.max(0, f - f0) / 30) * speed;
+  return {dist: d, phase: (d / (2 * stride)) % 1};
+};
 /** Quantise values used in card keys (never coarser than 0.02 for motion). */
 export const q = (x: number, n = 2) => Math.round(x * 10 ** n) / 10 ** n;
 /** Expression timeline: [[frame, expr], ...] -> the expression at f. */
