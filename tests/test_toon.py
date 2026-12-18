@@ -18,9 +18,27 @@ def _cfg(tmp_path, **extra):
 
 def test_word_range_is_the_fixed_90_s_budget():
     cfg = {"formats": {"toon": {"words": [170, 230]}}}
-    assert toon.word_range(cfg, {"length": "s45"}) == (170, 230)    # an old row's length pick is ignored now
+    assert toon.word_range(cfg, {"length": "s45"}) == (170, 230)    # a retired arm falls back to the config budget
     assert toon.word_range(cfg, None) == (170, 230)
     assert toon.word_range({}, None) == (285, 305)    # ~90 s: the storyteller reads ~3.2-3.4 words/s
+    assert toon.word_range(cfg, {"length": "s60"}) == (185, 215)    # the 60 s arm, config-independent
+    assert toon.speech_range({"length": "s60"}) == (52.0, 68.0)
+    assert toon.speech_range({"length": "s45"}) == toon.SPEECH_S
+    assert toon.speech_range(None) == toon.SPEECH_S
+
+
+def test_advisory_qa_helpers():
+    assert toon.title_flags("The Ancient Jar That Warned an Empire") == []
+    assert toon.title_flags("The Science Behind Slot Machines")       # banned phrase + 5 words
+    assert toon.title_flags("Why Does This Happen?")
+    assert toon.title_flags("The Lottery Rule Nobody Read Except One Student")  # 8 words
+    assert any("Every" in f for f in toon.title_flags("Every Memory Has a Price"))
+    st = toon.speech_timing([{"s": 0.0, "e": 0.2}, {"s": 59.0, "e": 59.6}], 60.4)
+    assert st == {"first_start_s": 0.0, "end_gap_s": 0.8}
+    assert toon.speech_timing([], 60.0) is None
+    assert toon.colour_means(bytes([255, 0, 0] * 4), 2, 2) == (255.0, 255.0)   # pure red: V=S=255
+    assert toon.colour_means(bytes([0, 0, 0] * 4), 2, 2) == (0.0, 0.0)
+    assert toon.colour_means(b"", 2, 2) is None
 
 
 def test_title_uses_the_lever_style_then_best_then_any():
@@ -299,7 +317,8 @@ def test_qa_checks_fail_on_motion_faces_and_loudness(tmp_path, monkeypatch):
     (job / "script.json").write_text(json.dumps({"slug": "demo"}))
     (job / "metadata.json").write_text(json.dumps({"title": "The Call Nobody Paid For", "speech_coverage": 0.97,
                                                    "description": "x\n\nSources:\n• A: https://a.org"}))
-    monkeypatch.setattr(agents, "ebur128", lambda v: (-17.2, -3.0))
+    monkeypatch.setattr(agents, "ebur_loudness", lambda v: (-17.2, -3.0, 1.6))
+    monkeypatch.setattr(toon, "colour_stats", lambda v: None)
     monkeypatch.setattr(agents, "black_gaps", lambda v, d: [])
     monkeypatch.setattr(toon, "motion_gate", lambda cfg, v, j: {"passed": False, "fails": ["avg moving area %"],
                                                                 "values": {"avg moving area %": 26.6}})
@@ -323,7 +342,8 @@ def test_qa_checks_pass(tmp_path, monkeypatch):
     (job / "thumbnail.jpg").write_bytes(b"x")
     (job / "script.json").write_text(json.dumps({"slug": "demo"}))
     (job / "metadata.json").write_text(json.dumps({"title": "T", "speech_coverage": 0.99, "description": "• A: https://a.org"}))
-    monkeypatch.setattr(agents, "ebur128", lambda v: (-14.0, -3.4))
+    monkeypatch.setattr(agents, "ebur_loudness", lambda v: (-14.0, -3.4, 1.6))
+    monkeypatch.setattr(toon, "colour_stats", lambda v: None)
     monkeypatch.setattr(agents, "black_gaps", lambda v, d: [])
     monkeypatch.setattr(toon, "motion_gate", lambda cfg, v, j: {"passed": True, "fails": [], "values": {"avg moving area %": 36.8}})
     monkeypatch.setattr(toon, "faces_check", lambda cfg, slug: (True, "OK"))
@@ -349,7 +369,7 @@ def test_config_has_the_toon_format_and_levers():
     lv = learn.levers_for(cfg, "toon")
     assert set(lv["title_style"]) == set(toon.TITLE_STYLES)
     assert set(lv["hook_style"]) == {"action", "paradox", "you", "rule"}
-    assert "length" not in lv                          # toons are a fixed ~90 s (user, 2026-12-10)
+    assert set(lv["length"]) == {"s60", "s90"}         # 60 s vs 90 s experiment arm (2026-12-17)
     assert cfg["formats"]["toon"]["words"] == [285, 305]
     assert cfg["toon"]["kaggle"]["queue_timeout_min"] == 10
     assert cfg["toon"]["director_model"] == "sonnet" and cfg["toon"]["writer_model"] == "sonnet"
@@ -484,6 +504,14 @@ def test_fit_length_rewrites_twice_then_gives_up(tmp_path, monkeypatch):
     with pytest.raises(RuntimeError, match="even after a rewrite"):
         toon.fit_length(cfg, sc, job, {"duration": 72.2, "lines": []})
     assert toon.fit_length(cfg, sc, job, {"duration": 90.0, "lines": []})[1]["duration"] == 90.0
+
+
+def test_fit_length_honours_the_s60_arm(tmp_path):
+    job = tmp_path / "job"
+    job.mkdir()
+    cfg = {"_root": tmp_path, "film": {"dir": "film"}}
+    sc = {**_sc(lines=[{"text": " ".join(["w"] * 200)}]), "levers": {"length": "s60"}}
+    assert toon.fit_length(cfg, sc, job, {"duration": 60.0, "lines": []})[1]["duration"] == 60.0   # in s60 range, untouched
 
 
 def test_unregister_drops_the_short_from_root(tmp_path):

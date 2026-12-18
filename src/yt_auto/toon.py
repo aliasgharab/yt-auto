@@ -1,4 +1,5 @@
-"""Toon format: 90 s vertical cartoon story Shorts (rules: film/TOON.md; research + plan: docs/toon-format.md).
+"""Toon format: vertical cartoon story Shorts, length by the learn.py arm (60/90 s; rules: film/TOON.md;
+research + plan: docs/toon-format.md).
 
   build_toon(cfg, topic, job)   script (toon_writer) -> script check -> narration JSON -> voice (Kaggle T4, CPU
                                 fallback) -> scenes (headless Claude Code, toon_director) -> face check -> music + SFX
@@ -32,6 +33,11 @@ PAUSE = 0.07                 # between lines (phreak: 0.06-0.07 s; TOON.md: no p
 TITLE_STYLES = ("that_did", "doesnt_work", "nobody", "why_group", "breaks_rule")
 SPEECH_S = (82.0, 95.0)      # narration length a toon may have: ~90 s Shorts, fixed (user, 2026-12-10)
 WANT_S = 89.0               # the narration length a rewrite aims for
+# Length experiment (2026-12-17, Rick's Clips research: 55-66 s was his winning bin): learn.py picks the arm,
+# so the channel's own rewards arbitrate 60 s vs 90 s instead of one-off comparisons. Unknown arms (a retired
+# row's pick) fall back to s90, the config budget.
+LENGTHS = {"s60": {"words": (185, 215), "speech": (52.0, 68.0)},
+           "s90": {"words": None, "speech": SPEECH_S}}   # words None -> formats.toon.words from config
 INTENTS = ("informational", "how-to", "comparison", "problem-solving")
 CAPTION_STYLES = ("curiosity", "direct", "relatable")
 GENERIC_TAGS = {"fyp", "foryou", "foryoupage", "fy", "viral", "viralvideo", "trending", "trend", "explore", "explorepage",
@@ -62,10 +68,19 @@ def _queue_min(t: dict) -> float | None:
 
 
 def word_range(cfg: dict, levers: dict | None = None) -> tuple[int, int]:
-    """The writer's word budget: formats.toon.words. Toons are a fixed ~90 s (user, 2026-12-10), so there is no
-    length lever any more; an old row's `length` pick is ignored."""
+    """The writer's word budget for the length arm learn.py picked: s60 is the fixed ~200-word budget
+    (~60 s at the storyteller's ~3.3 words/s); s90 (and any unknown/retired arm) uses formats.toon.words."""
+    arm = LENGTHS.get(str((levers or {}).get("length") or ""))
+    if arm and arm["words"]:
+        return arm["words"]
     lo, hi = tcfg(cfg)["words"]
     return int(lo), int(hi)
+
+
+def speech_range(levers: dict | None = None) -> tuple[float, float]:
+    """The narration-length range fit_length enforces for the length arm (speech seconds, not duration)."""
+    arm = LENGTHS.get(str((levers or {}).get("length") or ""))
+    return arm["speech"] if arm else SPEECH_S
 
 
 def toon_title(sc: dict) -> str:
@@ -190,6 +205,59 @@ def motion_summary(res: dict) -> str:
     v = res.get("values") or {}
     keys = ["anything moving %", "dead frames %", "avg moving area %", "composition change every s", "hard cuts"]
     return ", ".join(f"{k} {v[k]:.1f}" for k in keys if k in v)
+
+
+# Advisory measurements (2026-12-17 research: report, never fail a build on these alone -- they are
+# reference-channel ranges, and duration/pace stay governed by the length arm, not by Rick's numbers).
+def title_flags(title: str) -> list[str]:
+    """Title patterns the research associates with flops: textbook phrasing, a question, >7 words."""
+    t = " ".join(str(title or "").split())
+    low = t.lower()
+    flags = []
+    for bad in ("science behind", "actually work", "hates you"):
+        if bad in low:
+            flags.append(f"banned phrase {bad!r}")
+    if low.startswith("every "):
+        flags.append("starts with 'Every'")
+    if t.endswith("?"):
+        flags.append("question mark")
+    if len(t.split()) > 7:
+        flags.append(f"{len(t.split())} words (reference titles run 4-7)")
+    return flags
+
+
+def speech_timing(words: list, duration: float) -> dict | None:
+    """First word start and last-word-to-end gap from word timings [{s, e}, ...]; None if unusable."""
+    pts = [(float(w.get("s")), float(w.get("e"))) for w in words or []
+           if isinstance(w, dict) and w.get("s") is not None and w.get("e") is not None]
+    if not pts or not duration:
+        return None
+    return {"first_start_s": round(min(s for s, _ in pts), 2),
+            "end_gap_s": round(float(duration) - max(e for _, e in pts), 2)}
+
+
+def colour_means(data: bytes, w: int = 90, h: int = 160) -> tuple[float, float] | None:
+    """Mean HSV brightness/saturation (0-255) over raw RGB frames w*h*3 bytes each; None if no full frame."""
+    from PIL import Image, ImageStat
+    n = len(data) // (w * h * 3)
+    if not n:
+        return None
+    tot_v = tot_s = 0.0
+    for i in range(n):
+        img = Image.frombytes("RGB", (w, h), data[i * w * h * 3:(i + 1) * w * h * 3]).convert("HSV")
+        _h, s, v = ImageStat.Stat(img).mean
+        tot_s, tot_v = tot_s + s, tot_v + v
+    return round(tot_v / n, 1), round(tot_s / n, 1)
+
+
+def colour_stats(video) -> tuple[float, float] | None:
+    """1 fps frames at 90x160 through colour_means (the research's measurement shape)."""
+    try:
+        r = subprocess.run(["ffmpeg", "-v", "error", "-i", str(video), "-vf", "fps=1,scale=90:160:flags=area",
+                            "-pix_fmt", "rgb24", "-f", "rawvideo", "-"], capture_output=True, timeout=600)
+        return colour_means(r.stdout) if r.returncode == 0 else None
+    except Exception:  # noqa: BLE001 - advisory only
+        return None
 
 
 # ---------------------------------------------------------------- 1. script
@@ -787,13 +855,15 @@ def motion_gate(cfg: dict, video: Path, job: Path, force: bool = False) -> dict:
 
 def qa_checks(cfg: dict, job: Path, add, facts: dict) -> None:
     """Toon gates: loudness -14 LUFS, speech heard, motion gate PASS, face check OK, no blank stretch, metadata."""
-    from .agents import black_gaps, ebur128
+    from .agents import black_gaps, ebur_loudness
     job = Path(job)
     video = job / "video.mp4"
     meta = json.loads((job / "metadata.json").read_text()) if (job / "metadata.json").exists() else {}
     sc = json.loads((job / "script.json").read_text()) if (job / "script.json").exists() else {}
-    lufs, peak = ebur128(video)
-    facts.update({"lufs": lufs, "peak_dbfs": peak})
+    lufs, peak, lra = ebur_loudness(video)
+    facts.update({"lufs": lufs, "peak_dbfs": peak, "lra": lra})
+    if lra is not None and lra > 3.0:   # advisory: the reference channel sits ~2.3 LU; measured, not the loudnorm LRA= target
+        add("warn", f"loudness range {lra} LU (reference ~2.3, advisory only)")
     if lufs is None or not -15.0 <= lufs <= -13.0:
         add("fail", f"loudness {lufs} LUFS (want -14 +/- 1)")
     elif peak is not None and peak > -1.0:
@@ -826,8 +896,26 @@ def qa_checks(cfg: dict, job: Path, add, facts: dict) -> None:
     dur = float(facts.get("duration_s") or meta.get("duration_s") or 0)
     gaps = black_gaps(video, dur)
     add("fail" if gaps else "ok", f"blank frames > 2 s at (start s, end s): {gaps}" if gaps else "no blank frames")
+    cs = colour_stats(video)   # advisory ranges from the 31-short research (HSV means, 0-255)
+    if cs:
+        facts["brightness"], facts["saturation"] = cs
+        if not (130 <= cs[0] <= 170 and 95 <= cs[1] <= 130):
+            add("warn", f"colour brightness {cs[0]:.0f}, saturation {cs[1]:.0f} (reference 130-170 / 95-130, advisory only)")
+    if sc.get("slug") and dur:   # advisory: speech from frame 0, short tail after the last word
+        wf = film_root(cfg) / "public" / "voice" / f"{sc['slug']}.words.json"
+        try:
+            st = speech_timing(json.loads(wf.read_text()) if wf.exists() else [], dur)
+        except Exception:  # noqa: BLE001 - advisory only
+            st = None
+        if st:
+            facts["speech_timing"] = st
+            if st["first_start_s"] > 0.25 or not (0.4 <= st["end_gap_s"] <= 1.5):
+                add("warn", f"speech timing first word at {st['first_start_s']} s, ends {st['end_gap_s']} s before the end "
+                            f"(reference 0.00 s / 0.4-1.0 s tail, advisory only)")
     title, desc = meta.get("title", ""), meta.get("description", "")
     add("ok" if title and len(title) <= 100 and "Explained in Under" not in title else "fail", f"toon title: {title!r}")
+    if title_flags(title):       # advisory only: the winnable patterns still come from the title_style lever
+        add("warn", f"toon title style flags (advisory): {', '.join(title_flags(title))}")
     srcs = len(re.findall(r"^• .+: https?://", desc, re.M))
     add("ok" if srcs >= 1 else "warn", f"{srcs} checked source(s) credited")
     add("ok" if (job / "thumbnail.jpg").exists() else "warn", "topic thumbnails made" if (job / "thumbnail.jpg").exists()
@@ -957,12 +1045,12 @@ def gate_script(cfg: dict, sc: dict, topic, past, guidance, fb, levers, rewrites
 
 
 def fit_length(cfg: dict, sc: dict, job: Path, timings: dict) -> tuple[dict, dict]:
-    """The voice decides the length: narration outside SPEECH_S gets up to TWO rewrites of the same story to the
+    """The voice decides the length: narration outside the arm's speech range gets up to TWO rewrites of the same story to the
     word count that measured voice would need, re-voicing after each. One rewrite is not always enough: the pace
     drifts between drafts (2026-12-13: 303 words at 96 s, the ~280-word rewrite voiced at 102 s -- CPU pace is
     not the T4 pace, and line lengths move it too). Still outside -> RuntimeError (heal.diagnose maps it to
     timeout/resume, never a 75 s 'Short', never a bug)."""
-    lo, hi = SPEECH_S
+    lo, hi = speech_range(sc.get("levers") or {})
     for attempt in range(3):
         d = float(timings["duration"])
         if lo <= d <= hi:
@@ -970,7 +1058,7 @@ def fit_length(cfg: dict, sc: dict, job: Path, timings: dict) -> tuple[dict, dic
         if attempt == 2:
             break
         words = sum(len(ln["text"].split()) for ln in sc["lines"])
-        want = word_target(words, d)
+        want = word_target(words, d, want_s=(lo + hi) / 2)
         print(f"  narration is {d:.1f} s ({words} words), outside {lo:.0f}-{hi:.0f} s: rewriting to ~{want} words", flush=True)
         new = write_script(cfg, sc["subject"], [], "", [
             f"LENGTH: the voiced narration of your last draft ran {d:.0f} seconds at {words} words "

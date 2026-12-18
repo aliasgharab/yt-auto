@@ -21,6 +21,11 @@ Produce exactly $n video ideas.
 - notes: 1-3 sentences on why this should work now, citing the specific signal(s) with their URLs (and their
   real view/point counts where relevant; never invent numbers), plus one reliable public source for the story.
 
+CONCEPT GATE (every idea must state all four in its topic/notes; reject ideas that cannot): one person
+does one strange physical act with a specific object; the hidden mechanism in at most two plain sentences;
+one physical payoff image; a documented true event, law, invention or experiment behind it. Also reject
+any story the SIGNALS show already made as a popular Short/TikTok/Reel (copies of made stories get
+~nothing; check with the signal titles and view counts before proposing it).
 WHAT WORKS (the idea decides the views, not the craft): a person, a trick and a twist, never an explainer.
 Lanes, strongest first: money, cons, gambling, lotteries, betting, heists, scams, loopholes and fortunes (tech
 hacks and phone phreaks fit here); then crazy-sounding old tech that worked; psychology tricks; weird rules or

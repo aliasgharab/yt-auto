@@ -355,12 +355,23 @@ def _job_style(job: Path) -> str:
 TITLE_RE = re.compile(r".+ Explained in Under \d+ Minutes?$")
 
 
-def ebur128(video: Path) -> tuple[float | None, float | None]:
-    out = subprocess.run(["ffmpeg", "-hide_banner", "-i", str(video), "-af", "ebur128=peak=true", "-f", "null", "-"],
-                         capture_output=True, text=True, timeout=600).stderr
+def parse_ebur128(out: str) -> tuple[float | None, float | None, float | None]:
+    """(integrated LUFS, true peak dBFS, loudness range LU) from ffmpeg ebur128 stderr text."""
     i = re.findall(r"I:\s+(-?[\d.]+) LUFS", out)
     p = re.findall(r"Peak:\s+(-?[\d.]+) dBFS", out)
-    return (float(i[-1]) if i else None), (float(p[-1]) if p else None)
+    lra = re.findall(r"LRA:\s+(-?[\d.]+) LU", out)
+    return (float(i[-1]) if i else None), (float(p[-1]) if p else None), (float(lra[-1]) if lra else None)
+
+
+def ebur_loudness(video: Path) -> tuple[float | None, float | None, float | None]:
+    out = subprocess.run(["ffmpeg", "-hide_banner", "-i", str(video), "-af", "ebur128=peak=true", "-f", "null", "-"],
+                         capture_output=True, text=True, timeout=600).stderr
+    return parse_ebur128(out)
+
+
+def ebur128(video: Path) -> tuple[float | None, float | None]:
+    lufs, peak, _lra = ebur_loudness(video)
+    return lufs, peak
 
 
 def black_gaps(video: Path, duration: float, min_s: float = 2.0, fps: int = 4) -> list[tuple[float, float]]:
@@ -499,7 +510,7 @@ def deterministic_checks(job: Path, cfg: dict | None = None) -> tuple[list[tuple
     facts["duration_s"] = round(dur, 2)
     vs = [s for s in info.get("streams", []) if s.get("codec_type") == "video"]
     aus = [s for s in info.get("streams", []) if s.get("codec_type") == "audio"]
-    lo, hi = (100, 240) if film else (300, 900) if fmt == "compilation" else (80, 100) if toon else (15, 60)   # toons: ~90 s (user, 2026-12-16: 80-100 s)
+    lo, hi = (100, 240) if film else (300, 900) if fmt == "compilation" else (48, 100) if toon else (15, 60)   # toons: both length arms (s60/s90, 2026-12-17); fit_length enforces the arm itself
     if not lo <= dur <= hi:
         add("fail", f"duration {dur:.1f}s outside {lo}-{hi}s")
     else:

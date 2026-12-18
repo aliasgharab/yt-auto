@@ -387,3 +387,32 @@ No toon reached YouTube in the first week of the toon-only channel. Causes and f
 - **Kaggle queue**: `queue_timeout_min: 10`, and after one "no T4 free" the rest of the run uses the CPU at once.
 - **Budget meter**: every director session is metered (killed ones too, from the stream) and flushed right away.
   `llm.budget.weekly_tokens` may need retuning once real numbers come in.
+
+## 11. Rick's Clips pack v2 (2026-12-17): length experiment + advisory gates
+
+Downloads: a 31-short measured study (299.9M views), an 8-step system doc (camera rules from 813 framings,
+animation-as-numbers) and a Blender skill kit. The Blender kit is **not** adopted (Windows/interactive,
+~5 h Cycles renders vs our headless Remotion on Kaggle's T4 in ~6.5 min); its numbers are. The study
+largely confirms section 1 (idea/title decide; production is the floor) on a bigger sample. What changed:
+
+- **Length is an experiment again.** `learn` picks `s60` (185-215 words, speech 52-68 s) or `s90`
+  (config budget, speech 82-95 s) per toon (`toon.LENGTHS`/`word_range`/`speech_range`; `fit_length`
+  enforces the arm's range). The study's 55-66 s winning bin is confounded (it arrived with better
+  visuals; n=3 over 66 s), so the channel's own rewards arbitrate rather than a one-off comparison.
+  The QA duration bound widened to 48-100 s to admit both arms.
+- **Concept gate** (writer + story check rule 8 + research prompt): one person, one strange physical act
+  with a specific object, mechanism in <=2 sentences, one payoff image, documented true core. Missing
+  pieces are a *fix* (rewrite), not a reject, so a misfiring gate cannot silently empty a night.
+- **Advisory QA** (`toon.qa_checks`, warn-only, recorded in facts): measured loudness range (the
+  `loudnorm LRA=11` parameter is a target ceiling, not the output — phreak measured 1.6 LU),
+  brightness/saturation HSV means vs the reference ranges, speech start/end-gap from word timings,
+  and title style flags. Duration/pace stay governed by the length arm, not Rick's.
+- **Camera/motion**: TOON.md now says land-and-hold (<=0.3 fw/s normal moves, >=12 f eases) alongside
+  the creep/roll language; `qa_motion.py` reports camera hard-stop landings as advisory; walk gait is
+  distance-driven (`motion.ts walk`, all three `walkIn` copies) so feet stay planted through eases.
+- **Sets**: the writer asks for 4-6 distinct locations across >=2 lighting states (hits run 5-13 places).
+- **Frame 0** is in the vision QA checklist (character mid-act, trick object readable).
+
+Deliberately not adopted: real-recorded SFX and scene-lit cards (conflict with the code-made-audio rule
+and the pure-white-face measurement), and the skill's dissolve ban (dissolves are 27% of the reference
+channel's framing starts; our moving dissolves stay).

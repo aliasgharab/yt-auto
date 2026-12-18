@@ -747,7 +747,8 @@ function stackSway(f: number) { return (0.04 + 0.08 * ramp(f, B.whole9, B.stack 
 // ---------- actors ----------
 const walkIn = (from: V3, to: V3, f0: number, f1: number, f: number, speed = 2.0): {p: V3; w: number} => {
   const t = E.smooth(ramp(f, f0, f1)); const moving = f > f0 && f < f1;
-  return {p: lerp3(from, to, t), w: moving ? walk(f, f0, speed, 0.55).phase : -1};
+  const seg = Math.hypot(to[0] - from[0], to[1] - from[1], to[2] - from[2]);
+  return {p: lerp3(from, to, t), w: moving ? walk(f, f0, speed, 0.55, t * seg).phase : -1};
 };
 function actors(f: number, sec: Section): Actor[] {
   const out: Actor[] = [];

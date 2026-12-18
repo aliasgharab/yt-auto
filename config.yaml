@@ -140,8 +140,9 @@ formats:
     scenes: [14, 24]
   toon:
     size: [1080, 1920]
-    words: [285, 305]          # ~90 s Shorts, fixed for now (user, 2026-12-10): the storyteller reads ~3.2-3.4
-                               # words/s (232 words voiced to 72 s on 2026-12-09); toon.SPEECH_S checks the voice
+    words: [285, 305]          # the s90 arm's budget (~90 s; user, 2026-12-10): the storyteller reads ~3.2-3.4
+                               # words/s (232 words voiced to 72 s on 2026-12-09); the s60 length arm
+                               # overrides this in toon.word_range, and toon.speech_range checks the voice
 
 render:
   fps: 30
@@ -216,6 +217,9 @@ learning:
           paradox: "HOOK: the paradox formula: a contradiction stated as fact."
           you: "HOOK: the you formula: a direct challenge to the viewer."
           rule: "HOOK: the rule formula: a rule or legend, then the turn."
+        length:                # 60 s vs 90 s experiment (2026-12-17): the arm sets the word budget and the
+          s60: "LENGTH: the tight ~60 s cut: one act, one escalation, mechanism, payoff. No second escalation."   # speech range fit_length enforces (toon.LENGTHS)
+          s90: "LENGTH: the full ~90 s cut: the extra beat goes to story (escalation or a bigger twist), never slower shots."
   views_weight: 0.5
   retention_weight: 0.5
   platform_weights:          # reward = weighted mix of each platform's percentile score (user, 2026-12-10: grow all
