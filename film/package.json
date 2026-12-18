@@ -9,7 +9,7 @@
   },
   "private": true,
   "dependencies": {
-    "@remotion/cli": "4.0.545",
+    "@remotion/cli": "4.0.550",
     "@remotion/google-fonts": "4.0.545",
     "@remotion/media": "4.0.549",
     "@types/three": "^0.187.0",
