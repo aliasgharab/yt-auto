@@ -1,0 +1,29 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  // Project-local autonomy (Ali, 2026-12-13): yt-auto is a fully autonomous
+  // project — commits, PRs, issues and publishing run without asking.
+  // Project rules load after the global ones, so these allows win.
+  // Only applies when the OpenCode session's location is inside this folder.
+  "permissions": [
+    { "action": "shell", "resource": "git commit *", "effect": "allow" },
+    { "action": "shell", "resource": "git push *", "effect": "allow" },
+    { "action": "shell", "resource": "gh issue *", "effect": "allow" },
+    { "action": "shell", "resource": "gh pr *", "effect": "allow" },
+    { "action": "shell", "resource": "gh repo *", "effect": "allow" },
+    { "action": "shell", "resource": "gh release *", "effect": "allow" },
+    { "action": "github_issue_write", "resource": "*", "effect": "allow" },
+    { "action": "github_create_pull_request", "resource": "*", "effect": "allow" },
+    { "action": "github_update_pull_request", "resource": "*", "effect": "allow" },
+    { "action": "github_merge_pull_request", "resource": "*", "effect": "ask" },
+    { "action": "github_pull_request_review_write", "resource": "*", "effect": "allow" },
+    { "action": "github_add_issue_comment", "resource": "*", "effect": "allow" },
+    { "action": "github_update_issue_comment", "resource": "*", "effect": "allow" },
+    { "action": "github_create_branch", "resource": "*", "effect": "allow" },
+    { "action": "github_create_or_update_file", "resource": "*", "effect": "allow" },
+    { "action": "github_push_files", "resource": "*", "effect": "allow" },
+    { "action": "github_delete_file", "resource": "*", "effect": "ask" },
+    { "action": "github_delete_repository", "resource": "*", "effect": "ask" },
+    { "action": "shell", "resource": "sudo *", "effect": "ask" },
+    { "action": "shell", "resource": "rm -rf *", "effect": "ask" }
+  ]
+}
