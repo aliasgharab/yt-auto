@@ -16,6 +16,8 @@ export type Outfit = {
   hood?: string; backpack?: string; tie?: string; cheeks?: string; slim?: boolean; round?: boolean; bushy?: boolean; apronStripe?: string;
   /** more extras (off by default): a full beard below the mouth, a lanyard with a badge, a loupe on a cord, headphones */
   beard?: string; lanyard?: string; loupe?: boolean; headphones?: string;
+  /** a coloured band round a cap's crown, and a bow tie at the collar (both off by default) */
+  hatBand?: string; bow?: string;
 };
 export type Pose = {
   expr: Expr; look?: number; armL?: Arm; armR?: Arm; armL2?: Arm; armR2?: Arm; mixL?: number; mixR?: number;
@@ -26,7 +28,7 @@ export type Pose = {
 };
 
 type Pt = [number, number];
-export type Prop = 'whistle' | 'phone' | 'coin' | 'brochure' | 'brochureOpen' | 'cup' | 'calc' | 'envelope' | 'ticket' | 'fan' | 'check' | 'mug' | 'loupe' | 'pizza' | 'coupon' | 'page';
+export type Prop = 'whistle' | 'phone' | 'coin' | 'brochure' | 'brochureOpen' | 'cup' | 'calc' | 'envelope' | 'ticket' | 'fan' | 'check' | 'mug' | 'loupe' | 'pizza' | 'coupon' | 'page' | 'bag';
 const D2R = Math.PI / 180;
 
 // hand targets relative to the shoulder, for the LEFT arm (o = outward, + is away from the body; dy down)
@@ -126,6 +128,7 @@ function hat(g: CanvasRenderingContext2D, R: number, o: Outfit, look: number) {
   if (o.hat === 'cap' || o.hat === 'capBack') {
     g.beginPath(); g.ellipse(0, -0.5 * R, R * 1.04, R * 0.62, 0, Math.PI, 0); g.closePath(); g.fillStyle = c; g.fill(); g.lineWidth = 9; g.strokeStyle = INK; g.stroke();
     stroke(g, [[0, -1.1 * R], [0, -0.52 * R]], 4, 'rgba(0,0,0,.35)'); ell(g, 0, -1.1 * R, 9, 6, c, 5);
+    if (o.hatBand) { g.beginPath(); g.ellipse(0, -0.5 * R, R * 1.0, R * 0.24, 0, Math.PI, Math.PI * 2); g.lineWidth = 16; g.strokeStyle = o.hatBand; g.stroke(); }
     if (o.hat === 'cap') { g.beginPath(); g.ellipse(look * 30 + 40, -0.5 * R, R * 0.78, R * 0.16, 0.08, 0, Math.PI * 2); g.fillStyle = c; g.fill(); g.lineWidth = 8; g.stroke(); }
     else { g.beginPath(); g.ellipse(-R * 0.9, -0.82 * R, R * 0.38, R * 0.13, 0.5, 0, Math.PI * 2); g.fillStyle = c; g.fill(); g.lineWidth = 8; g.stroke(); }
   }
@@ -211,6 +214,10 @@ function prop(g: CanvasRenderingContext2D, kind: Prop, hand: Pt) {
     } else if (kind === 'page') {                                 // a paper resume held up
       g.rotate(-0.1); g.translate(0, -48); card(66, 88, '#fdfcf6', 3);
       for (let k = 0; k < 6; k++) stroke(g, [[-22, -32 + k * 12], [k % 3 === 2 ? 4 : 22, -32 + k * 12]], 4, '#9a9aa8');
+    } else if (kind === 'bag') {                                  // a sparkly handbag on a strap
+      g.translate(0, -10); stroke(g, [[-22, -8], [-18, -52], [18, -52], [22, -8]], 7);
+      rrect(g, -42, -8, 84, 62, 14); g.fillStyle = '#b44fd8'; g.fill(); g.stroke(); rrect(g, -42, -8, 84, 18, 8); g.fillStyle = '#e29af0'; g.fill(); g.stroke();
+      for (const [x, y] of [[-22, 24], [6, 36], [24, 18], [-6, 18]]) { stroke(g, [[x - 7, y], [x + 7, y]], 3, '#ffffff'); stroke(g, [[x, y - 7], [x, y + 7]], 3, '#ffffff'); }
     } else if (kind === 'check') {                                // a big prize cheque
       g.rotate(-0.08); g.translate(0, -36); card(170, 74, '#f3fbef', 6); stroke(g, [[-70, 14], [40, 14]], 4, '#6a6a7a');
       g.fillStyle = '#2f8a5a'; g.font = '30px "Lilita One"'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('$$$', 52, -12);
@@ -268,6 +275,10 @@ export function drawToon(g: CanvasRenderingContext2D, o: Outfit, p: Pose) {
   if (o.loupe && !(p.props ?? []).includes('loupe')) {           // the loupe hangs on its cord while it is not in the hand
     g.beginPath(); g.moveTo(cx + 26, shY - 22); g.quadraticCurveTo(cx + 70, shY + 60, cx + 54, shY + 150); g.lineWidth = 4; g.strokeStyle = INK; g.stroke();
     ell(g, cx + 54, shY + 172, 22, 22, '#cfeaf6', 7); ell(g, cx + 48, shY + 166, 6, 6, '#ffffff');
+  }
+  if (o.bow) {
+    for (const s of [-1, 1]) { g.beginPath(); g.moveTo(cx, shY + 2); g.lineTo(cx + s * 40, shY - 16); g.lineTo(cx + s * 40, shY + 20); g.closePath(); g.fillStyle = o.bow; g.fill(); g.lineWidth = 6; g.strokeStyle = INK; g.stroke(); }
+    ell(g, cx, shY + 2, 11, 11, o.bow, 6);
   }
   if (o.tie) { g.beginPath(); g.moveTo(cx - 10, shY - 6); g.lineTo(cx + 10, shY - 6); g.lineTo(cx + 15, shY + 96); g.lineTo(cx, shY + 116); g.lineTo(cx - 15, shY + 96); g.closePath(); g.fillStyle = o.tie; g.fill(); g.lineWidth = 5; g.strokeStyle = INK; g.stroke(); }
   if (o.backpack) for (const s of [-1, 1]) { rrect(g, cx + s * 50 - 11, shY - 26, 22, 150, 9); g.fillStyle = o.backpack; g.fill(); g.lineWidth = 6; g.strokeStyle = INK; g.stroke(); }

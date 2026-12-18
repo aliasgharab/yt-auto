@@ -861,6 +861,145 @@ def resumedice():
     return mix * 0.9
 
 
+def purifierfree():
+    """The casino fish tank hack: a light G-major pluck bed at 104 bpm; curious minor at "Wait" (the twist), bright C-major
+    for the house analogy ("You see, ..."). SFX are cued from the word timings: whooshes on the fast moves, chimes on reveals,
+    foley (clicks, coins, bloops, thuds) on the actions."""
+    cue, lines = cues('purifierfree')
+    F = lambda fr: fr / FPS  # noqa: E731
+    end = lines[-1]['endFrame'] + 22
+    total = end / FPS + 0.3
+    music = bed(total, 104, ['G', 'Em', 'C', 'D'], quiet=[(F(cue(19, 'it') - 1), F(cue(19, 'fish') + 6))],
+                bright_from=F(cue(20, 'you')),
+                sections=[(F(lines[7]['startFrame']), ['Em', 'C', 'G', 'D']),                       # far away: the hacker, a cooler turn
+                          (F(lines[14]['startFrame']), ['Am', 'F', 'Dm', 'E7']),                    # the twist: minor
+                          (F(cue(20, 'you')), ['C', 'G', 'Am', 'F'])])                              # the analogy: bright
+    fx = np.zeros_like(music)
+    hit_ = lambda fr, sig, v: add(fx, sig, max(0.0, F(fr)), v)  # noqa: E731
+    sw = lambda fr, d=0.4, v=0.4, up=True: add(fx, whoosh(d, up), max(0.0, F(fr) - 0.1), v)  # noqa: E731
+    # 0 hook: the list slides out of the thermometer, the sign, the fish
+    hit_(2, chime(), 0.4)
+    sw(cue(0, 'high-roller') - 14)
+    hit_(cue(0, 'list'), glock(1568, 0.5), 0.25)
+    sw(cue(0, 'thermometer') - 8, 0.35, 0.35)
+    hit_(cue(0, 'thermometer') + 2, pizz(392, 0.4), 0.45)
+    hit_(cue(0, 'tank') - 14, boing(0.5, 240, 140), 0.3)
+    # 1-3 the casino's gadgets, the tank, the thermometer clipped in, the guards and the firewall wall
+    sw(lines[1]['startFrame'] - 2, 0.35, 0.35)
+    for k, w in enumerate(['you', 'casino', 'gadgets']):
+        hit_(cue(1, w), glock([784, 988, 1175][k], 0.4), 0.2)
+    for fr in range(lines[1]['startFrame'] + 8, lines[1]['endFrame'], 11):                        # applause: soft ticks
+        hit_(fr, click(), 0.22)
+    sw(lines[2]['startFrame'] - 3, 0.35, 0.3)
+    hit_(cue(2, 'buys') + 6, boing(0.4, 220, 330), 0.3)                                            # the thermometer lifts out
+    hit_(cue(2, 'smart') + 2, click(), 0.8)                                                        # ...and clips in
+    for k in range(3):
+        hit_(cue(2, 'reports') + k * 6, glock(1760 + 220 * k, 0.5), 0.12)                          # wifi blips
+    hit_(cue(2, 'internet'), chime(), 0.35)
+    sw(lines[3]['startFrame'] - 2, 0.5, 0.35)
+    hit_(cue(3, 'armed'), pizz(196, 0.45), 0.5)
+    hit_(cue(3, 'vaults'), glock(2093, 0.7), 0.2)
+    hit_(cue(3, 'firewall') - 2, hit(), 0.55)                                                      # the wall slams up
+    # 4-6 the mockery
+    sw(lines[4]['startFrame'] - 3, 0.4, 0.3)
+    hit_(cue(4, 'brags') + 4, click(), 0.8)                                                        # tapping the tank
+    hit_(cue(4, 'wi'), pizz(330, 0.35), 0.4)
+    for fr in range(cue(4, 'you') + 2, lines[4]['endFrame'], 9):
+        hit_(fr, boing(0.18, 400, 300), 0.18)                                                      # the guests laugh
+    for fr in range(cue(5, 'grins') + 2, cue(5, 'who'), 6):
+        hit_(fr, step(), 0.25)
+    hit_(cue(5, 'goldfish') + 8, thud(120), 0.6)                                                   # the fish bumps the glass
+    hit_(cue(5, 'goldfish') + 10, glock(2093, 0.5), 0.2)
+    hit_(cue(6, 'laughs') + 2, boing(0.3, 500, 300), 0.3)
+    hit_(cue(6, 'shark'), boing(0.5, 120, 90), 0.4)                                                # a toy shark
+    hit_(cue(6, 'tweet'), glock(2637, 0.3), 0.22)                                                  # tweet
+    hit_(cue(6, 'tweet') + 4, glock(3136, 0.3), 0.18)
+    for fr in range(cue(6, 'tweet') + 6, lines[6]['endFrame'], 8):
+        hit_(fr, boing(0.15, 520, 360), 0.14)                                                      # wheezing
+    # 7-9 the hacker
+    sw(lines[7]['startFrame'] - 3, 0.6, 0.6, False)
+    for fr in range(lines[7]['startFrame'] + 12, lines[7]['endFrame'] - 10, 14):
+        hit_(fr, np.pad(lowpass(rng.standard_normal(int(0.04 * SR)), 12) * 0.5, (0, 40)), 0.5)      # rain ticks
+    hit_(cue(7, 'hears'), pizz(220, 0.5), 0.35)
+    hit_(cue(7, 'calm'), glock(784, 0.9), 0.14)
+    sw(lines[8]['startFrame'] - 2, 0.35, 0.3)
+    for k in range(3):
+        hit_(cue(8, 'thermometer') - 6 + k * 8, glock(1318 + 190 * k, 0.4), 0.16)                  # the dot pings
+    hit_(cue(8, 'online'), chime(), 0.3)
+    add(fx, whoosh(0.7, up=False), F(cue(9, 'slips')) - 0.15, 0.55)                                # through the screen
+    hit_(cue(9, 'into'), boing(0.5, 160, 420), 0.3)
+    # 10-13 the corridor, the list, the copy, the send
+    for fr in range(cue(10, 'walks'), lines[10]['endFrame'] - 6, 8):
+        hit_(fr, step(), 0.2)
+    hit_(cue(10, 'cameras'), ratchet(5, 0.05), 0.35)
+    hit_(cue(10, 'cashier'), register(), 0.3)
+    sw(lines[11]['startFrame'] - 3, 0.5, 0.45)
+    hit_(cue(11, 'finds') + 6, chime(), 0.35)
+    hit_(cue(11, 'high'), click(), 0.8)
+    hit_(cue(11, 'bet'), click(), 0.8)
+    hit_(cue(11, 'address'), click(), 0.8)
+    sw(lines[12]['startFrame'] - 2, 0.3, 0.6)                                                      # the speed whip
+    for k in range(10):
+        hit_(cue(12, 'copies') + 3 + k * 5, glock(660 + 55 * k, 0.25), 0.12)                       # the bar fills
+    hit_(cue(12, '10') + 22, chime(), 0.35)
+    sw(lines[13]['startFrame'] - 3, 0.7, 0.55)
+    for k in range(12):
+        hit_(cue(13, 'sends') + k * 4, blip(900 + 70 * k, 1500, 0.08), 0.18)                       # packets in flight
+    hit_(cue(13, 'finland'), glock(1760, 0.8), 0.3)
+    # 14-19 the twist
+    hit_(cue(14, 'wait'), hit(), 0.6)                                                              # the hard cut
+    hit_(cue(14, 'fish'), boing(0.4, 300, 160), 0.3)
+    sw(lines[15]['startFrame'] - 3, 0.4, 0.3)
+    hit_(cue(15, 'chip'), pizz(262, 0.5), 0.4)
+    sw(lines[16]['startFrame'] - 3, 0.5, 0.3)
+    hit_(cue(16, 'notices'), pizz(196, 0.5), 0.4)
+    hit_(cue(16, 'shut'), thud(80), 0.7)
+    hit_(cue(17, 'spots') - 2, siren(), 0.2)
+    hit_(cue(17, 'spots'), hit(), 0.55)
+    hit_(cue(17, 'spots') + 3, thud(160), 0.35)                                                    # the cup drops
+    for k in range(8):
+        hit_(cue(17, 'flood') + k * 6, blip(1100, 600, 0.1), 0.15)
+    sw(lines[18]['startFrame'] - 3, 0.5, 0.45)
+    for k in range(4):
+        hit_(cue(18, 'ai') + k * 10, blip(700 + 120 * k, 1100 + 120 * k, 0.1), 0.2)                # scanning
+    hit_(cue(18, 'habits'), chime(), 0.3)
+    hit_(cue(19, 'forgot'), pizz(165, 0.6), 0.5)
+    hit_(cue(19, 'fish'), boing(0.5, 300, 200), 0.3)
+    # 20-24 you see: the house, the cat, the x-ray dive, the doors, the list
+    add(fx, whoosh(0.6, up=False), F(cue(20, 'you')) - 0.35, 0.6)                                  # the iris
+    hit_(cue(20, 'you') + 2, chime(), 0.4)
+    hit_(cue(20, 'locked'), hit(), 0.45)
+    hit_(cue(20, 'flap'), pizz(587, 0.3), 0.4)
+    add(fx, whoosh(0.7, up=False), F(cue(21, 'thermometer')) - 0.4, 0.7)                           # the x-ray dive
+    hit_(cue(21, 'thermometer') + 3, chime(), 0.45)
+    hit_(cue(21, 'tiny'), glock(1568, 0.6), 0.22)
+    hit_(cue(21, 'almost'), boing(0.4, 180, 120), 0.3)
+    for fr in range(cue(22, 'crawls'), cue(22, 'flap', 0), 9):
+        hit_(fr, step(), 0.14)
+    hit_(cue(22, 'flap') - 2, click(), 0.6)                                                        # the flap swings
+    hit_(cue(22, 'flap') + 2, boing(0.3, 400, 600), 0.25)
+    sw(lines[23]['startFrame'] - 3, 0.5, 0.4)
+    for k in range(5):
+        hit_(cue(23, 'inside') + 8 + k * 12, boing(0.3, 200 + 60 * k, 400 + 60 * k), 0.25)         # a door opens, then the next
+    hit_(cue(24, 'no'), pizz(262, 0.4), 0.4)
+    hit_(cue(24, 'no', 1), pizz(233, 0.4), 0.4)
+    hit_(cue(24, 'one'), whoosh(0.6), 0.4)
+    for k in range(6):
+        hit_(cue(24, 'one') + 4 + k * 7, click(), 0.4)
+    hit_(cue(24, 'town'), register(), 0.4)
+    # 25 ending: the big pour
+    sw(lines[25]['startFrame'] - 3, 0.6, 0.6)
+    add(fx, whoosh(1.2), F(cue(25, 'pour')) - 0.2, 0.7)
+    for k in range(22):
+        add(fx, coin(1800 + rng.uniform(-300, 900)), F(cue(25, 'pour') + k * 3), 0.14)
+    hit_(cue(25, 'tank'), chime(), 0.4)
+    hit_(cue(25, 'swimming') + 8, glock(1568, 1.0), 0.25)
+    mix = music * 0.5 + fx
+    mix = mix[: int(total * SR)]
+    mix /= np.max(np.abs(mix)) + 1e-9
+    return mix * 0.9
+
+
 def save(name, x):
     os.makedirs(OUT, exist_ok=True)
     y = (np.clip(x, -1, 1) * 32767).astype(np.int16)

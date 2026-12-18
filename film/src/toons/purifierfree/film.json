@@ -1,0 +1,1 @@
+{"composition": "ToonPurifierfree", "format": "toon", "shots": 95, "qa_motion": {"anything_moving_pct": 99.70, "local_moving_pct": 99.70, "dead_frames_pct": 0.30, "longest_dead_s": 0.20, "avg_moving_area_pct": 45.29, "composition_change_s": 0.90, "hard_cuts": 0, "result": "PASS"}}
