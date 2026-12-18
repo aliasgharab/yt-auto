@@ -3,7 +3,7 @@ channel:
   name: Errata               # branding: tools/branding.py (avatar, banner, description, keywords)
   handle: ErrataStories      # YouTube handle; cross-post captions point here (social.py)
   niche: >              # switch day 2026-12-10 (docs/toon-format.md section 8): any system with a flaw
-    True stories, told as 90-second cartoon Shorts, of people who found the flaw in a system and used it:
+    True stories, told as ~60-90-second cartoon Shorts (length by experiment), of people who found the flaw in a system and used it:
     hackers and phone phreaks, con artists and lottery beaters, card counters, loophole hunters, inventors
     who broke the rules, and the twist that followed. Any system counts: machines, networks, games, laws,
     markets and money. Audience: curious teens and adults who love a clever trick and a true story.
@@ -46,7 +46,8 @@ film:
   director_timeout_min: 150
   words: [290, 350]          # narration words: Enigma's 348 words = 2:29 of voice + 13 s title = 2:43 (keeps 'Under 3 Minutes')
 
-# Toons: 90 s vertical cartoon story Shorts (fixed, user 2026-12-10) made in film/ (rules in film/TOON.md, plan in docs/toon-format.md)
+# Toons: vertical cartoon story Shorts, ~60 or ~90 s by the length experiment arm (2026-12-17), made in
+# film/ (rules in film/TOON.md, plan in docs/toon-format.md)
 toon:
   director_model: sonnet     # Claude Code builds the Short (src/toons/<slug>/); sonnet = ~half opus's usage (user, 2026-12-16)
   writer_model: sonnet       # the toon script (toon_writer); was the director's opus
