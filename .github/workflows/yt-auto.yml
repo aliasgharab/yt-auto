@@ -288,7 +288,7 @@ jobs:
       # previews whose YouTube upload failed are kept here for 7 days (see pipeline._fallback)
       - name: Video artifacts
         if: always() && env.TASK == 'nightly'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: videos
           path: out/artifacts/
