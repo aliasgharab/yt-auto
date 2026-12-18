@@ -584,8 +584,8 @@ def extract_frames(job: Path, duration: float, n: int = QA_FRAMES) -> list[tuple
     for old in out.glob("frame_*.jpg"):
         old.unlink()
     frames = []
-    for k in range(n):
-        t = duration * (k + 0.5) / n
+    times = [0.0] + [duration * (k + 0.5) / (n - 1) for k in range(n - 1)] if n > 1 else [0.0]
+    for k, t in enumerate(times):   # frame 0 first: it is the feed thumbnail, vision QA judges it (qa_toon_vision)
         p = out / f"frame_{k + 1:02d}.jpg"
         subprocess.run(["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-ss", f"{t:.2f}",
                         "-i", str(job / "video.mp4"), "-frames:v", "1", "-vf", "scale=540:-2", "-q:v", "3",

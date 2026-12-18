@@ -194,6 +194,16 @@ def test_qa_review_vision_error_is_warn(cfg, tmp_path, monkeypatch):
     assert r["verdict"] == "warn" and "visual check unavailable" in r["notes"]
 
 
+def test_extract_frames_starts_at_frame_0(tmp_path, monkeypatch):
+    seen = []
+    monkeypatch.setattr(agents.subprocess, "run",
+                        lambda *a, **kw: seen.append(a[0]) or _cp())
+    frames = agents.extract_frames(tmp_path, 60.0, n=6)
+    times = [float(c[c.index("-ss") + 1]) for c in seen]
+    assert times[0] == 0.0                       # frame 0 (the feed thumbnail) is sampled first
+    assert times == sorted(times) and len(frames) == 6 and frames[0][1] == 0.0
+
+
 def test_frame_context():
     sc = {"lines": [{"speaker": "Hiro", "text": "Q?", "popup": {"type": "title"}},
                     {"speaker": "Baymax", "text": "A.", "popup": None}]}
