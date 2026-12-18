@@ -262,11 +262,11 @@ const SHOTS: Shot[] = [
   Sh(LS(2) - 3, 'mt', {R: 170, r: 1.0, X: 540, Y: 880, fov: 42, az: 12, el: 4, roll: -2, move: 12, drift: dr(0.15, 0.05, -0.25)}),
   Sh(B.tank2 - 6, 'guest', {R: 170, X: 620, Y: 800, fov: 38, az: -28, el: 0, roll: 3, move: 11, drift: dr(0.05, 0, -0.15, -3)}),
   Sh(B.reports - 3, 'therm', {R: 300, r: 0.4, X: 460, Y: 880, fov: 36, az: 18, el: 2, roll: -3, move: 10, drift: dr(0.04, 0, -0.1)}),
-  Sh(B.temp - 2, 'tank', {R: 210, r: 1.0, X: 560, Y: 780, fov: 46, az: -16, el: 8, roll: 2, move: 12, drift: dr(-0.2, 0.15, -0.3, -2)}),
+  Sh(B.temp - 2, 'tank', {R: 210, r: 1.0, X: 560, Y: 780, fov: 46, az: -5, el: 8, roll: 2, move: 12, drift: dr(-0.2, 0.15, -0.3, -2)}),
   // ---- 3 guards, vaults, firewall: tilt up from the vault door to the guard faces ----
-  {f: LS(3) - 2, pos: [4.2, 0.55, -1.6], look: [5.0, 0.6, -5.8], fov: 44, roll: 3, move: 11, drift: {pos: [0.1, 0.9, -0.1], look: [0, 1.4, 0.5], roll: -2}},
+  {f: LS(3) - 2, pos: [5.3, 0.55, -1.6], look: [5.3, 0.6, -5.8], fov: 44, roll: 3, move: 11, drift: {pos: [0.1, 0.9, -0.1], look: [0, 1.4, 0.5], roll: -2}},
   Sh(B.armed - 3, 'g1v', {R: 150, X: 400, Y: 760, fov: 38, az: 8, el: -3, roll: -2, move: 11, drift: dr(0.2, 0, -0.2)}),
-  Sh(B.vaults - 4, 'vault', {R: 300, r: 1.4, X: 540, Y: 900, fov: 40, az: -10, el: 2, roll: 3, move: 11, drift: dr(0.1, 0.05, -0.3, -3)}),
+  Sh(B.vaults - 4, 'vault', {R: 300, r: 1.4, X: 540, Y: 900, fov: 40, az: 12, el: 2, roll: 3, move: 11, drift: dr(0.1, 0.05, -0.3, -3)}),
   Sh(B.firewall - 4, 'g2', {R: 70, r: 0.9, X: 560, Y: 960, fov: 50, az: 4, el: 10, roll: -2, move: 12, drift: dr(0.3, 0, -0.3)}),
   Sh(B.castle - 4, 'g1v', {R: 130, X: 560, Y: 760, fov: 40, az: -14, el: 2, roll: 2, move: 10, drift: dr(0.1, 0, -0.2, -2)}),
   // ---- 4 the manager brags (orbit) ----
@@ -278,9 +278,9 @@ const SHOTS: Shot[] = [
   Sh(B.who - 3, 'g1', {R: 230, X: 560, Y: 720, fov: 36, az: -10, el: -2, roll: -3, move: 10, drift: dr(0.04, 0, -0.1)}),
   Sh(B.gold - 3, 'fish', {R: 280, r: 0.4, X: 520, Y: 820, fov: 36, az: 14, el: 0, roll: 2, move: 9, drift: dr(0.03, 0, -0.1, -2)}),
   // ---- 6 the guest and the shark (follow) ----
-  Sh(LS(6) - 2, 'guest', {R: 180, X: 480, Y: 780, fov: 40, az: 20, el: 2, roll: -3, move: 12, drift: dr(0.2, 0, -0.2)}),
+  Sh(LS(6) - 2, 'guest', {R: 180, X: 480, Y: 780, fov: 40, az: -20, el: 2, roll: -3, move: 12, drift: dr(0.2, 0, -0.2)}),
   Sh(B.careful - 3, 'guest', {R: 260, X: 560, Y: 720, fov: 36, az: -12, el: 0, roll: 3, move: 10, drift: dr(0.05, 0, -0.1, -2)}),
-  Sh(B.shark - 4, 'tank', {R: 240, r: 1.0, X: 500, Y: 800, fov: 44, az: 10, el: 6, roll: -2, move: 11, drift: dr(-0.1, 0.1, -0.3)}),
+  Sh(B.shark - 4, 'tank', {R: 380, r: 1.0, X: 500, Y: 800, fov: 44, az: -2, el: 6, roll: -2, move: 11, drift: dr(-0.1, 0.1, -0.3)}),
   Sh(B.tweet - 2, 'mgr', {R: 190, X: 540, Y: 760, fov: 38, az: -16, el: 2, roll: 3, move: 10, drift: dr(0.06, 0, -0.1, -2)}),
   // ---- 7 far away: the attic ----
   Sh(B.faraway - 3, 'hk', {R: 60, r: 1.2, X: 540, Y: 940, fov: 52, az: 14, el: 6, roll: -3, move: 8, drift: dr(0.2, 0, -0.3)}),
@@ -299,15 +299,16 @@ const SHOTS: Shot[] = [
   // ---- 10 he walks past the slot machines, cameras, cashier cage (follow the walker) ----
   {f: LS(10) - 2, pos: NT(-7.5, 1.0, 3.0), look: NT(-7.5, 0.9, 0.9), fov: 44, roll: 3, move: 11, drift: {pos: [1.5, 0, -0.1], look: [1.6, 0, 0], roll: -2}},
   Sh(B.slot - 6, 'hn', {R: 150, r: 0.25, X: 540, Y: 860, fov: 42, az: 20, el: 4, roll: -2, move: 11, drift: dr(1.0, 0.05, -0.1)}),
-  {f: B.cameras - 4, pos: NT(-1, 3.0, 2.4), look: NT(-1, 3.7, 1.6), fov: 38, roll: 3, move: 10, drift: {pos: [0.4, 0, -0.1], roll: -3}},
+  Sh(B.cameras - 4, 'hn', {R: 110, r: 0.25, X: 560, Y: 900, fov: 42, az: -14, el: 10, roll: -2, move: 10, drift: dr(0.3, 0.05, -0.1)}),
+  Sh(B.cameras + 6, 'hn', {R: 110, r: 0.25, X: 600, Y: 900, fov: 42, az: -14, el: 10, roll: -2, move: 8, drift: dr(0.3, 0.05, -0.1)}),
   Sh(B.cashier - 5, 'hn', {R: 130, r: 0.25, X: 520, Y: 840, fov: 42, az: -22, el: 3, roll: -2, move: 11, drift: dr(0.8, 0, -0.1)}),
   Sh(B.cage - 4, 'hn', {R: 200, r: 0.25, X: 560, Y: 800, fov: 38, az: 8, el: 0, roll: 2, move: 10, drift: dr(0.2, 0, -0.1, -2)}),
   // ---- 11 he finds the list (attic, folder) ----
-  Sh(B.then11 - 2, 'folder', {R: 250, r: 0.6, X: 540, Y: 860, fov: 40, az: 30, el: 4, roll: -3, move: 8, drift: dr(-0.1, 0.05, -0.2)}),
+  Sh(B.then11 - 2, 'folder', {R: 250, r: 0.6, X: 540, Y: 680, fov: 40, az: 30, el: 4, roll: -3, move: 8, drift: dr(-0.1, 0.05, -0.2)}),
   Sh(B.list11 - 6, 'hk', {R: 150, X: 400, Y: 840, fov: 42, az: -8, el: 2, roll: 3, move: 11, drift: dr(0.1, 0, -0.2, -3)}),
   Sh(B.high - 5, 'folder', {R: 360, r: 0.6, X: 540, Y: 820, fov: 36, az: -26, el: 2, roll: -2, move: 10, drift: dr(0.1, 0, -0.1)}),
   Sh(B.bet - 4, 'hk', {R: 210, X: 600, Y: 760, fov: 38, az: 12, el: 0, roll: 2, move: 10, drift: dr(-0.04, 0, -0.1, -2)}),
-  Sh(B.address - 4, 'folder', {R: 280, r: 0.6, X: 560, Y: 780, fov: 40, az: 4, el: 6, roll: -2, move: 10, drift: dr(0.06, 0.04, -0.2)}),
+  Sh(B.address - 4, 'folder', {R: 280, r: 0.6, X: 250, Y: 640, fov: 40, az: 4, el: 6, roll: -2, move: 10, drift: dr(0.06, 0.04, -0.2)}),
   // ---- 12 copies 10 GB ----
   Sh(B.then12 - 3, 'bar', {R: 260, r: 1.0, X: 540, Y: 860, fov: 42, az: -14, el: 6, roll: 4, move: 8, drift: dr(0.3, 0, -0.2, -3)}),
   Sh(B.gb - 5, 'hk', {R: 170, X: 520, Y: 800, fov: 40, az: 6, el: 0, roll: -2, move: 10, drift: dr(0.05, 0, -0.2)}),
@@ -324,9 +325,9 @@ const SHOTS: Shot[] = [
   Sh(B.chip - 4, 'hk', {R: 230, X: 560, Y: 730, fov: 36, az: 0, el: -2, roll: 2, move: 10, drift: dr(0.03, 0, -0.1, -2)}),
   // ---- 16 nobody notices (pull back from the vault wheel) ----
   {f: B.nobody - 3, pos: [4.6, 1.8, -3.9], look: [5.3, 1.9, -6.0], fov: 38, roll: -3, move: 8, drift: {pos: [-0.3, 0.1, 0.9], roll: 3}},
-  Sh(B.notices - 4, 'g1v', {R: 80, r: 1.2, X: 540, Y: 940, fov: 54, az: 4, el: 6, roll: 2, move: 12, drift: dr(-0.3, 0, -0.3, -2)}),
+  Sh(B.notices - 4, 'g1v', {R: 80, r: 1.2, X: 540, Y: 940, fov: 54, az: -26, el: 6, roll: 2, move: 12, drift: dr(-0.3, 0, -0.3, -2)}),
   Sh(B.guards16 - 4, 'g1v', {R: 160, X: 400, Y: 790, fov: 40, az: 16, el: 0, roll: -2, move: 10, drift: dr(0.2, 0, -0.2)}),
-  Sh(B.vault16 - 4, 'vault', {R: 260, r: 1.4, X: 540, Y: 880, fov: 40, az: -8, el: 2, roll: 3, move: 10, drift: dr(0.1, 0.05, -0.3, -3)}),
+  Sh(B.vault16 - 4, 'vault', {R: 260, r: 1.4, X: 540, Y: 880, fov: 40, az: 12, el: 2, roll: 3, move: 10, drift: dr(0.1, 0.05, -0.3, -3)}),
   Sh(B.shut - 3, 'g2', {R: 190, X: 600, Y: 760, fov: 38, az: -12, el: 0, roll: -2, move: 10, drift: dr(0.05, 0, -0.1)}),
   // ---- 17 a security program spots a flood of data: the red alert, the coffee ----
   Sh(B.only - 3, 'sec', {R: 300, r: 0.5, X: 540, Y: 860, fov: 38, az: 14, el: 3, roll: 3, move: 11, drift: dr(0.1, 0, -0.1, -3)}),
@@ -352,7 +353,7 @@ const SHOTS: Shot[] = [
   Sh(B.almost - 5, 'therm', {R: 380, r: 0.4, X: 560, Y: 880, fov: 32, az: -20, el: 3, roll: -2, move: 10, drift: {pos: [0, 0, 0], orbit: 12, roll: 2}}),
   Sh(B.protection - 4, 'therm', {R: 250, r: 0.4, X: 540, Y: 820, fov: 40, az: 0, el: 2, roll: 2, move: 10, drift: dr(0.1, 0, -0.3, -2)}),
   // ---- 22 the burglar (the cat) crawls through the cat flap ----
-  Sh(B.burglar - 3, 'doorW', {R: 200, r: 1.0, X: 540, Y: 880, fov: 44, az: 8, el: 4, roll: -3, move: 8, drift: dr(0.2, 0, -0.2)}),
+  Sh(B.burglar - 3, 'doorW', {R: 270, r: 1.0, X: 540, Y: 880, fov: 44, az: 8, el: 4, roll: -3, move: 8, drift: dr(0.2, 0, -0.2)}),
   catAim(B.crawls - 4, {R: 160, r: 0.27, X: 540, Y: 860, fov: 42, az: -20, el: 6, roll: 3}, 11),
   Sh(B.flap22 - 6, 'flapW', {R: 520, r: 0.5, X: 520, Y: 860, fov: 36, az: 20, el: 6, roll: -2, move: 9, drift: dr(0.05, 0, -0.1, 2)}),
   // ---- 23 every room connects to the next: doors open one after another ----
@@ -360,7 +361,7 @@ const SHOTS: Shot[] = [
   {f: B.room - 8, pos: NT(-3, 1.4, 2.4), look: NT(0, 1.4, -2.9), fov: 44, roll: -3, move: 14, drift: {pos: [3.5, 0, 0], look: [3.5, 0, 0], roll: 3}},
   {f: B.next - 6, pos: NT(4, 1.4, 1.2), look: NT(9, 1.3, -3.0), fov: 40, roll: 2, move: 10, drift: {pos: [1.5, 0, -0.8], look: [0.6, 0, 0], roll: -2}},
   // ---- 24 total haul: the cash and chips vanish, the list unrolls ----
-  Sh(B.total - 3, 'cashp', {R: 360, r: 0.5, X: 540, Y: 880, fov: 38, az: 20, el: 14, roll: -3, move: 8, drift: dr(-0.1, 0, -0.1, 3)}),
+  Sh(B.total - 3, 'cashp', {R: 360, r: 0.5, X: 540, Y: 650, fov: 38, az: -8, el: 14, roll: -3, move: 8, drift: dr(-0.1, 0, -0.1, 3)}),
   Sh(B.no2 - 5, 'hk', {R: 150, X: 460, Y: 800, fov: 42, az: -10, el: 2, roll: 2, move: 10, drift: dr(0.1, 0, -0.2, -2)}),
   {f: B.one24 - 4, pos: AT(-0.8, 0.5, -0.3), look: AT(-0.8, 1.7, -1.6), fov: 40, roll: -3, move: 11, drift: {pos: [0, 1.0, 0.1], look: [0, 0.4, 0], roll: 2}},
   Sh(B.richest - 4, 'hk', {R: 210, X: 600, Y: 760, fov: 38, az: 12, el: 0, roll: 2, move: 10, drift: dr(-0.06, 0, -0.1, -2)}),
