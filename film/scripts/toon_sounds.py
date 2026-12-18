@@ -861,6 +861,94 @@ def resumedice():
     return mix * 0.9
 
 
+def purifierfree():
+    """Casino fish-tank hack: a light marimba-ish bed (own chords), darker at the night leak, bright again after the twist."""
+    cue, lines = cues('purifierfree')
+    F = lambda fr: fr / FPS  # noqa: E731
+    import json
+    words = json.load(open(os.path.join(VOICE, 'purifierfree.words.json')))
+    end = words[-1]['f'] + int((words[-1]['e'] - words[-1]['s']) * 30) + 24
+    total = end / FPS + 0.3
+    night, alarm = F(lines[8]['startFrame']), F(lines[15]['startFrame'])
+    music = bed(total, 104, ['G', 'Em', 'C', 'D'], bright_from=F(lines[18]['startFrame']),
+                sections=[(night, ['Em', 'Am', 'Em', 'B' if False else 'Bm']), (F(lines[13]['startFrame']), ['Am', 'F', 'Dm', 'E7']),
+                          (alarm, ['Am', 'F', 'E7', 'Am']), (F(lines[18]['startFrame']), ['G', 'D', 'Em', 'C'])])
+    fx = np.zeros_like(music)
+    h = lambda fr, sig, v: add(fx, sig, F(fr), v)  # noqa: E731
+    wh = lambda fr, d=0.4, v=0.4, up=True: add(fx, whoosh(d, up), max(0, F(fr) - 0.1), v)  # noqa: E731
+    # hook
+    for k in range(6):
+        h(4 + k * 18, coin(2800 + 200 * (k % 3)), 0.12)
+    wh(cue(0, 'fortress') - 3, 0.35); h(cue(0, 'then'), pizz(196, 0.4), 0.45); wh(cue(0, 'fish') - 5, 0.4)
+    h(cue(0, 'tank'), chime(), 0.4)
+    # L1-L2
+    wh(lines[1]['startFrame'] - 2); h(cue(1, 'cameras'), click(), 0.5); h(cue(1, 'guards'), step(), 0.4)
+    for fr in range(lines[1]['startFrame'] + 8, lines[1]['startFrame'] + 30, 6):
+        h(fr, step(), 0.25)
+    h(cue(1, 'firewall'), hit(), 0.5); wh(cue(1, 'as') - 2, 0.35)
+    wh(lines[2]['startFrame'] - 2); h(cue(2, 'glowing'), glock(1568, 0.6), 0.3); h(cue(2, 'tank'), boing(0.4, 260, 140), 0.3)
+    h(cue(2, 'smart') + 2, glock(2093, 0.6), 0.3); wh(cue(2, 'thermometer') + 8, 0.4, 0.35, False)
+    # L3-L4 the chief taps, the guard laughs
+    wh(lines[3]['startFrame'] - 2)
+    for d in (4, 12, 22):
+        h(cue(3, 'taps') + d, click(), 0.8)
+    h(cue(3, 'unbeat'), pizz(262, 0.4), 0.4); h(cue(3, 'gets'), pizz(196, 0.5), 0.45)
+    for k in range(5):
+        h(cue(4, 'laughs') + k * 5, blip(700 + 90 * (k % 3), 900, 0.09), 0.25)
+    h(cue(4, 'goldfish'), boing(0.5, 400, 220), 0.35)
+    # L5-L7 the hideout, then more laughter
+    wh(lines[5]['startFrame'] - 5, 0.5)
+    for k in range(10):
+        h(lines[5]['startFrame'] + 20 + k * 7, click(), 0.35)
+    h(cue(5, 'thermometer'), glock(1318.5, 0.5), 0.25); h(cue(5, 'calm'), pizz(196, 0.5), 0.4)
+    wh(lines[6]['startFrame'] - 5)
+    for fr in (cue(6, 'snorts'), cue(6, 'snorts') + 6, cue(6, 'temperature') + 4):
+        h(fr, blip(500, 800, 0.1), 0.3)
+    h(cue(6, 'steal'), pizz(220, 0.4), 0.35)
+    wh(lines[7]['startFrame'] - 3)
+    for k in range(5):
+        h(cue(7, 'wipes') + k * 6, blip(800, 1100, 0.08), 0.22)
+    h(cue(7, 'cards'), boing(0.4, 300, 140), 0.35)
+    # L8-L13 night leak
+    wh(lines[8]['startFrame'] - 4, 0.45, 0.45, False); h(cue(8, 'thermometer'), glock(1046.5, 0.8), 0.25)
+    h(cue(8, 'door') - 2, boing(0.5, 150, 300), 0.4); h(cue(8, 'door') + 2, chime(), 0.35)
+    for k in range(9):
+        h(lines[9]['startFrame'] + 24 + k * 12, glock([523.25, 659.25, 783.99][k % 3], 0.3), 0.14)
+    wh(lines[10]['startFrame'] - 3, 0.5, 0.5); h(cue(10, 'high'), chime(), 0.3); h(cue(10, 'database'), click(), 0.6)
+    for fr, v in [(cue(11, '1'), 0.3), (cue(11, '2'), 0.4), (cue(11, '3'), 0.5)]:
+        h(fr, glock(784, 0.5), v); h(fr + 2, pizz(196, 0.4), 0.4)
+    for k in range(14):
+        h(cue(11, 'a', 1) + k * 9, blip(600 + 40 * k, 900 + 40 * k, 0.06), 0.1 + 0.01 * k)
+    h(cue(11, 'nap'), boing(0.7, 200, 90), 0.3)
+    wh(lines[12]['startFrame'] - 3); h(cue(12, '10'), chime(), 0.4)
+    for k in range(10):
+        add(fx, coin(1800 + 150 * k), F(cue(12, 'drifted') + k * 3), 0.1)
+    wh(lines[13]['startFrame'] - 7, 0.6, 0.7); h(cue(13, 'finland'), glock(1568, 0.8), 0.4)
+    # L14-L18 the alarm
+    h(lines[14]['startFrame'], hit(), 0.7); h(cue(14, 'did'), boing(0.4, 400, 200), 0.3)
+    wh(lines[15]['startFrame'] - 4); h(cue(15, 'alarm'), siren(), 0.18); h(cue(15, 'alarm') + 24, siren(), 0.14)
+    for k in range(3):
+        h(cue(15, 'chatting') + k * 9, glock([1175, 1319, 1568][k], 0.3), 0.15)
+    h(cue(15, 'cuts') + 2, click(), 0.9); h(cue(15, 'cuts') + 4, boing(0.5, 300, 60), 0.4)
+    wh(lines[16]['startFrame'] - 2); h(cue(16, 'stare'), pizz(196, 0.6), 0.4); h(cue(16, 'back'), boing(0.4, 260, 200), 0.3)
+    h(cue(17, 'pale'), pizz(147, 0.8), 0.5); h(cue(17, 'pale') + 24, thud(100), 0.4)
+    # L19-L23 you see
+    wh(lines[18]['startFrame'] - 3, 0.5, 0.6); h(cue(18, 'thermometer') - 2, chime(), 0.45)
+    wh(cue(18, 'inside') - 6, 0.6, 0.7, False)
+    wh(lines[19]['startFrame'] - 3, 0.5, 0.6); h(cue(19, 'skipped'), boing(0.4, 300, 600), 0.3)
+    wh(lines[20]['startFrame'] - 4, 0.5, 0.6)
+    for fr in range(lines[20]['startFrame'] + 30, lines[20]['startFrame'] + 120, 11):
+        h(fr, step(), 0.28)
+    h(cue(20, 'plumber'), boing(0.4, 220, 330), 0.3)
+    wh(lines[21]['startFrame'] - 4, 0.5, 0.6); h(cue(21, 'door'), hit(), 0.5); h(cue(21, 'never'), pizz(196, 0.5), 0.35)
+    h(cue(22, 'glows'), chime(), 0.5)
+    h(cue(22, 'goldfish'), boing(0.6, 350, 200), 0.3); h(cue(22, 'smug'), glock(1568, 1.0), 0.35)
+    mix = music * 0.5 + fx
+    mix = mix[: int(total * SR)]
+    mix /= np.max(np.abs(mix)) + 1e-9
+    return mix * 0.9
+
+
 def save(name, x):
     os.makedirs(OUT, exist_ok=True)
     y = (np.clip(x, -1, 1) * 32767).astype(np.int16)
