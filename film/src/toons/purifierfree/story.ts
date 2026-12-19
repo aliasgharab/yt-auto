@@ -78,12 +78,56 @@ const headOf = (size: Size = 'adult') => {
 };
 export type Head = {id: string; p: V3; r: number; moving?: boolean};
 let HEADS: Head[] = [];
+let PROBE = false;
+// Background extras fade out while their face would be cut by a frame edge or sit under the caption band
+// (the subject nearest the camera's look point is never faded: that shot is reframed instead).
+const _cam = new THREE.PerspectiveCamera(40, 1080 / 1920, 0.05, 2500);
+const BAD_CACHE = new Map<number, Set<string>>();
+function badIds(f: number): Set<string> {
+  const hit = BAD_CACHE.get(f);
+  if (hit) return hit;
+  const saved = HEADS; HEADS = []; PROBE = true;
+  const set = sectAt(f)[1];
+  actors(f, set);
+  const hs = HEADS; HEADS = saved; PROBE = false;
+  const c = camAt(f), bad = new Set<string>();
+  _cam.position.set(...c.pos); _cam.up.set(0, 1, 0); _cam.lookAt(...c.look); _cam.rotateZ((c.roll * Math.PI) / 180);
+  _cam.fov = c.fov; _cam.updateProjectionMatrix(); _cam.updateMatrixWorld();
+  const right = new THREE.Vector3(1, 0, 0).applyQuaternion(_cam.quaternion), upv = new THREE.Vector3(0, 1, 0).applyQuaternion(_cam.quaternion);
+  const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(_cam.quaternion);
+  let subject = '', best = 1e9;
+  for (const h of hs) { if (h.id.startsWith('guest')) continue; const d = Math.hypot(h.p[0] - c.look[0], h.p[1] - c.look[1], h.p[2] - c.look[2]); if (d < best) { best = d; subject = h.id; } }
+  for (const h of hs) {
+    if (h.id === subject) continue;
+    const p = new THREE.Vector3(...h.p);
+    if (p.clone().sub(_cam.position).dot(fwd) < 0.1) continue;
+    const s = p.clone().project(_cam), x = ((s.x + 1) / 2) * 1080, y = ((1 - s.y) / 2) * 1920;
+    const e = p.clone().addScaledVector(right, h.r).project(_cam), r = Math.abs(((e.x + 1) / 2) * 1080 - x);
+    const e2 = p.clone().addScaledVector(upv, h.r).project(_cam), rv = Math.abs(((1 - e2.y) / 2) * 1920 - y);
+    if (x + r < 0 || x - r > 1080 || y + rv < 0 || y - rv > 1920) continue;
+    const outside = Math.max(0, r - x, x + r - 1080, rv - y, y + rv - 1920);
+    const crop = outside > 0.1 * r && r > 40 && !h.moving;
+    const band = y + rv * 0.9 > 1230 && y - rv * 0.9 < 1372 && Math.abs(x - 540) < 380 + r * 0.8;
+    if (crop || band || 2 * r > 0.55 * 1080) bad.add(h.id);
+  }
+  if (BAD_CACHE.size > 400) BAD_CACHE.clear();
+  BAD_CACHE.set(f, bad);
+  return bad;
+}
+const cullAlpha = (id: string, f: number): number => {
+  let n = 0;
+  for (const s of [-8, -6, -4, -2, 0, 2, 4, 6, 8]) if (badIds(Math.max(0, f + s)).has(id)) n++;
+  return n === 0 ? 1 : Math.max(0, 1 - n / 3);
+};
 const actor = (id: string, p: V3, pose: Pose, f: number, seed: number, extra: Partial<Actor> = {}): Actor => {
   const i = idle(f, seed);
   const ps: Pose = {blink: blinkAt(f, seed), headTilt: i.headTilt, bob: i.bob, ...pose, lean: (pose.lean ?? 0) + i.tilt};
   const h = headOf(CAST[id].size);
-  HEADS.push({id, p: [p[0] + i.sway, p[1] + h.dy + (ps.bob ?? 0) * 2.25, p[2]], r: h.r, moving: (ps.walk ?? -1) >= 0});
-  return {key: poseKey(id, ps), draw: (g) => drawToon(g, CAST[id], ps), x: p[0] + i.sway, y: p[1], z: p[2], ...extra};
+  const head: Head = {id, p: [p[0] + i.sway, p[1] + h.dy + (ps.bob ?? 0) * 2.25, p[2]], r: h.r, moving: (ps.walk ?? -1) >= 0};
+  if (PROBE) { HEADS.push(head); return {key: '', draw: () => {}, x: 0, y: 0, z: 0}; }
+  const a = cullAlpha(id, f);
+  if (a >= 0.35 && !badIds(f).has(id)) HEADS.push(head);
+  return {key: poseKey(id, ps), draw: (g) => drawToon(g, CAST[id], ps), x: p[0] + i.sway, y: p[1], z: p[2], ...(a < 1 ? {alpha: a} : {}), ...extra};
 };
 const headAt = (p: V3, id: string): V3 => [p[0], p[1] + headOf(CAST[id].size).dy, p[2]];
 
@@ -188,7 +232,7 @@ const FISH_FRONT: V3 = [TANK[0] + 0.1, 1.5, TANK[2] + 0.36], GROUP_L = mid(hCH, 
 const S = (f: number, F: V3, o: Parameters<typeof aim>[1], extra: Partial<Shot> = {}): Shot => ({f, ...aim(F, o), ...extra});
 const SHOTS: Shot[] = [
   // L0 HOOK: frame 0 = the headline placard over the leaking tank, the vault door behind; guard gaping
-  S(0, [-0.6, 2.0, -2.4], {r: 1.0, R: 400, Y: 930, fov: 40, az: 16, el: 5, roll: -4}, {move: 0}),
+  S(0, [-0.6, 2.0, -2.4], {r: 1.0, R: 400, X: 740, Y: 720, fov: 40, az: 16, el: 5, roll: -4}, {move: 0}),
   S(B.fortress - 3, [VAULT[0] + 0.3, 1.9, VAULT[2]], {r: 1.5, R: 330, Y: 940, az: -16, el: -4, roll: 3}, {move: 10}),
   S(B.then - 2, THERMO, {r: 0.3, R: 300, Y: 900, az: 24, el: 2, roll: -3}, {move: 10}),
   S(B.fish0 - 5, mid(hGA, [TANK[0] + 0.4, 1.6, TANK[2]]), {r: 1.4, R: 270, Y: 900, az: -10, el: 4, roll: 2}, {move: 11}),
@@ -196,12 +240,12 @@ const SHOTS: Shot[] = [
   S(LS(1) - 2, [VAULT[0], 0.6, VAULT[2]], {r: 0.9, R: 330, Y: 1050, az: -8, el: -14, roll: 2}, {move: 10}),
   S(B.cameras - 4, [-6.8, 4.0, -4.6], {r: 0.4, R: 300, Y: 700, az: 40, el: -18, roll: -3}, {move: 11}),
   S(B.guards - 4, mid(hFA, hFB), {r: 1.5, R: 190, Y: 900, az: -4, el: 2, roll: 2}, {move: 12}),
-  S(B.firewall - 3, [VAULT[0], 3.0, VAULT[2] + 0.9], {r: 0.9, R: 340, Y: 900, az: 8, el: -4, roll: -2}, {move: 10}),
+  S(B.firewall - 3, [VAULT[0], 3.0, VAULT[2] + 0.9], {r: 0.9, R: 340, X: 290, Y: 900, az: 8, el: -4, roll: -2}, {move: 10}),
   S(cue(1, 'as') - 2, [VAULT[0], 1.7, VAULT[2]], {r: 2.0, R: 280, Y: 930, az: -22, el: 6, roll: 3}, {move: 12}),
   // L2 desk, tank, goldfish, thermometer: macro then pull back
   S(LS(2) - 2, mid(DESK, [DESK[0] - 1.6, 1.2, DESK[2]]), {r: 1.5, R: 300, Y: 900, az: 18, el: 3, roll: -2}, {move: 12}),
   S(B.glowing - 4, [TANK[0], 1.5, TANK[2]], {r: 1.35, R: 360, Y: 920, az: -12, el: 2, roll: 2}, {move: 12}),
-  S(B.tank2 - 3, FISH_FRONT, {r: 0.5, R: 330, Y: 900, az: 8, el: 0, roll: -3}, {move: 10}),
+  S(B.tank2 - 3, FISH_FRONT, {r: 0.5, R: 330, Y: 820, az: 8, el: 0, roll: -3}, {move: 10}),
   S(B.smart - 4, [THERMO[0], THERMO[1] - 0.2, THERMO[2]], {r: 0.4, R: 300, Y: 900, az: 20, el: 2, roll: 3}, {move: 10}),
   S(B.thermo2 + 8, [TANK[0] + 0.3, 1.4, TANK[2]], {r: 1.8, R: 320, Y: 930, az: -6, el: 4, roll: -2}, {move: 16}),
   // L3 the chief taps the glass
@@ -215,9 +259,9 @@ const SHOTS: Shot[] = [
   S(B.unless - 4, mid(hCH, hGAt), {r: 1.4, R: 190, Y: 880, az: 20, el: 4, roll: -3}, {move: 12}),
   S(B.goldfish4 - 4, FISH_FRONT, {r: 0.38, R: 290, Y: 880, az: -6, el: 0, roll: 2}, {move: 10}),
   // L5 the hideout: attacker studies the thermometer, calm
-  S(LS(5) - 6, H(0.0, 1.3, -2.4), {r: 0.5, R: 340, Y: 900, az: 8, el: 6, roll: -3}, {move: 8}),
+  S(LS(5) - 6, H(0.0, 1.3, -2.4), {r: 0.5, R: 340, Y: 760, az: 8, el: 6, roll: -3}, {move: 8}),
   S(B.attacker5 - 4, hATT, {r: 0.25, R: 215, Y: 790, az: 14, el: 0, roll: 2}, {move: 11, drift: {orbit: -16}}),
-  S(B.thermo5 - 3, H(0.0, 1.22, -2.5), {r: 0.3, R: 330, Y: 900, az: -8, el: 4, roll: -3}, {move: 10}),
+  S(B.thermo5 - 3, H(0.0, 1.22, -2.5), {r: 0.3, R: 230, X: 340, Y: 820, az: -8, el: 4, roll: -3}, {move: 10}),
   S(B.he - 2, hATT, {r: 0.25, R: 250, Y: 780, az: -14, el: -3, roll: 2}, {move: 12}),
   // L6 guard B snorts; everybody cracks up
   S(LS(6) - 6, hGB, {r: 0.27, R: 210, Y: 800, az: -14, el: 0, roll: -3}, {move: 9}),
@@ -244,35 +288,35 @@ const SHOTS: Shot[] = [
   S(B.n1 - 6, [CABINET[0] + 0.5, 1.4, CABINET[2] + 0.6], {r: 0.8, R: 330, Y: 900, az: -22, el: 4, roll: -3}, {move: 10}),
   S(B.n2 - 6, D(1.4, 1.8, -2.4), {r: 1.5, R: 300, Y: 900, az: 12, el: 0, roll: 3}, {move: 10}),
   S(B.n3 - 5, D(1.0, 1.5, -2.2), {r: 2.0, R: 290, Y: 910, az: -24, el: 8, roll: -2}, {move: 10}),
-  S(B.guards11 - 3, hNAP, {r: 0.25, R: 235, Y: 800, az: 6, el: 2, roll: 2}, {move: 11, drift: {orbit: 14}}),
+  S(B.guards11 - 3, hNAP, {r: 0.25, R: 235, Y: 800, fov: 62, az: 6, el: 2, roll: 2}, {move: 11, drift: {orbit: 14}}),
   S(B.nap + 8, mid(hNAP, D(0, 1.5, -3.0)), {r: 3.4, R: 180, Y: 900, az: 22, el: 8, roll: -3}, {move: 14}),
   S(LS(12) - 3, [CABINET[0], 1.9, CABINET[2] + 0.4], {r: 1.3, R: 340, Y: 900, az: -10, el: -6, roll: 3}, {move: 10}),
   S(B.ten - 4, D(2.4, 2.9, -2.4), {r: 0.8, R: 330, Y: 880, az: -22, el: -2, roll: -3}, {move: 10}),
   S(B.high12 - 4, D(1.4, 1.7, -2.8), {r: 2.4, R: 250, Y: 920, az: 28, el: 6, roll: 2}, {move: 10, drift: {orbit: -18}}),
   S(B.drifted - 4, D(1.0, 1.9, -1.5), {r: 4.2, R: 180, Y: 940, az: 0, el: 8, roll: -2}, {move: 14}),
   // L13 Finland
-  S(LS(13) - 6, F(-1, 3.5, 0), {r: 5, R: 220, Y: 940, az: 0, el: 10, roll: 3}, {move: 8}),
+  S(LS(13) - 6, F(-1.2, 1.6, 0), {r: 3.2, R: 220, Y: 900, az: -14, el: 6, roll: 3}, {move: 2, drift: {orbit: 12}}),
   S(B.device - 5, [FINBOX[0], 1.2, FINBOX[2]], {r: 1.1, R: 340, Y: 920, az: 16, el: 4, roll: -3}, {move: 10, drift: {orbit: -20}}),
   S(B.finland - 5, [FINBOX[0], 1.6, FINBOX[2]], {r: 0.9, R: 330, Y: 900, az: -12, el: -2, roll: 2}, {move: 10}),
   // L14 hard cut
   S(LS(14), hGAt, {r: 0.25, R: 250, Y: 800, az: 8, el: 0, roll: 0}, {cut: true, move: 0}),
   S(B.fish14 - 3, hCH, {r: 0.27, R: 250, Y: 790, az: -10, el: 2, roll: 3}, {move: 8}),
   // L15 the alarm
-  S(ALARM0 - 4, hAN, {r: 0.25, R: 215, Y: 800, az: -6, el: 0, roll: -3}, {move: 6}),
-  S(B.alarm - 3, [VAULT[0], 4.0, VAULT[2] + 0.5], {r: 1.0, R: 300, Y: 800, az: 10, el: -14, roll: 3}, {move: 10}),
+  S(ALARM0 - 4, hAN, {r: 0.25, R: 215, X: 300, Y: 800, az: -6, el: 0, roll: -3}, {move: 6}),
+  S(B.alarm - 3, [VAULT[0], 4.0, VAULT[2] + 0.5], {r: 1.0, R: 300, X: 300, Y: 690, az: 10, el: -14, roll: 3}, {move: 5}),
   S(B.thermo15 - 4, [THERMO[0] + 0.2, 1.6, THERMO[2]], {r: 0.6, R: 300, Y: 900, az: -16, el: 0, roll: -3}, {move: 10}),
   S(B.finland15 - 4, mid(hAN, hGAt), {r: 1.3, R: 210, Y: 880, az: 14, el: 4, roll: 2}, {move: 11}),
   S(SNAP - 5, [1.6, 0.4, -1.8], {r: 1.0, R: 300, Y: 920, az: -12, el: 12, roll: -3}, {move: 8}),
   S(B.connection - 3, hAN, {r: 0.25, R: 260, Y: 780, az: 8, el: -3, roll: 3}, {move: 10}),
   // L16 guards stare; fish stare back (orbit)
   S(LS(16) - 2, mid(headAt([-1.2, 0, -1.25], 'guard'), headAt([0.55, 0, -1.3], 'guard2')), {r: 1.2, R: 230, Y: 880, az: 20, el: 2, roll: -2}, {move: 10, drift: {orbit: -20}}),
-  S(B.tank16 - 4, FISH_FRONT, {r: 0.4, R: 340, Y: 880, az: 0, el: 0, roll: 2}, {move: 9}),
+  S(B.tank16 - 4, FISH_FRONT, {r: 0.4, R: 230, X: 380, Y: 800, az: 0, el: 0, roll: 2}, {move: 9}),
   S(B.stare2 - 3, FISH_FRONT, {r: 0.3, R: 420, Y: 860, az: -14, el: 2, roll: -3}, {move: 10, drift: {orbit: 22}}),
   // L17 the chief goes pale and sits
   S(LS(17) - 2, hCHS, {r: 0.27, R: 250, Y: 800, az: 12, el: 0, roll: 3}, {move: 10}),
   S(B.fortress17 - 3, mid(hCHS, headAt([2.9, 0, -0.6], 'guard2')), {r: 1.3, R: 210, Y: 880, az: -14, el: 3, roll: -3}, {move: 11}),
-  S(B.gadget - 4, [THERMO[0], 1.5, THERMO[2]], {r: 0.45, R: 300, Y: 900, az: 16, el: 0, roll: 3}, {move: 10}),
-  S(B.nobody17 - 3, hCHS, {r: 0.27, R: 290, Y: 780, az: -6, el: -6, roll: -2}, {move: 10}),
+  S(B.gadget - 4, [THERMO[0], 1.5, THERMO[2]], {r: 0.45, R: 300, Y: 740, az: 16, el: 0, roll: 3}, {move: 10}),
+  S(B.nobody17 - 3, hCHS, {r: 0.27, R: 235, Y: 690, az: -6, el: -6, roll: -2}, {move: 10}),
   // L18 you see: the ring, then the x-ray dive into the network
   S(LS(18) - 4, THERMO, {r: 0.3, R: 290, Y: 940, az: 10, el: 0, roll: 0}, {move: 9}),
   S(B.inside - 6, THERMO, {r: 0.05, R: 700, Y: 960, az: 0, el: 0, roll: 0}, {move: 9, ease: 'in'}),
@@ -286,7 +330,7 @@ const SHOTS: Shot[] = [
   S(B.staff - 5, O(-3.5, 1.3, 0.2), {r: 1.6, R: 280, Y: 880, az: 10, el: 2, roll: 3}, {move: 11}),
   S(B.nobody20 - 4, O(-1.0, 1.3, 0.3), {r: 1.6, R: 290, Y: 880, az: -26, el: 3, roll: -3}, {move: 11, drift: {orbit: 14}}),
   S(B.rooms - 4, O(1.4, 1.2, 0.3), {r: 1.8, R: 270, Y: 880, az: 8, el: 6, roll: 2}, {move: 11}),
-  S(B.wanders - 3, O(3.8, 1.2, 0.2), {r: 2.2, R: 230, Y: 900, az: 30, el: 8, roll: -2}, {move: 12}),
+  S(B.wanders - 3, O(5.4, 1.2, 0.2), {r: 2.2, R: 230, Y: 760, az: 30, el: 8, roll: -2}, {move: 12}),
   // L21 the vault door guards nothing
   S(LS(21) - 3, [VAULT[0], 1.7, VAULT[2]], {r: 2.0, R: 320, Y: 930, az: 0, el: 0, roll: 0}, {move: 8}),
   S(B.guarded - 3, [VAULT[0] + 1.2, 1.2, VAULT[2] + 0.9], {r: 0.8, R: 320, Y: 900, az: 30, el: -4, roll: 3}, {move: 11}),
@@ -498,6 +542,8 @@ function actors(f: number, set: SetId): Actor[] {
   const out: Actor[] = [];
   if (set === 'lobby') {
     const alarm = f >= ALARM0, post = f >= LS(14);
+    // L21 is an empty door by design (a moth, dust): the cast steps out of the shot
+    if (f >= LS(21) - 3 && f < LS(22) - 4) { out.push(guestRoute(-6, 2.2, 1, 0.9, 'guestA', 5, f), guestRoute(4, 3.6, -1, 1.3, 'guestB', 6, f), guestRoute(8, 5.4, -1, 1.7, 'guestC', 7, f)); return out; }
     const ga = GA_R(f), gb = GB_R(f), ch = CH_R(f);
     // guard A: gapes at the hook, flanks the door, nods, laughs, points, leans in
     const gaEx = at<Ex>([[0, 'shock'], [B.fish0 + 22, 'neutral'], [LS(1) + 4, 'smug'], [B.unbeat, 'smile'], [B.guard4 + 2, 'laugh'], [B.hacker + 14, 'grin'], [LS(6), 'laugh'], [B.water, 'laugh'], [LS(7), 'laugh'],
