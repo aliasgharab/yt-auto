@@ -1306,6 +1306,13 @@ def _nightly_cli(cfg: dict, nc, count: int | None) -> list[dict]:
     return results
 
 
+def _console_error(msg: str) -> None:
+    """The root logger only writes to out/logs/ (run_log), so a red run showed a bare 'exit code 1' in
+    the Actions log. Print the reason to stderr too; on CI as an ::error:: annotation (run summary)."""
+    msg = " ".join(str(msg).split())[:1000]
+    print(f"::error::{msg}" if os.environ.get("GITHUB_ACTIONS") else f"ERROR {msg}", file=sys.stderr, flush=True)
+
+
 def _run(name: str, fn, locked: bool):
     def handler(args, cfg) -> int:
         with run_log(cfg, name):
@@ -1316,12 +1323,14 @@ def _run(name: str, fn, locked: bool):
                 return 0
             except BuildsFailed as e:   # rows + pushes are already done; just make the run red
                 log.error("%s: %s", name, e)
+                _console_error(f"{name}: {e}")
                 return 1
             except Locked as e:
                 log.info("%s skipped: %s", name, e)
                 return 0
             except Exception as e:
                 log.exception("%s failed: %s", name, e)
+                _console_error(f"{name} failed: {type(e).__name__}: {e}")
                 notify.event(f"yt-auto {name} failed", str(e)[:400], tags=["rotating_light"])
                 return 1
     return handler
