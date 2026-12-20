@@ -639,3 +639,56 @@ def test_nightly_retries_second_idea_past_budget_min(cfg, fake_notion, fake_modu
     res = pipeline.nightly(cfg, nc)
     assert calls == ["a", "b"]   # build, retry; tonight's failed "a" is excluded from the same-night heal
     assert [r["Status"] for r in res] == ["Failed", "Needs Approval"]
+
+
+# ---------------- approve a Failed row = publish the intact render from its release (owner 2026-12-20)
+
+def test_publish_approved_failed_row_from_its_release(cfg, fake_notion, youtube, monkeypatch):
+    import subprocess
+    from pathlib import Path as _P
+    pats = []
+
+    def fake_run(cmd, **kw):
+        pats.extend(cmd[i + 1] for i, a in enumerate(cmd) if a == "-p")
+        d = _P(cmd[cmd.index("-D") + 1])
+        (d / "video.mp4").write_bytes(b"v")
+        (d / "metadata.json").write_text("{}")
+        return subprocess.CompletedProcess(cmd, 0)
+    monkeypatch.setattr(subprocess, "run", fake_run)
+    nc = fake_notion([{"Title": "A", "Status": "Failed", "Approve": True, "Format": "toon", "Job": "out/20261219-x-toon"},
+                      {"Title": "B", "Status": "Failed", "Format": "toon", "Job": "out/20261219-y-toon"}])
+    s = pipeline.publish(cfg, nc, now=at(2026, 11, 19, 9, 0))
+    assert s["errors"] == 0 and nc.rows[0]["Status"] == "Scheduled" and nc.rows[0]["Video ID"] == "vid1"
+    assert "metadata.json" in pats
+    assert nc.rows[1]["Status"] == "Failed" and len(youtube.uploads) == 1      # not approved: untouched
+
+
+def test_hopeless_publish_unticks_approve(cfg, fake_notion, fake_module):
+    def boom(vid, at_):
+        raise RuntimeError(f"video {vid} not found on the channel (deleted?)")
+    fake_module("youtube", is_configured=lambda: True, schedule=boom)
+    nc = fake_notion([{"Title": "A", "Status": "Failed", "Approve": True, "Video ID": "vid9", "Format": "toon",
+                       "Job": "out/a"}])
+    pipeline.publish(cfg, nc, now=at(2026, 11, 19, 9, 0))
+    assert nc.rows[0]["Status"] == "Failed" and nc.rows[0]["Approve"] is False   # no retry + alert every 30 min
+
+
+def test_requeue_leaves_approved_failed_rows(cfg, fake_notion):
+    nc = fake_notion([{"Title": "A", "Status": "Failed", "Approve": True}, {"Title": "B", "Status": "Failed"}])
+    assert pipeline.requeue(cfg, nc) == 1
+    assert [r["Status"] for r in nc.rows] == ["Failed", "Idea"]
+
+
+def test_persist_uploads_metadata_to_the_release(tmp_path, monkeypatch):
+    import subprocess
+    from yt_auto import cuts
+    job = tmp_path / "job"
+    job.mkdir()
+    for f in ("video.mp4", "metadata.json"):
+        (job / f).write_text("x")
+    calls = []
+    monkeypatch.setattr(cuts, "_on_ci", lambda: True)
+    monkeypatch.setattr(subprocess, "run", lambda cmd, **kw: calls.append(cmd) or subprocess.CompletedProcess(cmd, 0))
+    cuts.persist({"_root": tmp_path}, job, [], "m", "toon-x", "t", "n")
+    up = next(c for c in calls if c[:3] == ["gh", "release", "upload"])
+    assert str(job / "metadata.json") in up and str(job / "video.mp4") in up

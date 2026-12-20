@@ -157,7 +157,7 @@ def _ensure_local_video(cfg: dict, row: dict) -> Path:
             import subprocess
             job.mkdir(parents=True, exist_ok=True)
             subprocess.run(["gh", "release", "download", f"{fmt}-{_film_slug(job)}", "-p", "video.mp4",
-                            "-p", "script.json", "-D", str(job), "--clobber"],
+                            "-p", "script.json", "-p", "metadata.json", "-p", "thumbnail.jpg", "-D", str(job), "--clobber"],
                            cwd=cfg["_root"], check=True, capture_output=True, timeout=900)
         except Exception as e:  # noqa: BLE001 - caller raises the real FileNotFoundError below
             log.warning("could not download %s video from its release: %s", row.get("Title"), e)
@@ -287,6 +287,9 @@ def publish(cfg: dict, nc, now: datetime | None = None) -> dict:
     pending = nc.query("Needs Approval")
     rejected = [r for r in pending if r.get("Reject")]
     approved = [r for r in pending if r.get("Approve") and not r.get("Reject")]
+    # Approve ticked on a FAILED row = "publish it anyway" (owner 2026-12-20): an intact render that failed QA on
+    # minor issues goes out from its release (persist uploads video.mp4 + metadata.json there).
+    approved += [r for r in nc.query("Failed") if r.get("Approve") and not r.get("Reject")]
     approved.sort(key=lambda r: r.get("Source") == "film-cut")   # films first, then the Shorts cut from them
     yt = _youtube_ready() if (approved or any(r.get("Video ID") for r in rejected)) else None
 
@@ -356,8 +359,8 @@ def publish(cfg: dict, nc, now: datetime | None = None) -> dict:
                 n = _count(r, "pub") + 1
                 vals = {"Alerts": _with_tag(r, f"pub:{n}", "pub:")}
                 hopeless = "not found" in str(e).lower() or n >= 6
-                if hopeless:
-                    vals.update({"Status": "Failed", "QA": "fail",
+                if hopeless:   # Approve off too: an approved Failed row must not retry + alert every 30 min forever
+                    vals.update({"Status": "Failed", "QA": "fail", "Approve": False,
                                  "Alerts": _with_tag({"Alerts": vals["Alerts"]}, "err:publish", "err:"),
                                  "QA Notes": (f"Publish kept failing ({n}x): {type(e).__name__}: {e}\n"
                                               "Handed to the heal pass: it rebuilds and re-uploads.")[:1900]})
@@ -841,7 +844,7 @@ def _close_legacy_failed(cfg: dict, nc) -> int:
         log.warning("legacy-failed sweep skipped: %s", e)
         return 0
     for r in rows:
-        if _healable(cfg, r):
+        if _healable(cfg, r) or r.get("Approve"):   # approved: publish picks it up, don't close it
             continue
         fmt = (r.get("Format") or "").strip().lower()
         vals = {"Status": "Rejected",
@@ -866,7 +869,8 @@ def heal_pass(cfg: dict, nc, guidance: str, feedback: list[str], past=None, rece
     from . import heal
     hc = heal.hcfg(cfg)
     try:
-        failed = [r for r in nc.query("Failed") if _healable(cfg, r) and r["_id"] not in (exclude or set())]
+        failed = [r for r in nc.query("Failed") if _healable(cfg, r) and r["_id"] not in (exclude or set())
+                  and not r.get("Approve")]   # approved = owner publishes the render as is: don't rebuild it
     except Exception as e:  # noqa: BLE001
         log.warning("heal pass skipped: %s", e)
         return []
@@ -1303,7 +1307,7 @@ def requeue(cfg: dict, nc, run_id: str | None = None) -> int:
     """Failed rows (only those tagged by CI run `run_id`, if given) -> Idea. Used after a doctor fix."""
     n = 0
     for r in nc.query("Failed"):
-        if run_id and f"run:{run_id}" not in _tags(r):
+        if (run_id and f"run:{run_id}" not in _tags(r)) or r.get("Approve"):   # approved: publishing as is
             continue
         nc.update_row(r["_id"], {"Status": "Idea", "QA": None,
                                  "QA Notes": f"Re-queued after a fix (run {run_id or 'manual'})."})
