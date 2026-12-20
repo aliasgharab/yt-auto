@@ -37,7 +37,7 @@ If more than about 7 days have passed, check the YouTube token first: `uv run yt
 
 ```
             ┌──────────── scheduler (GitHub Actions; heartbeat.yml dispatches on time) ─────────────────┐
-            │ preflight 00:15 │ nightly 00:30 │ publish every 30 min        │ weekly Sun 01:00       │  (all America/Toronto; builds inside the owner's 00:00-10:00 window) │
+            │ preflight 01:45 │ nightly 02:00 │ publish every 30 min        │ weekly Sun 02:30       │  (all America/Toronto; every Claude call inside the owner's 02:00-10:00 window) │
             └────────┬──────────────────┬──────────────────┬────────────────────────┬────────────────┘
                      │                  │                  │                        │
               logins check     heal Failed rows,     schedule / flip Live,   research + stats +
@@ -186,8 +186,8 @@ and expects a **job dir** back (contract in §4). Today's builders:
 - **Weekly budget governor (`claudebudget.py`, 2026-12-13):** every `claude -p` result's tokens are
   metered and persisted to `budget/usage.json` (committed by nightly on CI). Rolling-7d pipeline
   tokens vs `llm.budget.weekly_tokens` (default 12M): ≥70% halves director timeouts that night;
-  ≥100% skips builds/heals (publish still runs). Scheduling concentrates builds at 00:30 Toronto
-  (heartbeat is TZ-aware; native crons aligned) so the nightly's 5h window lands 00:00–10:00.
+  ≥100% skips builds/heals (publish still runs). Scheduling concentrates every Claude call at
+  02:00 Toronto (heartbeat is TZ-aware; native crons aligned), so all usage lands 02:00–10:00.
   The meter counts pipeline calls only — tune the cap from `budget/usage.json` + nightly logs.
 
 ### 3.9 Infra
