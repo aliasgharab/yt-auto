@@ -1110,7 +1110,7 @@ def nightly(cfg: dict, nc, count: int | None = None, build=None) -> list[dict]:
         log.info("claude budget: %s (%d/%d tokens rolling 7d)", bstate, bused, bcap)
         if bstate == "exhausted":
             log.info("nightly: weekly Claude budget exhausted -- publishing only, builds resume next window")
-            notify.event("yt-auto: weekly Claude budget reached", f"{bused:,} tokens this week (cap {bcap:,})", tags=["battery_low"])
+            notify.alert("yt-auto: weekly Claude budget reached", f"{bused:,} tokens this week (cap {bcap:,})", tags=["battery_low"])
             _nightly_publish(cfg, nc)
             return []
         if bstate == "throttle":   # 70-100%: director sessions get half their usual timeout tonight
@@ -1118,6 +1118,10 @@ def nightly(cfg: dict, nc, count: int | None = None, build=None) -> list[dict]:
                 if isinstance(cfg.get(sec), dict) and cfg[sec].get("director_timeout_min"):
                     cfg[sec]["director_timeout_min"] = max(30, int(cfg[sec]["director_timeout_min"]) // 2)
             log.info("nightly: budget throttle -- director timeouts halved tonight")
+            if bcap and bused >= 0.85 * bcap:   # early warning (owner, 2026-12-20): exhaustion likely within days
+                notify.alert("yt-auto: Claude budget nearly used up",
+                             f"{bused:,} of {bcap:,} pipeline tokens in rolling 7d ({bused * 100 // bcap}%); builds may stop within days",
+                             tags=["battery_low"])
     def heal_now(dl: float = deadline, exclude: set[str] | None = None) -> list[dict]:
         return heal_pass(cfg, nc, guidance, feedback, past, recent, dl, exclude) if build is None else []
 

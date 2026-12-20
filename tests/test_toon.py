@@ -753,6 +753,23 @@ def test_claude_failures_classified_from_claude_not_from_scene_code():
     assert heal.is_transient(lim) and heal.diagnose(lim) == "transient"
 
 
+def test_kaggle_queue_streak_alerts_once_at_three(tmp_path, no_push):
+    # Early warning (owner, 2026-12-20): 3 queued-no-T4 attempts in a row phone-alerts once; a landed
+    # kernel resets the streak, and a 4th miss does not re-alert.
+    assert toon_kaggle.queue_streak([]) == 0
+    assert toon_kaggle.queue_streak([{"ok": False}, {"ok": True}, {"ok": False}]) == 1
+    toon_kaggle.record_queue_result(False, root=tmp_path, now=1000.0)
+    toon_kaggle.record_queue_result(False, root=tmp_path, now=2000.0)
+    assert no_push == []
+    toon_kaggle.record_queue_result(False, root=tmp_path, now=3000.0)
+    assert len(no_push) == 1 and "Kaggle" in no_push[0][0][0]
+    toon_kaggle.record_queue_result(False, root=tmp_path, now=4000.0)
+    assert len(no_push) == 1
+    toon_kaggle.record_queue_result(True, root=tmp_path, now=5000.0)
+    entries = json.loads((tmp_path / "budget" / "kaggle.json").read_text())["entries"]
+    assert toon_kaggle.queue_streak(entries) == 0
+
+
 def test_cpu_stages_fit_the_ci_job():
     now = 1_000_000.0
     assert toon.stage_seconds({}, 10800, 60, "x", now) == 10800                   # laptop: as asked
