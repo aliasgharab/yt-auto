@@ -1083,8 +1083,9 @@ def _nightly_publish(cfg: dict, nc) -> None:
 
 
 def nightly(cfg: dict, nc, count: int | None = None, build=None) -> list[dict]:
-    """Heal first (Failed rows of current formats: finishing a nearly done video is cheaper than a new
-    one, and every night, build day or not), then build new videos, then publish."""
+    """Build the new video first (one/day is the contract: it must not lose its night to a heal), then heal
+    Failed rows with whatever CI time is left, then publish. Heal-first was the old order, but one poison
+    row's repair loop ate whole nights on 2026-12-17..19 and the new build got the leftovers."""
     import time as _time
 
     from . import heal, learn
@@ -1115,15 +1116,20 @@ def nightly(cfg: dict, nc, count: int | None = None, build=None) -> list[dict]:
                 if isinstance(cfg.get(sec), dict) and cfg[sec].get("director_timeout_min"):
                     cfg[sec]["director_timeout_min"] = max(30, int(cfg[sec]["director_timeout_min"]) // 2)
             log.info("nightly: budget throttle -- director timeouts halved tonight")
-    results = heal_pass(cfg, nc, guidance, feedback, past, recent, deadline) if build is None else []
+    def heal_now(dl: float = deadline) -> list[dict]:
+        return heal_pass(cfg, nc, guidance, feedback, past, recent, dl) if build is None else []
+
     if count is None and not build_day(cfg):
         log.info("nightly: not a build day (publish.build_days); healing + publishing only")
+        results = heal_now()
         _nightly_publish(cfg, nc)
         return results
     if count is None and built_today(cfg, nc):
         log.info("nightly: a video was already built today (Toronto); healing + publishing only")
+        results = heal_now()
         _nightly_publish(cfg, nc)
         return results
+    results: list[dict] = []
     count = count or _cadence(cfg, nc, per_night(cfg))
     queue = nc.query("Idea")
     queue.sort(key=lambda r: r.get("Source") != "follow-up")   # winners' follow-ups first (stable sort)
@@ -1164,6 +1170,9 @@ def nightly(cfg: dict, nc, count: int | None = None, build=None) -> list[dict]:
         log.info("nightly: a build failed, trying the next idea: %s", nxt[0].get("Title"))
         built.append(make(nxt[0], dl=cfg["_job_end"]))
     results += built
+    # Heal after the new build (see docstring) with the leftover time, under the same cut-off as the retry
+    # (a heal row started later would be killed by the job cap). A heal still resumes from cached stages.
+    results += heal_now(retry_dl)
     if build is None and _time_left(deadline):
         try:
             films = compilation_due(cfg, nc)
