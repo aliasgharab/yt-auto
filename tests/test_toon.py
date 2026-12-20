@@ -446,18 +446,25 @@ def test_story_fix_rewrites_then_passes(monkeypatch):
     assert "STORY RULE: reads like an explainer" in fb[0]
 
 
-def test_story_still_broken_after_rewrites_fails_the_build(monkeypatch):
-    monkeypatch.setattr(toon, "story_check", lambda cfg, sc, topic="": {"verdict": "fix", "reason": "false mechanism", "issues": ["x"]})
+def test_minor_story_issues_left_after_rewrites_do_not_block_the_build(monkeypatch):
+    # owner 2026-12-20: small slips (e.g. Press Your Luck "flawless start") must not fail the video
+    monkeypatch.setattr(toon, "story_check", lambda cfg, sc, topic="": {"verdict": "fix", "reason": "small detail", "issues": ["x"]})
     monkeypatch.setattr(toon, "precheck_script", lambda cfg, sc: [])
-    monkeypatch.setattr(toon, "write_script", lambda *a: _sc())
-    with pytest.raises(RuntimeError, match="still breaks the story rules"):
-        toon.gate_script({}, _sc(), "t", [], "", [], {}, rewrites=2)
+    calls = []
+    monkeypatch.setattr(toon, "write_script", lambda *a: calls.append(1) or _sc())
+    out = toon.gate_script({}, _sc(), "t", [], "", [], {}, rewrites=2)
+    assert len(calls) == 2                                                    # it still tries to fix them first
+    assert out["story_check"] == {"verdict": "fix", "reason": "small detail", "issues": ["x"]}
 
 
-def test_story_qa_is_a_hard_fail(monkeypatch):
-    monkeypatch.setattr(toon, "story_check", lambda cfg, sc, topic="": {"verdict": "fix", "reason": "invented arrest", "issues": ["a"]})
+def test_story_qa_warns_on_minor_issues_and_fails_on_reject(monkeypatch):
+    monkeypatch.setattr(toon, "story_check", lambda cfg, sc, topic="": {"verdict": "fix", "reason": "invented detail", "issues": ["a"]})
     lines = toon.story_qa({}, _sc())
-    assert lines[0][0] == "fail" and lines[0][1].startswith("script: story rule broken")
+    assert [s for s, _ in lines] == ["warn", "warn"] and lines[0][1].startswith("script: story rule broken")
+
+    monkeypatch.setattr(toon, "story_check", lambda cfg, sc, topic="": {"verdict": "reject", "reason": "people died", "issues": ["b"]})
+    lines = toon.story_qa({}, _sc())
+    assert lines[0][0] == "fail"
     notes = "\n".join(f"[{s}] {m}" for s, m in lines)
     assert heal.diagnose(qa_notes=notes) == "script"
 
@@ -466,6 +473,7 @@ def test_story_qa_is_a_hard_fail(monkeypatch):
     monkeypatch.setattr(toon, "story_check", boom)
     assert toon.story_qa({}, _sc())[0][0] == "fail"                                       # never checked: fail
     assert toon.story_qa({}, _sc(story_check={"verdict": "pass"}))[0][0] == "warn"        # passed at build time
+    assert toon.story_qa({}, _sc(story_check={"verdict": "fix"}))[0][0] == "warn"         # accepted minor issues
 
 
 def test_produce_closes_a_rejected_story_as_rejected(cfg, fake_notion):

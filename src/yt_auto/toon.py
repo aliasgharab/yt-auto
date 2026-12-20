@@ -385,17 +385,20 @@ def story_check(cfg: dict, sc: dict, topic: str = "") -> dict:
 
 
 def story_qa(cfg: dict, sc: dict) -> list[tuple[str, str]]:
-    """QA lines for the story rules: any break is a FAIL (warn would still auto-publish). If the check can't run, a
-    script that passed the build-time check only warns; one that never passed it fails."""
+    """QA lines for the story rules. A "reject" (the idea can't be a toon) FAILS; a "fix" (minor slips such as a small
+    factual detail) only WARNS, so the Short still auto-publishes with the issues in QA Notes (owner, 2026-12-20:
+    minor mistakes must not block a video). If the check can't run, a script that passed the build-time check (or
+    passed it with minor issues) only warns; one that never got through it fails."""
     try:
         res = story_check(cfg, sc, sc.get("topic") or "")
     except Exception as e:  # noqa: BLE001
-        passed = (sc.get("story_check") or {}).get("verdict") == "pass"
+        passed = (sc.get("story_check") or {}).get("verdict") in ("pass", "fix")
         return [("warn" if passed else "fail", f"script: story rules check unavailable: {type(e).__name__}: {str(e)[:200]}")]
     if res["verdict"] == "pass":
         return [("ok", "story rules: person, trick, twist; true mechanism; no tragedy")]
-    return [("fail", f"script: story rule broken ({res['verdict']}): {res.get('reason', '')}")] + \
-        [("fail", f"script: story rule: {i}") for i in res.get("issues") or []]
+    sev = "warn" if res["verdict"] == "fix" else "fail"
+    return [(sev, f"script: story rule broken ({res['verdict']}): {res.get('reason', '')}")] + \
+        [(sev, f"script: story rule: {i}") for i in res.get("issues") or []]
 
 
 def write_script(cfg: dict, topic: str | None, past: list[str], guidance: str = "", feedback: list[str] | None = None,
@@ -1025,8 +1028,9 @@ def _script(cfg: dict, topic, past, recent, guidance, feedback, levers) -> dict:
 
 
 def gate_script(cfg: dict, sc: dict, topic, past, guidance, fb, levers, rewrites: int = 2) -> dict:
-    """The story rules (hard: reject closes the row, fix rewrites, still failing after `rewrites` raises) plus the
-    factual script check (rewrites; QA's script check has the last word)."""
+    """The story rules (hard: reject closes the row; fix rewrites, and minor issues still left after `rewrites` are
+    accepted and recorded in sc["story_check"], owner 2026-12-20) plus the factual script check (rewrites; QA's
+    script check has the last word)."""
     for attempt in range(rewrites + 1):
         story = story_check(cfg, sc, topic or "")
         if story["verdict"] == "reject":
@@ -1044,8 +1048,10 @@ def gate_script(cfg: dict, sc: dict, topic, past, guidance, fb, levers, rewrites
         sc = write_script(cfg, sc["subject"], past, guidance, fb + [
             f"SCRIPT CHECK (fix these, keep the same story and subject {sc['subject']!r}): " + " | ".join(issues)], levers)
         sc["slug"] = slug
-    if story["verdict"] != "pass":
-        raise RuntimeError(f"toon script still breaks the story rules after {rewrites} rewrites: {story.get('reason', '')}")
+    if story["verdict"] != "pass":   # "fix" only: minor slips don't block the video, they're noted for the owner
+        print(f"  story check: minor issues left after {rewrites} rewrites, accepting: {story.get('reason', '')}", flush=True)
+        sc["story_check"] = {"verdict": "fix", "reason": story.get("reason", ""), "issues": story.get("issues") or []}
+        return sc
     sc["story_check"] = {"verdict": "pass", "reason": story.get("reason", "")}
     return sc
 
