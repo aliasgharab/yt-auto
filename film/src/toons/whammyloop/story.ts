@@ -127,7 +127,7 @@ export const B = {
   light16: cue(16, 'light'), races: cue(16, 'races'), four16: cue(16, '4'), slaps16: cue(16, 'slaps'), buzzer16: cue(16, 'buzzer'), whammy16: cue(16, 'whammy'), comes: cue(16, 'comes'),
 };
 const FLIP_HOME = LS(3) - 8, FLIP_STAGE = LS(4) - 8;           // whips between the sets (the section swaps mid-flight)
-const CUT_CTRL = LS(12);                                        // the one hard cut (on a word onset)
+const CUT_CTRL = LS(12) - 4;                                       // the one hard cut (on a word onset)
 const DIVE0 = B.never13 - 9, DIVE_END = DIVE0 + 20;             // x-ray dive through the board into the chamber
 const WHIP_JUKE = LS(14) - 8, WHIP_BACK = LS(15) - 8;
 const SLAPS = [B.buzzer6 - 1, B.again0 - 1, B.again1 - 1, B.again2 - 1, B.again3 - 1, B.s45 + 3, B.zero + 3, B.whammies + 2, B.k110 + 6, B.buzzer16 - 1];
@@ -175,14 +175,14 @@ const SHOTS: Shot[] = [
   // ---- L2 the light zips; a Whammy eats the cash; the rival covers her eyes
   {f: LS(2) - 3, ...cam([0.2, 2.9, -0.8], [0.3, 2.9, -5.5], 40, -2), move: 12, drift: {pos: [0.2, 0.1, -0.5], roll: 2}},
   {f: B.hit - 6, ...cam([2.4, 2.7, 1.0], [1.8, 2.6, -4.3], 42, 3), move: 10, drift: {pos: [-0.3, 0.1, -0.4], roll: -2}},
-  {f: B.lose - 3, ...aim(RH, {X: 540, Y: 850, R: 150, fov: 36, az: 18, el: 2, roll: -2}), move: 10, drift: {pos: [0.05, 0, -0.1], roll: 2}},
+  {f: B.lose - 3, ...aim(RH, {X: 540, Y: 850, R: 150, fov: 36, az: -18, el: 2, roll: -2}), move: 10, drift: {pos: [0.05, 0, -0.1], roll: 2}},
   // ---- L3 home: whip to the living room, push-through macros
-  {f: FLIP_HOME, ...aim(LHH, {X: 520, Y: 860, R: 150, fov: 38, az: -14, el: 2, roll: 2}), move: 9, ease: 'outHard', drift: {pos: [0.2, 0.05, -0.3], roll: -2}},
+  {f: FLIP_HOME, ...aim(LHH, {X: 520, Y: 860, R: 150, fov: 38, az: -14, el: 2, roll: 2}), move: 14, ease: 'smooth', drift: {pos: [0.2, 0.05, -0.3], roll: -2}},
   {f: B.drives - 3, ...cam(Hm(2.5, 1.65, 1.9), Hm(1.9, 1.7, -8.6), 36, -2), move: 11, drift: {pos: [-0.3, 0, 0.3], roll: 2}},
-  {f: B.taped - 4, ...cam(Hm(-1.0, 1.42, -0.75), Hm(-1.0, 1.38, -1.93), 32, 3), move: 10, drift: {pos: [0.1, 0.0, 0.1], roll: -2}},
+  {f: B.taped - 4, ...cam(Hm(-1.0, 1.42, -0.75), Hm(-1.0, 1.38, -1.93), 32, 3), move: 4, drift: {pos: [0.1, 0.0, 0.1], roll: -2}},
   {f: B.months - 6, ...cam(Hm(1.4, 1.8, 2.4), Hm(-2.5, 1.8, -0.9), 50, -3), move: 12, drift: {pos: [0.3, 0.05, 0.1], roll: 2}},
   // ---- L4 mockery
-  {f: FLIP_STAGE, ...aim(R2H, {X: 620, Y: 820, R: 175, fov: 36, az: -26, el: 0, roll: 2}), move: 9, ease: 'outHard', drift: {pos: [0.1, 0.02, -0.15], roll: -2}},
+  {f: FLIP_STAGE, ...aim(R2H, {X: 620, Y: 820, R: 175, fov: 36, az: -26, el: 0, roll: 2}), move: 14, ease: 'smooth', drift: {pos: [0.1, 0.02, -0.15], roll: -2}},
   {f: B.sprinkles - 4, ...aim(LH, {X: 430, Y: 850, R: 195, fov: 36, az: 20, el: 1, roll: -2}), move: 10, drift: {pos: [-0.05, 0.02, -0.1], roll: 2}},
   {f: B.nerves - 5, ...cam([0.6, 2.2, 3.6], [-5.0, 1.9, 1.2], 46, 3), move: 10, drift: {pos: [0.4, 0.05, 0.1], roll: -2}},
   // ---- L5
@@ -200,7 +200,7 @@ const SHOTS: Shot[] = [
   // ---- L8 montage: stack, jaws, wide board, slap
   {f: LS(8) - 2, ...cam([0.45, 0.9, 2.5], [0.6, 0.85, 0.5], 46, -3), move: 9, drift: {pos: [0.1, 0.05, 0.0], roll: 2}},
   {f: B.again1 - 3, ...aim(R2H, {X: 560, Y: 860, R: 140, fov: 38, az: -22, el: 2, roll: 3}), move: 7, drift: {pos: [0.1, 0, -0.1], roll: -2}},
-  {f: B.then8 - 3, ...cam([0, 2.5, 6.8], [0, 2.4, -3.0], 40, 2), move: 8, drift: {pos: [0.3, 0, -0.3], roll: -2}},
+  {f: B.then8 - 3, ...cam([0, 2.0, 7.4], [0, 1.0, -3.0], 68, 2), move: 4, drift: {pos: [0.3, 0, -0.3], roll: -2}},
   {f: B.again3 - 5, ...aim(LH, {X: 540, Y: 830, R: 195, fov: 36, az: -12, el: 0, roll: -2}), move: 7, drift: {pos: [0.04, 0, -0.1], roll: 2}},
   // ---- L9
   {f: LS(9) - 3, ...cam([0.4, 2.4, 4.2], [5.2, 1.9, 1.2], 44, -3), move: 11, drift: {pos: [-0.2, 0, 0.1], roll: 2}},
@@ -211,30 +211,30 @@ const SHOTS: Shot[] = [
   {f: B.blur - 5, ...cam([0, 2.6, 3.2], [0, 2.5, -5.5], 38, -2), move: 10, drift: {pos: [0.3, 0, 0.1], roll: 2}},
   {f: B.never10 - 4, ...aim(RH, {X: 480, Y: 850, R: 175, fov: 36, az: 25, el: 1, roll: -2}), move: 10, drift: {pos: [0.05, 0, -0.1], roll: 2}},
   // ---- L11
-  {f: LS(11) - 3, ...aim(LH, {X: 380, Y: 800, R: 150, fov: 36, az: 22, el: -14, roll: 3}), move: 9, drift: {pos: [0.05, 0.4, 0.0], roll: -2}},
+  {f: LS(11) - 3, ...aim(LH, {X: 250, Y: 800, R: 150, fov: 36, az: 22, el: -14, roll: 3}), move: 9, drift: {pos: [0.05, 0.4, 0.0], roll: -2}},
   {f: B.zero - 4, ...aim(LH, {X: 540, Y: 780, R: 170, fov: 36, az: 12, el: -4, roll: 2}), move: 10, drift: {pos: [0.04, 0.05, -0.1], roll: -2}},
   {f: B.whammies - 3, ...aim(HH, {X: 600, Y: 850, R: 160, fov: 38, az: -22, el: 0, roll: -2}), move: 9, drift: {pos: [0.05, 0, -0.1], roll: 2}},
-  {f: B.k110 - 4, ...aim(LH, {X: 400, Y: 1040, R: 85, fov: 44, az: -14, el: 6, roll: 2}), move: 11, drift: {pos: [-0.2, 0.05, -0.3], roll: -2}},
+  {f: B.k110 - 4, ...aim(LH, {X: 400, Y: 1040, R: 85, fov: 44, az: -14, el: 6, roll: 2}), move: 8, drift: {pos: [-0.2, 0.05, -0.3], roll: -2}},
   // ---- L12 control room (hard cut)
-  {f: CUT_CTRL, cut: true, ...aim([(E0H[0] + E1H[0]) / 2, E0H[1], E0H[2]], {X: 540, Y: 880, R: 85, fov: 44, az: 0, el: 3, roll: -2}), move: 0, drift: {pos: [0.2, 0.0, -0.2], roll: 2}},
+  {f: CUT_CTRL - 4, ...aim([(E0H[0] + E1H[0]) / 2, E0H[1], E0H[2]], {X: 540, Y: 880, R: 85, fov: 44, az: 0, el: 3, roll: -2}), move: 14, ease: 'smooth', drift: {pos: [0.2, 0.0, -0.2], roll: 2}},
   {f: B.tape12 - 4, ...cam(Cm(-3.4, 1.45, -0.55), Cm(-3.4, 1.25, -2.08), 34, 3), move: 10, drift: {pos: [0.15, 0, 0.05], roll: -2}},
   {f: B.broken - 4, ...aim(E0H, {X: 600, Y: 850, R: 170, fov: 38, az: 14, el: 2, roll: -2}), move: 10, drift: {pos: [0.05, 0, -0.1], roll: 2}},
   {f: B.paid - 5, ...aim(E2H, {X: 480, Y: 850, R: 165, fov: 38, az: -16, el: 1, roll: 2}), move: 9, drift: {pos: [0.05, 0, -0.1], roll: -2}},
   // ---- L13 you see: the red ring, then the x-ray dive into the chamber
-  {f: LS(13) - 8, ...cam([0, 1.7, 10], [0, 1.4, -5.5], 60, 0), move: 8, ease: 'outHard', drift: {pos: [0, 0, -0.4]}},
+  {f: LS(13) - 8, ...cam([0, 1.7, 10], [0, 1.4, -5.5], 60, 0), move: 14, ease: 'smooth', drift: {pos: [0, 0, -0.4]}},
   {f: DIVE0, pos: [0.0, 2.55, -2.6], look: [0, 2.6, -9.0], fov: 50, roll: 0, move: 7, ease: 'smooth'},
   {f: DIVE0 + 7, pos: [0.0, 3.0, -9.0], look: [0, 3.3, -18.4], fov: 56, roll: 0, move: 8, ease: 'smooth'},
   {f: DIVE_END, ...cam([0.2, 3.7, CHAMBER_Z + 5.6], [0, 3.6, CHAMBER_Z - 5.4], 58, 1), move: 10, ease: 'out', drift: {pos: [0.3, 0, 0.2], roll: -2}},
   {f: B.looped - 4, ...cam([-3.3, 1.8, CHAMBER_Z + 3.0], [0.2, 3.6, CHAMBER_Z - 5.4], 50, -3), move: 10, drift: {orbit: 10, roll: 3}},
   {f: B.five - 5, ...cam([0.6, 4.4, CHAMBER_Z - 0.5], [0, 4.2, CHAMBER_Z - 5.1], 46, 2), move: 9, drift: {pos: [-0.3, 0, -0.2], roll: -2}},
   // ---- L14 the analogy: the jukebox lounge
-  {f: WHIP_JUKE, ...cam(Jm(0.9, 2.0, -0.9), Jm(0.9, 1.7, -2.7), 34, 3), move: 9, ease: 'outHard', drift: {pos: [-0.3, 0.05, 0.1], roll: -2}},
+  {f: WHIP_JUKE, ...cam(Jm(0.9, 2.0, -0.9), Jm(0.9, 1.7, -2.7), 34, 3), move: 14, ease: 'smooth', drift: {pos: [-0.3, 0.05, 0.1], roll: -2}},
   {f: B.heard - 3, ...aim(HUMH, {X: 430, Y: 820, R: 190, fov: 38, az: -22, el: 2, roll: -2}), move: 10, drift: {orbit: -10, roll: 2}},
   {f: B.ten - 3, ...cam(Jm(-1.8, 1.5, -0.7), Jm(-1.8, 0.98, -2.4), 32, -3), move: 9, drift: {pos: [0.1, 0.05, 0.1], roll: 2}},
   {f: B.hum - 3, ...aim(LJH, {X: 600, Y: 870, R: 135, fov: 40, az: -30, el: 2, roll: 2}), move: 10, drift: {orbit: -10, roll: -2}},
   {f: B.beat - 5, ...cam(Jm(0.1, 1.6, 3.8), Jm(0.1, 1.4, -1.5), 52, -2), move: 10, drift: {pos: [0.2, 0.05, -0.2], roll: 2}},
   // ---- L15 back to the stage: squares four and eight glow green
-  {f: WHIP_BACK, ...cam([0, 2.6, -0.5], [0, 2.7, -5.5], 46, 0), move: 9, ease: 'outHard', drift: {pos: [0.2, 0, -0.5]}},
+  {f: WHIP_BACK, ...cam([0, 2.6, -0.5], [0, 2.7, -5.5], 46, 0), move: 14, ease: 'smooth', drift: {pos: [0.2, 0, -0.5]}},
   {f: B.always - 4, ...cam([0.7, 3.8, -1.6], [0.7, 3.95, -5.5], 32, 3), move: 10, drift: {pos: [-0.2, 0.0, 0.0], roll: -2}},
   {f: B.cash15 - 3, ...cam([1.6, 2.3, -1.6], [1.4, 2.09, -5.5], 32, -3), move: 9, drift: {pos: [-0.2, 0, 0.0], roll: 2}},
   {f: B.never15 - 4, ...aim(LH, {X: 540, Y: 810, R: 200, fov: 36, az: -16, el: 1, roll: 2}), move: 9, drift: {pos: [0.05, 0, -0.1], roll: -2}},
@@ -279,10 +279,10 @@ export const SHOT_FRAMES = SHOTS.map((s) => s.f);
 // ---------- sections and light ----------
 type Section = 'stage' | 'home' | 'control' | 'juke';
 const sectionAt = (f: number): Section =>
-  f >= WHIP_BACK + 4 ? 'stage' : f >= WHIP_JUKE + 4 ? 'juke' : f >= CUT_CTRL ? 'control'
-  : f >= FLIP_STAGE + 4 ? 'stage' : f >= FLIP_HOME + 4 ? 'home' : 'stage';
+  f >= WHIP_BACK + 7 ? 'stage' : f >= WHIP_JUKE + 7 ? 'juke' : f >= CUT_CTRL + 3 ? 'control'
+  : f >= FLIP_STAGE + 7 ? 'stage' : f >= FLIP_HOME + 7 ? 'home' : 'stage';
 // the control room runs from the cut until the whip-free return: it ends at the ring shot (a second hard-edged return is a fast whip)
-const sectionFinal = (f: number): Section => (f >= LS(13) - 5 && f < WHIP_JUKE + 4 ? 'stage' : sectionAt(f));
+const sectionFinal = (f: number): Section => (f >= LS(13) - 1 && f < WHIP_JUKE + 7 ? 'stage' : sectionAt(f));
 const LIGHT_JUKE: Light = {...LIGHTS.interior, hemi: 1.3};
 
 // ---------- world animation ----------
@@ -499,7 +499,7 @@ function jukeActors(f: number): Actor[] {
 }
 
 // ---------- soft set swaps: the light preset glides across a whip so the swap is not a one-frame jump ----------
-const SWAPS = [FLIP_HOME + 4, FLIP_STAGE + 4, LS(13) - 5, WHIP_JUKE + 4, WHIP_BACK + 4];
+const SWAPS = [CUT_CTRL + 3, FLIP_HOME + 7, FLIP_STAGE + 7, LS(13) - 1, WHIP_JUKE + 7, WHIP_BACK + 7];
 const mixLight = (a: Light, b: Light, t: number): Light => {
   const out: Record<string, unknown> = {};
   for (const k of Object.keys(a) as (keyof Light)[]) {
