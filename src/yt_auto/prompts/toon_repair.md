@@ -14,14 +14,22 @@ DO
    unchanged). Typical fixes:
    - MOTION GATE FAIL: add story actions, reactors, background life and foreground parallax where it is weakest,
      and make drifts orbit their subject; a long dead stretch needs an action inside it. Never just camera wiggle.
-   - FACE CHECK: re-frame with `aim()` so faces sit above y ~1150 in close-ups (captions live at y ~1250-1350),
-     no face cut by a frame edge, no face wider than 60% of the frame.
+   - FACE CHECK: re-frame with the kit's `aim()` from `src/toon/motion.ts` (it clamps X/Y/R into the safe
+     area: 72 px sides, 180 px top, face bottom above the caption band at y=1240, R ≤ 300 px) so faces sit
+     above y ~1150 in close-ups (captions live at y ~1250-1350), no face cut by a frame edge, no face wider
+     than 60% of the frame. For characters the camera merely passes, move the character or the shot — the
+     clamp only protects the aimed face.
    - visual review: a broken card, a hat-only or body-part-only frame, an empty set, a stray red ring, a camera
      inside a wall: fix the shot, not the narration.
-3. Re-check: `npx tsc --noEmit -p .`, `node scripts/toon_faces.mjs $slug` (must print OK) and, for motion failures,
-   a proxy (`npx remotion render $comp out/review/proxy.mp4 --scale=0.25 --gl=$gl --log=error`) through
-   `python3 scripts/qa_motion.py out/review/proxy.mp4` (must PASS). Update `film.json`'s qa_motion numbers.
+3. Re-check: `npx tsc --noEmit -p .` and `node scripts/toon_faces.mjs $slug` (must print OK). The face check is
+   pure maths in Node — never render anything to verify a face fix. Only for MOTION GATE failures, render ONE
+   proxy (`npx remotion render $comp out/review/proxy.mp4 --scale=0.2 --gl=$gl --log=error`) through
+   `python3 scripts/qa_motion.py out/review/proxy.mp4` (must PASS) and update `film.json`'s qa_motion numbers.
 GPU RULE: `--gl=$gl` only (CPU: llvmpipe on the CI runner, swangle elsewhere); never any other `--gl` mode.
-TIME: about $minutes minutes; fix the listed problems only, at most one proxy render.
+TIME: about $minutes minutes; fix the listed problems only. RENDERS RUN IN THE FOREGROUND: each render or
+stills command is ONE Bash call you wait for. Never `ScheduleWakeup`, `Monitor`, or poll with `pgrep`/`while`
+loops — December 2026 repairs burned 20-50 of their 60 minutes doing that. Make your first code fix within
+10 minutes (stills at the reported frames are enough to see the problem); at most one proxy render in total,
+and none at all when every failure is a face-check problem.
 DON'T change the narration or its timing, other Shorts or films, or render the full-size video.
 Reply with one line per fix.

@@ -82,3 +82,28 @@ export const q = (x: number, n = 2) => Math.round(x * 10 ** n) / 10 ** n;
 export const at = <T,>(tl: [number, T][], f: number): T => { let v = tl[0][1]; for (const [k, x] of tl) if (f >= k) v = x; return v; };
 /** Mouth flap 0..1 while a quote is spoken (between frames a and b). */
 export const talk = (f: number, a: number, b: number) => (f >= a && f <= b ? 0.5 + 0.5 * Math.sin(f * 1.9) * Math.sin(f * 0.7 + 1) : 0);
+
+/** Face safe area in a 1080x1920 frame (px): the 9:16 margins (72 px sides, 180 px top — Shorts UI,
+ *  `src/components/safe.ts` SAFE_TALL), the caption band's top (y=1240, `toon_faces.mjs` CAP_Y0) and the
+ *  face check's too-big limit (diameter <= 600 px, under its 60%-of-frame flag). */
+export const FACE_SAFE = {x0: 72, x1: 1008, y0: 180, y1: 1240, maxR: 300};
+
+export type AimOpts = {X?: number; Y?: number; R: number; r?: number; fov?: number; az?: number; el?: number; roll?: number};
+/** A camera that puts world point F (a face) at screen (X, Y) px, drawn with radius R px (r = its radius in m),
+ *  seen from direction az (deg around y, 0 = from +z) and el (deg up). Framing by intent, not by guesswork.
+ *  X, Y and R are clamped into FACE_SAFE at build time, so the aimed face cannot start outside the safe area,
+ *  under the captions or oversized — the three things `toon_faces.mjs` used to flag after the fact. Import this
+ *  `aim` from the kit; do not redefine it per Short. */
+export const aim = (F: V3, o: AimOpts) => {
+  const fov = o.fov ?? 40, r = o.r ?? 0.252, t = Math.tan((fov * Math.PI) / 360);
+  const R = clamp(o.R, 20, FACE_SAFE.maxR);
+  const X = clamp(o.X ?? 540, FACE_SAFE.x0 + R, FACE_SAFE.x1 - R);
+  const Y = clamp(o.Y ?? 960, FACE_SAFE.y0 + R, FACE_SAFE.y1 - R);
+  const d = (r * 960) / (R * t);
+  const az = ((o.az ?? 0) * Math.PI) / 180, el = ((o.el ?? 0) * Math.PI) / 180;
+  const sa = Math.sin(az), ca = Math.cos(az), se = Math.sin(el), ce = Math.cos(el);
+  const dir: V3 = [sa * ce, se, ca * ce], right: V3 = [ca, 0, -sa], up: V3 = [-sa * se, ce, -ca * se];
+  const dy = ((Y - 960) / 960) * d * t, dx = ((X - 540) / 540) * d * t * (1080 / 1920);
+  const look: V3 = [F[0] + up[0] * dy - right[0] * dx, F[1] + up[1] * dy, F[2] + up[2] * dy - right[2] * dx];
+  return {pos: [look[0] + dir[0] * d, look[1] + dir[1] * d, look[2] + dir[2] * d] as V3, look, fov, roll: o.roll ?? 0};
+};

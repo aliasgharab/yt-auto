@@ -57,8 +57,11 @@ DO
    ~20 dB under the voice, SFX peak ~12 dB under it). Never edit another Short's function.
 6. `npx tsc --noEmit -p .` must pass. Then the FACE CHECK: `node scripts/toon_faces.mjs $slug` must print
    OK: no caption over a face anywhere (captions sit at y ~1250-1350), no face accidentally cut by a frame
-   edge, no face wider than 60% of the frame. Frame shots by intent with `aim()` (which face, where on screen,
-   how big) instead of guessing camera positions, and keep every camera inside its set (clamp the keys).
+   edge, no face wider than 60% of the frame. Frame shots by intent with the kit's `aim()` imported from
+   `../../toon/motion` (which face, where on screen, how big) — never redefine `aim()` in your folder: the kit
+   version clamps X/Y/R into the safe area (72 px sides, 180 px top, face bottom above y=1240, R ≤ 300 px), so
+   the aimed face starts legal. Other characters in shot are still on you. Keep every camera inside its set
+   (clamp the keys).
 7. STILLS: render one still from the middle of EVERY shot and every punch word in one browser session
    (`node scripts/toon_stills.mjs $comp out/review/beats.jpg --frames=<N>,<N>,... --scale=0.4 --gl=$gl`, or
    `--every=30` for one frame per second); it tiles a labelled contact sheet. LOOK at it with the Read tool.
@@ -83,6 +86,9 @@ pipeline renders the final video on Kaggle's T4.
 TIME: this session has about $minutes minutes, and a killed session loses the night. Budget it: the code first
 (steps 1-6, about half the time), then stills and the motion gate. Never re-render the proxy for polish; finishing
 with film.json beats a perfect Short that never ships.
+RENDERS RUN IN THE FOREGROUND: run each stills/proxy render as ONE Bash call and wait for it to return. Never
+`ScheduleWakeup`, `Monitor`, or poll with `pgrep`/`while` loops — repair sessions in Dec 2026 burned 20-50 min
+doing exactly that with nothing to show. If a check needs a render you have already made, reuse it.
 
 DON'T: download or install anything, use photos, stock, AI images or AI audio, trace or copy another
 channel's characters, frames or stories, edit other Shorts' or films' folders, or render the full-size

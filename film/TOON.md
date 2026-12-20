@@ -108,6 +108,10 @@ Every noun and verb in the narration gets a visual. 3+ characters on screen in a
   (standing ≈ 1.55-1.6 m, seated ≈ 1.35-1.4 m).
 - **Every camera key stays inside the set** (clamp to walls and ceiling; never fly through a wall).
 - Shorts UI: faces and key action stay inside the 9:16 safe area (72 px sides, 180 px top, 360 px bottom).
+  This is enforced at build time by the kit's `aim()` (`src/toon/motion.ts`): import it, never redefine it per
+  Short. `aim()` clamps the face's X/Y/R into the safe rectangle (sides 72, top 180, bottom edge above the
+  caption band at y=1240, R ≤ 300 px), so the aimed face cannot start cropped, under the captions or oversized.
+  Faces of *other* characters in the shot are still policed by `toon_faces.mjs` afterwards.
 
 ## STRUCTURE ON SCREEN
 - **Hook**: frame 0 shows the hook sentence happening, the camera already moving fast, and a second
