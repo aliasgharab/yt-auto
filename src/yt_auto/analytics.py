@@ -487,8 +487,10 @@ def sweep(cfg: dict, nc, yt, now: datetime | None = None, due_only: bool = False
         issues = policy_issues(lv)
         tag = "policy:" + "|".join(sorted(issues))[:60] if issues else None
         if tag and tag not in _tags(r):
-            notify.event("yt-auto: YouTube flagged a video", f"{r.get('Title')}: {'; '.join(issues)}"[:400],
-                        click=r.get("YouTube URL") or r.get("_url"), tags=["rotating_light"], priority=4)
+            # Owner decision 2026-12-20: a YouTube policy flag is a phone push, like a broken login
+            # (deduped by the Alerts tag above, so it buzzes once per issue per video).
+            notify.alert("yt-auto: YouTube flagged a video", f"{r.get('Title')}: {'; '.join(issues)}"[:400],
+                        click=r.get("YouTube URL") or r.get("_url"), tags=["rotating_light"])
             vals["Alerts"] = add_tag(r, tag)
             summary["alerts"] += 1
         cps = parse_cps(r.get("Checkpoints"))

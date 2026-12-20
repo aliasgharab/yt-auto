@@ -84,6 +84,75 @@ def available(env: dict | None = None, home: Path | None = None) -> tuple[bool, 
     return True, "ok"
 
 
+# ---------------------------------------------------------------- queue-miss streak (early warning)
+# Kaggle exposes no GPU-quota endpoint, so the usable signal is our own history: every kernel attempt is
+# recorded in budget/kaggle.json (committed from CI like the Claude meter) and 3 queued-with-no-T4 attempts
+# in a row phone-alerts — demand, exhausted weekly GPU hours and a stale-key problem all look the same from
+# the runner, and the owner should hear about it before a week of CPU-fallback nights, not after (2026-12-17..19).
+
+def _kaggle_file(root: Path | None = None) -> Path:
+    return Path(root or Path(__file__).resolve().parents[2]) / "budget" / "kaggle.json"
+
+
+def queue_streak(entries: list[dict]) -> int:
+    """Attempts since the last T4 actually landed (trailing ok=False count)."""
+    n = 0
+    for e in reversed(entries):
+        if e.get("ok"):
+            break
+        n += 1
+    return n
+
+
+def record_queue_result(ok: bool, root: Path | None = None, now: float | None = None) -> int:
+    """Append one attempt outcome to budget/kaggle.json (10-day window), commit it on CI, phone-alert at a
+    3-miss streak. Returns the current streak. Advisory only: never raises into the build."""
+    from . import notify
+    now = time.time() if now is None else now
+    if root is None and os.environ.get("PYTEST_CURRENT_TEST"):
+        return 0   # tests exercise run_job with fakes; never write the real meter file from a test run
+    f = _kaggle_file(root)
+    try:
+        entries = [e for e in json.loads(f.read_text()).get("entries", []) if isinstance(e, dict) and isinstance(e.get("ts"), (int, float))]
+    except (OSError, ValueError):
+        entries = []
+    entries = [e for e in entries if now - float(e["ts"]) <= 10 * 86400]
+    entries.append({"ts": now, "ok": bool(ok)})
+    streak = queue_streak(entries)
+    try:
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(json.dumps({"entries": entries}, indent=1))
+        if os.environ.get("GITHUB_ACTIONS") == "true" and root is None:
+            _commit_kaggle(f)
+    except Exception as e:  # noqa: BLE001 - the meter is advisory; a CPU fallback must never die over it
+        print(f"  kaggle meter failed (advisory only): {e}", flush=True)
+        return streak
+    if streak == 3:
+        notify.alert("yt-auto: no Kaggle T4 for 3 attempts in a row",
+                     "Kernels keep timing out queued (no T4 free): voice/render are on CPU. "
+                     "Check Kaggle GPU hours, or consider the local/paid GPU options.")
+    return streak
+
+
+def _commit_kaggle(f: Path) -> None:
+    """Same pattern as claudebudget._commit: commit+push the meter file so the next runner sees it."""
+    import subprocess
+    root = f.parents[1]
+    ident = ["-c", "user.name=yt-auto", "-c", "user.email=yt-auto@users.noreply.github.com"]
+    try:
+        subprocess.run(["git", "add", "-f", "--", "budget/kaggle.json"], cwd=root, check=True, capture_output=True)
+        if subprocess.run(["git", "diff", "--cached", "--quiet"], cwd=root).returncode != 0:
+            subprocess.run(["git", *ident, "commit", "-q", "-m", "budget: kaggle queue meter [skip ci]"],
+                           cwd=root, check=True, capture_output=True)
+            for _ in range(3):
+                if subprocess.run(["git", *ident, "pull", "--rebase", "--autostash", "-q", "origin", "main"], cwd=root).returncode == 0 \
+                        and subprocess.run(["git", *ident, "push", "-q", "origin", "HEAD:main"], cwd=root).returncode == 0:
+                    break
+                time.sleep(10)
+    except Exception as e:  # noqa: BLE001
+        print(f"  kaggle meter commit failed (advisory only): {e}", flush=True)
+
+
 def dataset_id(u: str, job: str) -> str:
     return f"{u}/yt-auto-toon-{job}-in"
 
@@ -261,6 +330,7 @@ def run_job(job: str, files: dict[str, Path], spec: dict, out_dir: Path, timeout
             except Exception as e:  # noqa: BLE001 - best effort; the CPU fallback proceeds either way
                 print(f"  kaggle {job}: could not cancel queued kernel {kid}: {e}", flush=True)
             _NO_T4["since"] = time.time()
+            record_queue_result(False)
             raise KaggleError(f"kernel {kid} still queued after {queue_timeout_min:.0f} min: no T4 free")
         if st in ("complete", "error", "cancelled"):
             shutil.rmtree(got, ignore_errors=True)
@@ -282,6 +352,7 @@ def run_job(job: str, files: dict[str, Path], spec: dict, out_dir: Path, timeout
     why = check_results(res, nonce)
     if why:
         raise KaggleError(f"kaggle {job}: {why}")
+    record_queue_result(True)
     res["_dir"] = str(got)
     res["_minutes"] = round((time.time() - t0) / 60, 1)
     return res

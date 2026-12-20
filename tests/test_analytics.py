@@ -286,10 +286,10 @@ def test_sweep_policy_alert_once(cfg, fake_notion, no_push):
     nc = fake_notion([{"Title": "Claimed", "Status": "Live", "Video ID": "c", "Publish At": ago(hours=30)}])
     yt = FakeYT({"c": live(10, upload_status="rejected", rejection_reason="copyright")})
     s = an.sweep(cfg, nc, yt, now=NOW)
-    assert s["alerts"] == 1 and no_push == []   # logged + tagged in Notion; the weekly report is the only push
+    assert s["alerts"] == 1 and len(no_push) == 1   # phone push (owner, 2026-12-20) + tagged in Notion
     assert "policy:" in row(nc, "Claimed")["Alerts"]
     s2 = an.sweep(cfg, nc, yt, now=NOW + timedelta(hours=1))
-    assert s2["alerts"] == 0
+    assert s2["alerts"] == 0 and len(no_push) == 1   # deduped by the Alerts tag: no second buzz
 
 
 def test_sweep_due_only(cfg, fake_notion):

@@ -72,3 +72,17 @@ def test_nightly_gate_exhausted_skips_builds(cfg, fake_notion, monkeypatch):
     assert pipeline.nightly(cfg, nc) == []
     assert published == [1]                                            # publish still runs; builds/heal skipped
     assert nc.rows[0]["Status"] == "Idea"
+
+
+def test_nightly_throttle_alerts_at_85_percent(cfg, fake_notion, monkeypatch, no_push):
+    # Early warning (owner, 2026-12-20): at >=85% of the weekly cap the nightly phone-alerts instead of
+    # only discovering exhaustion when builds stop.
+    cfg = {**cfg, "default_format": "toon", "publish": {**cfg["publish"], "build_days": []},
+           "llm": {"budget": {"enabled": True, "weekly_tokens": 1000}, "helper": {"tasks": []}}}
+    (cfg["_root"] / "budget").mkdir(parents=True, exist_ok=True)
+    (cfg["_root"] / "budget" / "usage.json").write_text(
+        json.dumps({"entries": [{"ts": time.time(), "tokens": 900}]}))
+    nc = fake_notion([{"Title": "Idea1", "Status": "Idea", "Format": "toon"}])
+    monkeypatch.setattr(pipeline, "publish", lambda c, n: {})
+    pipeline.nightly(cfg, nc)   # not a build day: budget gate runs, then heal+publish only
+    assert any("Claude budget" in a[0] for a, _k in no_push)

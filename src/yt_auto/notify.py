@@ -104,7 +104,7 @@ def cmd_topic(_args=None, _cfg=None) -> int:
 
 
 def alert(title: str, message: str, click: str | None = None, **kw) -> bool:
-    """A broken login or key: pushed at once, high priority (the only push besides the weekly report).
-    Callers keep it to logins/keys; everything else is an event()."""
+    """Pushed at once, high priority (besides the weekly report). Callers: broken logins/keys, YouTube
+    policy flags and Claude/Kaggle budget exhaustion (owner decisions, 2026-12-20); everything else is an event()."""
     log.warning("ALERT: %s | %s", title, " ".join(str(message).split())[:500])
-    return send(title, message, click=click, tags=["rotating_light"], priority=5, **kw)
+    return send(title, message, click=click, tags=kw.pop("tags", ["rotating_light"]), priority=kw.pop("priority", 5), **kw)

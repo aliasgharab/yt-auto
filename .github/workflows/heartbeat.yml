@@ -31,7 +31,9 @@ jobs:
       - name: Dispatch yt-auto tasks on time, then hand over to the next heartbeat
         run: |
           start=$(date +%s)
-          [ -n "${HEALTHCHECK_URL:-}" ] && curl -fsS -m 10 "$HEALTHCHECK_URL" >/dev/null 2>&1 || true   # dead-man's switch: silence = alerts verify the chain lives
+          # Dead-man's switch (owner, 2026-12-20): ping at start AND every tick (~15 min), so a 1h-period
+          # check with a short grace alerts within ~1h of the chain dying. Unset secret = off (see PR notes).
+          [ -n "${HEALTHCHECK_URL:-}" ] && curl -fsS -m 10 "$HEALTHCHECK_URL" >/dev/null 2>&1 || true
           native_cron_alive() {   # $1 = task: a SCHEDULE run OF THAT TASK in the last 45 min => its cron works.
             # (Per-task since 2026-12-12: the old any-task check was always suppressed by the every-30-min
             # publish cron, so the on-time nightly dispatch never happened -- the exact 16:17Z delay it
@@ -55,6 +57,7 @@ jobs:
             # sleep to the next quarter hour; ALL scheduling in America/Toronto (owner window
             # 02:00-10:00 for every Claude call; fixed-UTC crons drifted an hour every DST switch)
             now=$(date +%s); sleep $(( 900 - now % 900 + 5 ))
+            [ -n "${HEALTHCHECK_URL:-}" ] && curl -fsS -m 10 "$HEALTHCHECK_URL" >/dev/null 2>&1 || true   # per-tick ping (see above)
             hm=$(TZ=America/Toronto date +%H:%M); dow=$(TZ=America/Toronto date +%u)   # 7 = Sunday
             case "$hm" in
               01:45) go preflight ;;
