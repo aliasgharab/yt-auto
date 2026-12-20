@@ -47,7 +47,7 @@ CPU_GL = "swangle"
 RUNNER_GL = "angle-egl"      # Mesa llvmpipe on a GPU-less runner
 DEFAULTS = {"director_model": "sonnet", "writer_model": "sonnet", "director_timeout_min": 150, "director_resume_min": 35,
             "director_reserve_min": 60, "director_min_start_min": 45, "proxy_renders": 3, "reference": "phreak", "takes": 3,
-            "retake_rounds": 2, "cpu_takes": 1, "fallback_gl": "auto", "concurrency": None, "repairs": 1,
+            "retake_rounds": 2, "cpu_takes": 1, "fallback_gl": "auto", "concurrency": None, "repairs": 2,
             "kaggle": {"voice": True, "render": True, "voice_timeout_min": 60, "render_timeout_min": 90,
                        "queue_timeout_min": 20}}
 

@@ -60,7 +60,7 @@ toon:
   takes: 3                   # voice takes per line, each checked by Whisper...
   retake_rounds: 2           # ...and up to 2 more rounds of takes for lines no take passed
   cpu_takes: 1               # takes per line when Kaggle is out and the CPU voices (~70 s a take)
-  repairs: 1                 # motion/face/visual QA failures sent back to the director before giving up
+  repairs: 2                 # motion/face/visual QA failures sent back to the director before giving up
   kaggle:                    # Kaggle's free T4 (~30 GPU h/week; private datasets + kernels, src/yt_auto/toon_kaggle.py)
     voice: true              # Chatterbox on CUDA: ~4.3 s a take (CPU fallback: ~70 s)
     render: true             # Chrome on the T4 (--gl=angle-egl after NVIDIA's GL library fix): ~6.5 min a Short
