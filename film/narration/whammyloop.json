@@ -1,0 +1,89 @@
+{
+  "voice": {
+    "ref": "tools/voice/refs/storyteller.wav",
+    "exaggeration": 0.72,
+    "cfg_weight": 0.32
+  },
+  "captions": {
+    "merge": {
+      "nineteen eighty-four": "1984",
+      "eighteen": "18",
+      "square four": "4",
+      "forty-five spins": "45",
+      "one hundred ten thousand dollars": "$110K",
+      "five patterns": "5",
+      "ten times": "10x",
+      "squares four and eight": "4 & 8"
+    }
+  },
+  "lines": [
+    {
+      "text": "Try to predict this flashing board. Nobody can. Except one ice cream truck driver.",
+      "pause": 0.07
+    },
+    {
+      "text": "It's nineteen eighty-four, and the game show is Press Your Luck.",
+      "pause": 0.07
+    },
+    {
+      "text": "A light zips across eighteen squares. Hit a Whammy and you lose everything.",
+      "pause": 0.07
+    },
+    {
+      "text": "Michael Larson drives an ice cream truck, and he has taped the show for months.",
+      "pause": 0.07
+    },
+    {
+      "text": "Hey, ice cream man, did you bring sprinkles for your nerves?",
+      "pause": 0.07
+    },
+    {
+      "text": "Another laughs: Buzz fast, pal, or the Whammy eats your lunch!",
+      "pause": 0.07
+    },
+    {
+      "text": "He stays calm. He slaps the buzzer.",
+      "pause": 0.07
+    },
+    {
+      "text": "Square four. Cash and a free spin.",
+      "pause": 0.07
+    },
+    {
+      "text": "Again. Again. Then again, and again.",
+      "pause": 0.07
+    },
+    {
+      "text": "The audience stops laughing. The host starts sweating.",
+      "pause": 0.07
+    },
+    {
+      "text": "Wait, how does a blur of lights never land on a Whammy?",
+      "pause": 0.07
+    },
+    {
+      "text": "Forty-five spins. Zero Whammies. One hundred ten thousand dollars.",
+      "pause": 0.07
+    },
+    {
+      "text": "The network studied the tape, found no broken rule, and paid him.",
+      "pause": 0.07
+    },
+    {
+      "text": "You see, the board was never random. It looped just five patterns.",
+      "pause": 0.07
+    },
+    {
+      "text": "Like a song you've heard ten times, he could hum the next beat.",
+      "pause": 0.07
+    },
+    {
+      "text": "Squares four and eight always held cash and a free spin. Never a Whammy.",
+      "pause": 0.07
+    },
+    {
+      "text": "The light races toward square four. He slaps the buzzer. The Whammy never comes.",
+      "pause": 0.07
+    }
+  ]
+}
