@@ -1137,19 +1137,24 @@ def nightly(cfg: dict, nc, count: int | None = None, build=None) -> list[dict]:
         log.warning("could not read published rows for learning: %s", e)
         published = []
 
-    def make(r: dict) -> dict:
-        if not _time_left(deadline):
+    def make(r: dict, dl: float | None = deadline) -> dict:
+        if not _time_left(dl):
             log.info("nightly: out of time, %r waits for the next night", r.get("Title"))
             return {**r, "Status": "Idea", "_error": "deferred"}
         fmt = (r.get("Format") or default_format(cfg)).lower()
         picks = learn_picks(r) or learn.choose(cfg, published, fmt)
-        return produce(cfg, nc, r, guidance, feedback, build, past, recent, levers=picks, deadline=deadline)
+        return produce(cfg, nc, r, guidance, feedback, build, past, recent, levers=picks, deadline=dl)
 
     built = [make(r) for r in ideas]
-    # A failed build shouldn't cost the day: try the next Idea once while the run has time left
+    # A failed build shouldn't cost the day: try the next Idea once while the CI job still fits a director
+    # session. Gated on the job end, not budget_min: a QA fail lands late, past budget_min, so the old gate
+    # never let a retry start (2026-12-17..19).
+    dcfg = cfg.get("toon") or cfg.get("film") or {}
+    retry_dl = cfg["_job_end"] - (float(dcfg.get("director_reserve_min", 60)) +
+                                  float(dcfg.get("director_min_start_min", 45))) * 60
     retries = int(pcfg(cfg).get("retry_on_fail", 1))
     tried = {r["_id"] for r in ideas}
-    while retries > 0 and build is None and _time_left(deadline) and \
+    while retries > 0 and build is None and _time_left(retry_dl) and \
             sum(1 for r in built if r.get("Status") not in ("Failed", "Idea", "Rejected")) < count:
         nxt = [r for r in nc.query("Idea") if r["_id"] not in tried]
         if not nxt:
@@ -1157,7 +1162,7 @@ def nightly(cfg: dict, nc, count: int | None = None, build=None) -> list[dict]:
         retries -= 1
         tried.add(nxt[0]["_id"])
         log.info("nightly: a build failed, trying the next idea: %s", nxt[0].get("Title"))
-        built.append(make(nxt[0]))
+        built.append(make(nxt[0], dl=cfg["_job_end"]))
     results += built
     if build is None and _time_left(deadline):
         try:
