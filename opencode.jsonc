@@ -1,7 +1,10 @@
 {
   "$schema": "https://opencode.ai/config.json",
-  // Project-local autonomy (Ali, 2026-12-13): yt-auto is a fully autonomous
-  // project — commits, PRs, issues and publishing run without asking.
+  // Project-local autonomy (Ali, 2026-12-13; owner role + merge rights
+  // formalised 2026-12-20, see AGENTS.md): yt-auto is a fully autonomous
+  // project — commits, PRs, issues, publishing and routine merges run without
+  // asking. Major decisions (cost, public/private, credentials, schedule or
+  // format strategy, irreversibles) still escalate per AGENTS.md.
   // Project rules load after the global ones, so these allows win.
   // Only applies when the OpenCode session's location is inside this folder.
   "permissions": [
@@ -14,7 +17,7 @@
     { "action": "github_issue_write", "resource": "*", "effect": "allow" },
     { "action": "github_create_pull_request", "resource": "*", "effect": "allow" },
     { "action": "github_update_pull_request", "resource": "*", "effect": "allow" },
-    { "action": "github_merge_pull_request", "resource": "*", "effect": "ask" },
+    { "action": "github_merge_pull_request", "resource": "*", "effect": "allow" },
     { "action": "github_pull_request_review_write", "resource": "*", "effect": "allow" },
     { "action": "github_add_issue_comment", "resource": "*", "effect": "allow" },
     { "action": "github_update_issue_comment", "resource": "*", "effect": "allow" },
