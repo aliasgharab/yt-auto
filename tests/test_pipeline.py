@@ -626,7 +626,7 @@ def test_nightly_retries_second_idea_past_budget_min(cfg, fake_notion, fake_modu
         skew[0] = 2 * 3600   # the first build ate 2 h: past budget_min (60), inside the retry window (315-105)
         return job
     fake_module("toon", build_toon=build_toon)
-    _qa_seq(fake_module, "fail", "pass", "fail")   # fail, retry pass, then the same-night heal of "a" fails QA again
+    _qa_seq(fake_module, "fail", "pass")
     fake_module("youtube", is_configured=lambda: False)
     monkeypatch.setattr(pipeline, "repairer_for", lambda fmt, src=None: None)
     for f, v in {"_ensure_schema": None, "_sweep_orphans": None, "_close_legacy_failed": None, "_nightly_publish": None,
@@ -637,5 +637,5 @@ def test_nightly_retries_second_idea_past_budget_min(cfg, fake_notion, fake_modu
     nc = fake_notion([{"Title": "first", "Topic": "a", "Status": "Idea", "Format": "toon"},
                       {"Title": "second", "Topic": "b", "Status": "Idea", "Format": "toon"}])
     res = pipeline.nightly(cfg, nc)
-    assert calls == ["a", "b", "a"]   # build, retry, then heal of the failed "a" with leftover time
-    assert [r["Status"] for r in res] == ["Failed", "Needs Approval", "Failed"]
+    assert calls == ["a", "b"]   # build, retry; tonight's failed "a" is excluded from the same-night heal
+    assert [r["Status"] for r in res] == ["Failed", "Needs Approval"]
