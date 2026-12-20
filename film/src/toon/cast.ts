@@ -18,6 +18,8 @@ export type Outfit = {
   beard?: string; lanyard?: string; loupe?: boolean; headphones?: string;
   /** a coloured band round a cap's crown, and a bow tie at the collar (both off by default) */
   hatBand?: string; bow?: string;
+  /** big round earrings in this colour (off by default) */
+  earrings?: string;
 };
 export type Pose = {
   expr: Expr; look?: number; armL?: Arm; armR?: Arm; armL2?: Arm; armR2?: Arm; mixL?: number; mixR?: number;
@@ -28,7 +30,7 @@ export type Pose = {
 };
 
 type Pt = [number, number];
-export type Prop = 'whistle' | 'phone' | 'coin' | 'brochure' | 'brochureOpen' | 'cup' | 'calc' | 'envelope' | 'ticket' | 'fan' | 'check' | 'mug' | 'loupe' | 'pizza' | 'coupon' | 'page' | 'bag';
+export type Prop = 'whistle' | 'phone' | 'coin' | 'brochure' | 'brochureOpen' | 'cup' | 'calc' | 'envelope' | 'ticket' | 'fan' | 'check' | 'mug' | 'loupe' | 'pizza' | 'coupon' | 'page' | 'bag' | 'mic';
 const D2R = Math.PI / 180;
 
 // hand targets relative to the shoulder, for the LEFT arm (o = outward, + is away from the body; dy down)
@@ -158,6 +160,7 @@ function hat(g: CanvasRenderingContext2D, R: number, o: Outfit, look: number) {
     g.lineWidth = 24; g.strokeStyle = INK; g.stroke(); g.lineWidth = 12; g.strokeStyle = o.headphones; g.stroke();
     for (const s of [-1, 1]) { rrect(g, s * R * 1.06 - 0.17 * R, -0.3 * R, 0.34 * R, 0.56 * R, 0.14 * R); g.fillStyle = o.headphones; g.fill(); g.lineWidth = 7; g.strokeStyle = INK; g.stroke(); }
   }
+  if (o.earrings) { for (const s of [-1, 1]) { stroke(g, [[s * R * 1.04, 0.2 * R], [s * R * 1.04, 0.34 * R]], 5); ell(g, s * R * 1.04, 0.34 * R + 20, 17, 20, o.earrings, 6); } }
   if (o.cheeks) { for (const s of [-1, 1]) { ell(g, s * 0.64 * R, 0.24 * R, 17, 11, o.cheeks); for (let k = 0; k < 4; k++) ell(g, s * (0.56 + 0.07 * (k % 2)) * R, (0.16 + 0.05 * k) * R, 3.5, 3.5, '#ffffff'); } }
 }
 
@@ -218,6 +221,9 @@ function prop(g: CanvasRenderingContext2D, kind: Prop, hand: Pt) {
       g.translate(0, -10); stroke(g, [[-22, -8], [-18, -52], [18, -52], [22, -8]], 7);
       rrect(g, -42, -8, 84, 62, 14); g.fillStyle = '#b44fd8'; g.fill(); g.stroke(); rrect(g, -42, -8, 84, 18, 8); g.fillStyle = '#e29af0'; g.fill(); g.stroke();
       for (const [x, y] of [[-22, 24], [6, 36], [24, 18], [-6, 18]]) { stroke(g, [[x - 7, y], [x + 7, y]], 3, '#ffffff'); stroke(g, [[x, y - 7], [x, y + 7]], 3, '#ffffff'); }
+    } else if (kind === 'mic') {                                  // a hand microphone: grip + round grille
+      g.rotate(-0.25); stroke(g, [[0, 0], [0, -46]], 20); stroke(g, [[0, 0], [0, -46]], 11, '#3a3844');
+      ell(g, 0, -64, 22, 22, '#9a9aa8', 7); for (const y of [-72, -64, -56]) stroke(g, [[-14, y], [14, y]], 3, '#5a5a68');
     } else if (kind === 'check') {                                // a big prize cheque
       g.rotate(-0.08); g.translate(0, -36); card(170, 74, '#f3fbef', 6); stroke(g, [[-70, 14], [40, 14]], 4, '#6a6a7a');
       g.fillStyle = '#2f8a5a'; g.font = '30px "Lilita One"'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('$$$', 52, -12);

@@ -949,6 +949,109 @@ def purifierfree():
     return mix * 0.9
 
 
+def whammyloop():
+    """Press Your Luck / Michael Larson: a bouncy game-show bed in D at 124 bpm (bell glock on top), a hush when the
+    crowd freezes, a minor turn for the control room, curious on the "You see" dive, bright for the jukebox and the finale."""
+    cue, lines = cues('whammyloop')
+    F = lambda fr: fr / FPS  # noqa: E731
+    end = lines[-1]['endFrame'] + 26
+    total = end / FPS + 0.3
+    music = bed(total, 124, ['D', 'Bm', 'G', 'A'], quiet=[(F(cue(9, 'audience') + 6), F(cue(10, 'wait')))],
+                bright_from=F(lines[14]['startFrame']),
+                sections=[(F(lines[12]['startFrame']), ['Bm', 'G', 'Em', 'A']),              # control room: the network frowns
+                          (F(lines[13]['startFrame']), ['Em', 'G', 'D', 'A']),               # "You see": curious
+                          (F(lines[14]['startFrame']), ['D', 'A', 'Bm', 'G'])])              # jukebox + finale: bright
+    fx = np.zeros_like(music)
+    h = lambda fr, sig, v: add(fx, sig, F(fr), v)  # noqa: E731
+    w = lambda fr, d=0.4, v=0.4, up=True: add(fx, whoosh(d, up), F(fr) - 0.1, v)  # noqa: E731
+    # L0 hook: the light zips (a run of blips), the crowd gasps
+    for k in range(10):
+        h(2 + k * 5, blip(700 + (k % 5) * 260, 900 + (k % 5) * 260, 0.07), 0.16)
+    h(cue(0, 'nobody') - 6, boing(0.4, 260, 140), 0.3)
+    w(cue(0, 'nobody') - 8, 0.4, 0.4)
+    w(cue(0, 'except') - 4, 0.3, 0.35)
+    h(cue(0, 'except'), pizz(293.7, 0.4), 0.45)
+    # L1 pull back: a chime on the sign, claps
+    h(lines[1]['startFrame'] - 2, chime(), 0.35)
+    w(cue(1, 'game') - 3, 0.4, 0.4, False)
+    for k in range(10):
+        h(cue(1, 'press') + k * 4, click(), 0.22)
+    # L2 the zip, the Whammy lands and eats the cash
+    for k in range(12):
+        h(lines[2]['startFrame'] + k * 4, blip(800 + 90 * k, 1200 + 90 * k, 0.06), 0.14)
+    h(cue(2, 'whammy') + 2, boing(0.55, 520, 90), 0.5)
+    h(cue(2, 'whammy') + 10, hit(), 0.6)
+    h(cue(2, 'lose'), glock(392, 0.7), 0.25)
+    # L3 home: whip, tape rewinds (ratchet), calendar flips
+    w(lines[3]['startFrame'] - 8, 0.4, 0.5)
+    h(cue(3, 'michael'), chime(), 0.35)
+    h(cue(3, 'drives'), pizz(196, 0.4), 0.4)
+    h(cue(3, 'taped') - 2, ratchet(14, 0.04), 0.5)
+    h(cue(3, 'months') - 4, click(), 0.5)
+    # L4-L5 mockery: laughs (boings), the slaps
+    w(lines[4]['startFrame'] - 8, 0.4, 0.5)
+    for fr in (cue(4, 'hey'), cue(4, 'man'), cue(4, 'sprinkles'), cue(4, 'nerves')):
+        h(fr, boing(0.2, 380, 300), 0.22)
+    h(cue(4, 'nerves') + 4, pizz(220, 0.5), 0.35)
+    h(cue(5, 'buzz') - 1, thud(110), 0.7)
+    h(cue(5, 'eats') - 1, thud(100), 0.7)
+    h(cue(5, 'lunch'), boing(0.3, 330, 200), 0.3)
+    # L6-L8 the slaps and the cash
+    h(cue(6, 'buzzer') - 1, hit(), 0.9)
+    w(cue(6, 'slaps') - 7, 0.3, 0.4)
+    h(cue(7, '4') + 1, register(), 0.5)
+    h(cue(7, 'cash'), glock(1568, 0.6), 0.3)
+    h(cue(7, 'free'), chime(), 0.35)
+    for q in range(4):
+        fr = cue(8, 'again', q)
+        h(fr - 1, hit(), 0.7)
+        h(fr + 3, coin(2400 + 200 * q), 0.28)
+        h(fr + 6, coin(2800 + 200 * q), 0.22)
+    # L9 hush; sweat drops
+    h(cue(9, 'audience') + 4, pizz(147, 0.9), 0.3)
+    for k in range(4):
+        h(cue(9, 'sweating') - 8 + k * 11, blip(1400, 700, 0.1), 0.25)
+    # L10 doubt: the blur
+    h(cue(10, 'wait'), glock(587, 0.5), 0.2)
+    for k in range(10):
+        h(cue(10, 'blur') + k * 4, blip(500 + 70 * k, 900 + 70 * k, 0.05), 0.12)
+    # L11 forty-five spins: a register run, then ding
+    for fr, cc in [(cue(11, '45') + 3, 0), (cue(11, 'zero') + 3, 1), (cue(11, 'whammies') + 2, 2), (cue(11, '$110k') + 6, 3)]:
+        h(fr - 1, hit(), 0.65)
+        h(fr + 2, coin(2200 + 300 * cc), 0.28)
+    h(cue(11, '$110k') + 12, register(), 0.55)
+    # L12 control room: cut, reels, clipboard clatter
+    h(lines[12]['startFrame'], pizz(246.9, 0.5), 0.5)
+    h(cue(12, 'tape') - 4, ratchet(18, 0.035), 0.45)
+    h(cue(12, 'broken'), thud(160), 0.6)
+    h(cue(12, 'broken') + 5, click(), 0.4)
+    h(cue(12, 'paid') - 1, register(), 0.5)
+    # L13 "You see": the ring, the dive, the loops
+    h(cue(13, 'you') - 2, chime(), 0.4)
+    w(cue(13, 'never') - 10, 0.7, 0.8, False)
+    for k in range(5):
+        h(cue(13, 'looped') - 2 + k * 9, glock([523.25, 659.25, 783.99, 987.77, 1174.66][k], 0.5), 0.3)
+    # L14 the song: kalimba-ish notes on the beat
+    w(lines[14]['startFrame'] - 8, 0.4, 0.5)
+    for k, fr in enumerate(range(lines[14]['startFrame'] + 2, lines[14]['endFrame'] - 6, 15)):
+        h(fr, glock([587.3, 740.0, 880.0, 740.0][k % 4], 0.4), 0.2)
+    # L15 / L16 the finale
+    w(lines[15]['startFrame'] - 8, 0.4, 0.5)
+    h(cue(15, '4') + 2, chime(), 0.4)
+    h(cue(15, 'cash') + 2, chime(), 0.4)
+    h(cue(15, 'never'), pizz(293.7, 0.4), 0.35)
+    for k in range(10):
+        h(lines[16]['startFrame'] + 2 + k * 5, blip(700 + 120 * k, 1100 + 120 * k, 0.05), 0.15)
+    h(cue(16, 'buzzer') - 1, hit(), 1.0)
+    h(cue(16, 'buzzer') + 3, register(), 0.55)
+    h(cue(16, 'whammy') - 2, boing(0.5, 220, 110), 0.3)
+    h(cue(16, 'comes'), glock(1175, 1.0), 0.3)
+    mix = music * 0.5 + fx
+    mix = mix[: int(total * SR)]
+    mix /= np.max(np.abs(mix)) + 1e-9
+    return mix * 0.9
+
+
 def save(name, x):
     os.makedirs(OUT, exist_ok=True)
     y = (np.clip(x, -1, 1) * 32767).astype(np.int16)
