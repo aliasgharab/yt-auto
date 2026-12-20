@@ -48,21 +48,21 @@ jobs:
             done
             echo "::warning::could not dispatch $1"
           }
-          handover_ok() {   # $1 = Toronto hour (HH), $2 = ISO weekday (7 = Sunday)
-            [ "$1" != 00 ] && ! { [ "$2" = 7 ] && [ "$1" = 01 ]; }
+          handover_ok() {   # $1 = Toronto hour (HH), $2 = ISO weekday (7 = Sunday; unused since 2026-12-19)
+            [ "$1" != 01 ] && [ "$1" != 02 ]
           }
           while :; do
             # sleep to the next quarter hour; ALL scheduling in America/Toronto (owner window
-            # 00:00-10:00 for building; fixed-UTC crons drifted an hour every DST switch)
+            # 02:00-10:00 for every Claude call; fixed-UTC crons drifted an hour every DST switch)
             now=$(date +%s); sleep $(( 900 - now % 900 + 5 ))
             hm=$(TZ=America/Toronto date +%H:%M); dow=$(TZ=America/Toronto date +%u)   # 7 = Sunday
             case "$hm" in
-              00:15) go preflight ;;
-              00:30) go nightly ;;
-              01:00) [ "$dow" = 7 ] && go weekly || go publish ;;
+              01:45) go preflight ;;
+              02:00) go nightly ;;
+              02:30) [ "$dow" = 7 ] && go weekly || go publish ;;
               *:00|*:30) go publish ;;
             esac
-            # Hand over at a :45 tick, never in 00:xx (preflight, nightly) or Sunday 01:xx (weekly): at the
+            # Hand over at a :45 tick, never in 01:xx (preflight) or 02:xx (nightly/weekly): at the
             # last allowed :45 tick before ~5 h 40 min, as the job is killed at timeout-minutes (5 h 50 min).
             # (The old rule "past 5 h, then the next allowed :45" never fired for a run dispatched at :45: its
             # 5th :45 tick comes a few seconds short of 5 h and the 6th is past the timeout, so every

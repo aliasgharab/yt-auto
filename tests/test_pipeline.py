@@ -258,6 +258,21 @@ def test_nightly_auto_approve_and_exception(cfg, fake_notion, fake_module, youtu
     assert bad["Status"] == "Failed" and "tts crashed" in bad["QA Notes"]
 
 
+def test_nightly_builds_new_before_healing(cfg, fake_notion, fake_module):
+    # Heal-first let one poison row's repair loop eat whole nights (2026-12-17..19): the new build goes
+    # first now, the heal takes the leftover time.
+    cfg["default_format"] = "toon"
+    fake_build.calls = []
+    fake_module("toon", build_toon=fake_build, repair_toon=lambda c, job, notes: job)
+    fake_module("agents", qa_review=lambda c, j: {"verdict": "pass", "notes": ""})
+    fake_module("youtube", is_configured=lambda: False)
+    nc = fake_notion([{"Title": "heal me", "Topic": "heal topic", "Status": "Failed", "Format": "toon"},
+                      {"Title": "fresh", "Topic": "new topic", "Status": "Idea", "Format": "toon"}])
+    res = pipeline.nightly(cfg, nc, count=1)   # build=None: real builder lookup, heal included
+    assert [c["topic"] for c in fake_build.calls] == ["new topic", "heal topic"]
+    assert [r["Status"] for r in res] == ["Needs Approval", "Needs Approval"]
+
+
 def test_research_dedupes(cfg, fake_notion, fake_module):
     fake_module("agents", research_ideas=lambda c, titles, n: [
         {"title": "Why Watchdogs?", "topic": "x", "notes": ""},       # dup of existing (case/punct)
@@ -592,3 +607,35 @@ def test_build_short_refuses_while_retired(cfg):
     from yt_auto import DuoRetired, build_short
     with pytest.raises(DuoRetired):
         build_short(cfg, "x")
+
+
+def test_nightly_retries_second_idea_past_budget_min(cfg, fake_notion, fake_module, monkeypatch):
+    """A late QA fail (past heal.budget_min) still gets the next idea built while the CI job fits a director."""
+    import time
+    real, skew = time.time, [0.0]
+    monkeypatch.setattr(time, "time", lambda: real() + skew[0])
+    calls = []
+
+    def build_toon(c, topic, job, on_script=None, **kw):
+        calls.append(topic)
+        job = c["_root"] / "out" / f"toon{len(calls)}"
+        job.mkdir(parents=True)
+        on_script({"title": f"Toon {len(calls)}"}, job)
+        (job / "video.mp4").write_bytes(b"x")
+        (job / "metadata.json").write_text(json.dumps({"title": f"Toon {len(calls)}", "duration_s": 90}))
+        skew[0] = 2 * 3600   # the first build ate 2 h: past budget_min (60), inside the retry window (315-105)
+        return job
+    fake_module("toon", build_toon=build_toon)
+    _qa_seq(fake_module, "fail", "pass")
+    fake_module("youtube", is_configured=lambda: False)
+    monkeypatch.setattr(pipeline, "repairer_for", lambda fmt, src=None: None)
+    for f, v in {"_ensure_schema": None, "_sweep_orphans": None, "_close_legacy_failed": None, "_nightly_publish": None,
+                 "build_day": True, "built_today": False, "_cadence": 1, "compilation_due": None}.items():
+        monkeypatch.setattr(pipeline, f, lambda *a, _v=v, **k: _v)
+    cfg.update({"default_format": "toon", "heal": {"budget_min": 60, "job_min": 315},
+                "toon": {"director_reserve_min": 60, "director_min_start_min": 45}})
+    nc = fake_notion([{"Title": "first", "Topic": "a", "Status": "Idea", "Format": "toon"},
+                      {"Title": "second", "Topic": "b", "Status": "Idea", "Format": "toon"}])
+    res = pipeline.nightly(cfg, nc)
+    assert calls == ["a", "b"]   # build, retry; tonight's failed "a" is excluded from the same-night heal
+    assert [r["Status"] for r in res] == ["Failed", "Needs Approval"]

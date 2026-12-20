@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import {Actor, FrameState, Light} from '../../toon/engine';
 import {drawToon, Outfit, Pose, poseKey} from '../../toon/cast';
-import {at, blinkAt, Cam, camFromKeys, CamKey, clamp, E, EaseName, idle, lerp, lerp3, ramp, talk, V3, walk} from '../../toon/motion';
+import {aim, at, blinkAt, Cam, camFromKeys, CamKey, clamp, E, EaseName, idle, lerp, lerp3, ramp, talk, V3, walk} from '../../toon/motion';
 import {LIGHTS} from '../../toon/lights';
 import {BOOTH, buildWorld, DORM, DUCT, GLOBE, POLE, VAULT_Y, WIRE_Y, World} from './world';
 import wordsJson from '../../../public/voice/phreak.words.json';
@@ -109,18 +109,6 @@ const orbitAbout = (pos: V3, look: V3, deg: number): V3 => {
 };
 const add3 = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 const towards = (a: V3, b: V3, t: number): V3 => lerp3(a, b, t);
-/** A camera that puts world point F (a face) at screen (X, Y) px, drawn with radius R px (r = its radius in m),
- *  seen from direction az (deg around y, 0 = from +z) and el (deg up). Framing by intent, not by guesswork. */
-const aim = (F: V3, o: {X?: number; Y?: number; R: number; r?: number; fov?: number; az?: number; el?: number; roll?: number}) => {
-  const fov = o.fov ?? 40, r = o.r ?? 0.252, t = Math.tan((fov * Math.PI) / 360);
-  const d = (r * 960) / (o.R * t);
-  const az = ((o.az ?? 0) * Math.PI) / 180, el = ((o.el ?? 0) * Math.PI) / 180;
-  const sa = Math.sin(az), ca = Math.cos(az), se = Math.sin(el), ce = Math.cos(el);
-  const dir: V3 = [sa * ce, se, ca * ce], right: V3 = [ca, 0, -sa], up: V3 = [-sa * se, ce, -ca * se];
-  const dy = (((o.Y ?? 960) - 960) / 960) * d * t, dx = (((o.X ?? 540) - 540) / 540) * d * t * (1080 / 1920);
-  const look: V3 = [F[0] + up[0] * dy - right[0] * dx, F[1] + up[1] * dy, F[2] + up[2] * dy - right[2] * dx];
-  return {pos: [look[0] + dir[0] * d, look[1] + dir[1] * d, look[2] + dir[2] * d] as V3, look, fov, roll: o.roll ?? 0};
-};
 const headAt = (p: V3, id: string): V3 => [p[0], p[1] + headOf(CAST[id].size).dy, p[2]];
 const DR = headAt(HERO, 'draper'), BROH = headAt(BRO_END, 'bro'), VDR = headAt(VHERO, 'draper'), VLN = headAt(VLINE, 'lineman');
 const COPH = headAt(COP, 'cop'), COPAH = headAt(COP_ARREST, 'cop'), SWH = headAt(SW, 'stevew'), SJH = headAt(SJ, 'stevej');

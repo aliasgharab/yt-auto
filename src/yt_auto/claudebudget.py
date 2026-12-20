@@ -1,5 +1,5 @@
 """Weekly Claude budget governor (owner target, 2026-12-13: pipeline <= ~50% of weekly usage,
-heavy work inside the 00:00-10:00 Toronto window so the owner's own daytime 5h windows stay clean).
+heavy work inside the 02:00-10:00 Toronto window so the owner's own daytime 5h windows stay clean).
 
 Every `claude -p` JSON result carries usage{input,output,cache_*_input}_tokens; add() meters them
 into a process-local accumulator. The nightly persists the day's total to budget/usage.json
