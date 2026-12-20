@@ -295,6 +295,43 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
+      # the full nightly log (run_log -> out/logs/) dies with the runner otherwise; public repo: anyone can download it,
+      # and GitHub masks secrets only in the console, not in files -- so blank every known secret value first
+      - name: Scrub secrets from run logs
+        if: always() && env.TASK == 'nightly'
+        env:
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+          ASSETS_TOKEN: ${{ secrets.ASSETS_TOKEN }}
+        run: |
+          [ -d out/logs ] || exit 0
+          python3 - <<'PY'
+          import json, os, pathlib
+          vals = {os.environ.get(k, "") for k in ("CLAUDE_CODE_OAUTH_TOKEN", "NTFY_TOPIC", "ZERNIO_API_KEY", "GH_TOKEN",
+                                                    "KAGGLE_KEY", "ASSETS_TOKEN")}
+          def walk(x):
+              if isinstance(x, dict): [walk(v) for v in x.values()]
+              elif isinstance(x, list): [walk(v) for v in x]
+              elif isinstance(x, str): vals.add(x)
+          for f in pathlib.Path(os.environ["YT_AUTO_CONFIG_DIR"]).glob("*.json"):   # notion + youtube creds
+              try: walk(json.loads(f.read_text()))
+              except Exception: pass
+          vals = sorted((v for v in vals if len(v) >= 12), key=len, reverse=True)
+          for f in pathlib.Path("out/logs").rglob("*"):
+              if f.is_file():
+                  t = f.read_text(errors="replace")
+                  for v in vals: t = t.replace(v, "***")
+                  f.write_text(t)
+          PY
+
+      - name: Run logs
+        if: always() && env.TASK == 'nightly'
+        uses: actions/upload-artifact@v7
+        with:
+          name: logs
+          path: out/logs/
+          retention-days: 7
+          if-no-files-found: ignore
+
       - name: Wipe credentials
         if: always()
         run: rm -rf "$YT_AUTO_CONFIG_DIR"
