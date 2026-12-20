@@ -793,3 +793,25 @@ def test_claude_limit_fallback_alerts_once_per_run(monkeypatch, no_push):
     monkeypatch.setattr(helper, "_call_json", lambda *a, **k: None)
     assert helper.call_json("p", {}, {}, "claude-fallback", force=True, reason="429") is None
     assert len(no_push) == 2 and "no fallback" in no_push[1][0][0]
+
+
+def test_director_runs_renders_in_the_foreground_without_secrets(tmp_path, monkeypatch):
+    # 2026-12-20: a backgrounded proxy render left the headless director waiting for a notification until timeout.
+    seen = {}
+
+    class Stop(Exception):
+        pass
+
+    def fake_popen(cmd, env=None, **kw):
+        seen.update(env)
+        raise Stop
+    monkeypatch.setattr(toon, "film_root", lambda cfg: tmp_path)
+    monkeypatch.setattr(toon, "_director_log", lambda cfg, slug: tmp_path / "d.jsonl")
+    monkeypatch.setattr(toon.subprocess, "Popen", fake_popen)
+    monkeypatch.setenv("GH_TOKEN", "x")
+    monkeypatch.setenv("KAGGLE_KEY", "x")
+    with pytest.raises(Stop):
+        toon._claude_code({}, "p", 3600, "toon repair", slug="abc")
+    assert seen["CLAUDE_CODE_DISABLE_BACKGROUND_TASKS"] == "1"
+    assert seen["BASH_DEFAULT_TIMEOUT_MS"] == seen["BASH_MAX_TIMEOUT_MS"] == "3600000"
+    assert "GH_TOKEN" not in seen and "KAGGLE_KEY" not in seen
