@@ -47,20 +47,32 @@ jobs:
             --jq "any(.jobs[].steps[]; .name == \"nightly\" and (.conclusion == \"failure\" or (.conclusion == \"cancelled\" and \"$RUN_CONCLUSION\" == \"timed_out\")))")
           echo "nightly step failed: $hit"
           [ "$hit" = "true" ] && echo "nightly=true" >> "$GITHUB_OUTPUT" || true
+          # A "nothing was built" red (QA fail / director timeout) is owned by the heal pass, not a code
+          # bug: paying sonnet 60 turns to conclude "no fix" every such night (2026-12-18/19) is waste.
+          # The reason line is printed by _console_error (pipeline.py) as ::error::, which the stored log shows as ##[error].
+          if [ "$hit" = "true" ]; then
+            reason=$(gh run view "$RUN_ID" -R "$GITHUB_REPOSITORY" --log-failed 2>/dev/null | grep -m1 -E '(##\[error\]|::error::)nightly' || true)
+            echo "failure reason: $reason"
+            case "$reason" in *"nightly: nothing was built"*) echo "skip=true" >> "$GITHUB_OUTPUT" ;; esac
+          fi
+
+      - name: Nothing-built night is the heal pass's, not a code fix
+        if: steps.which.outputs.skip == 'true'
+        run: echo "QA/timeout empty night — skipping the diagnosis session; the nightly heal pass owns this row."
 
       - uses: actions/checkout@v7
-        if: steps.which.outputs.nightly == 'true'
+        if: steps.which.outputs.nightly == 'true' && steps.which.outputs.skip != 'true'
         with:
           ref: main
           persist-credentials: false   # no token in .git/config while Claude works in the checkout
 
       - uses: astral-sh/setup-uv@v7
-        if: steps.which.outputs.nightly == 'true'
+        if: steps.which.outputs.nightly == 'true' && steps.which.outputs.skip != 'true'
         with:
           enable-cache: true
 
       - name: Deps + failed log
-        if: steps.which.outputs.nightly == 'true'
+        if: steps.which.outputs.nightly == 'true' && steps.which.outputs.skip != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -71,7 +83,7 @@ jobs:
           wc -l .doctor/failed.log
 
       - name: Claude Code diagnoses and fixes
-        if: steps.which.outputs.nightly == 'true'
+        if: steps.which.outputs.nightly == 'true' && steps.which.outputs.skip != 'true'
         env:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
         run: |
@@ -96,7 +108,7 @@ jobs:
           test -s .doctor/summary.md || echo "Doctor produced no summary (see the doctor run log)." > .doctor/summary.md
 
       - name: Open PR (if there is a fix) and push a notification
-        if: steps.which.outputs.nightly == 'true'
+        if: steps.which.outputs.nightly == 'true' && steps.which.outputs.skip != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
