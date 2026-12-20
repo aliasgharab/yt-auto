@@ -53,6 +53,11 @@ If more than about 7 days have passed, check the YouTube token first: `uv run yt
    │ + "What Works" page (analyst guidance + scoreboard fed back into the script writer)                 │
    │ + JSON columns: Checkpoints, Levers (learn.py), Crosspost (social.py), Thumb Test (thumbtest.py)    │
    └─────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+**Publish a Failed video anyway:** tick **Approve** on its Failed row. If its render is intact in the
+`toon-<slug>` / `film-<slug>` release (video.mp4 + metadata.json, saved by every build since 2026-12-20), the next
+*/30 publish run uploads and schedules it like any approved row; heal, requeue and the legacy sweep leave approved
+rows alone. If it can't publish (no render in the release), Approve is unticked after the retries and you get a phone alert.
                      │                                   │                           │
      YouTube Data API: private upload →      Zernio: TikTok + Instagram     GitHub releases (public repo):
      publishAt at the next free slot →       Reels, 1 h after the video     film-<slug> renders, the

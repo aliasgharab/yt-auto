@@ -157,7 +157,9 @@ def persist(cfg: dict, job: Path, paths: list[str], message: str, tag: str, titl
                     print("  persist: could not push the generated code after 3 tries", flush=True)
         except Exception as e:  # noqa: BLE001 - never lose the video over a git hiccup
             print(f"  persist: git push failed: {e}", flush=True)
-    assets = [str(job / f) for f in ("video.mp4", "script.json", "job.json", "voice.wav", "narration.json", "voice-timings.json",
+    # metadata.json (title/description/tags) rides along so an intact render that failed QA can still be
+    # published from its release by ticking Approve on its Failed row (pipeline.publish, owner 2026-12-20)
+    assets = [str(job / f) for f in ("video.mp4", "metadata.json", "script.json", "job.json", "voice.wav", "narration.json", "voice-timings.json",
                                      "voice-words.json", "thumbnail.jpg", "thumbnail_b.jpg", "thumbnail_c.jpg")
               if (job / f).exists()]
     try:
