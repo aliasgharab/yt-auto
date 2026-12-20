@@ -50,8 +50,9 @@ def _claude(prompt: str, cfg: dict, schema: dict, *, tools: str = "", add_dirs: 
         # models answer instead (forced helper call; cloud-hosted, laptop-off). Tool calls
         # (QA vision via Read) cannot be honored that way -- those keep the original error.
         if tools:
+            helper._limit_alert(str(claude_err), ok=False)   # no free-model fallback for tool calls
             raise
-        obj = helper.call_json(prompt, schema, cfg, "claude-fallback", force=True)
+        obj = helper.call_json(prompt, schema, cfg, "claude-fallback", force=True, reason=str(claude_err))
         if obj is not None:
             return obj
         raise claude_err

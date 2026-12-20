@@ -114,9 +114,43 @@ def _call_one(oc: str, model: str, prompt: str, schema: dict, task: str, timeout
     return obj
 
 
-def call_json(prompt: str, schema: dict, cfg: dict, task: str, timeout: int = 420, force: bool = False) -> dict | None:
+_LIMIT_RE = re.compile(r"usage.?limit|rate.?limit|\b429\b|limit reached|out of (extra )?usage", re.I)
+_LIMIT_ALERTED: set[str] = set()   # once per process (= once per CI run) per outcome
+
+
+def _limit_alert(reason: str, ok: bool) -> None:
+    """Claude's real subscription limit (shared with the owner's interactive use, so the pipeline-only
+    meter in claudebudget can't see it coming -- Dec 13-17) is a phone push, once per run (owner, 2026-12-19)."""
+    if not _LIMIT_RE.search(reason or ""):
+        return
+    key = "ok" if ok else "dead"
+    if key in _LIMIT_ALERTED:
+        return
+    _LIMIT_ALERTED.add(key)
+    from . import notify
+    if ok:
+        notify.alert("yt-auto: Claude usage limit hit",
+                     "Running on free opencode models until it resets (lower quality; vision QA can't fall back).",
+                     tags=["battery_low"])
+    else:
+        notify.alert("yt-auto: Claude limit hit, no fallback worked",
+                     "A step could not run on the free models either; builds fail until Claude resets. " + " ".join(reason.split())[:200],
+                     tags=["battery_low"])
+
+
+def call_json(prompt: str, schema: dict, cfg: dict, task: str, timeout: int = 420, force: bool = False,
+              reason: str = "") -> dict | None:
     """Helper-first call, or with force=True the usage-limit fallback: every fallback model in
-    order, regardless of the task list (YT_HELPER=0 still kills it). None on any failure chain."""
+    order, regardless of the task list (YT_HELPER=0 still kills it). None on any failure chain.
+    reason = the Claude error that forced the fallback; a usage limit there phone-alerts once per run."""
+    if force and reason:
+        obj = _call_json(prompt, schema, cfg, task, timeout, force)
+        _limit_alert(reason, obj is not None)
+        return obj
+    return _call_json(prompt, schema, cfg, task, timeout, force)
+
+
+def _call_json(prompt: str, schema: dict, cfg: dict, task: str, timeout: int, force: bool) -> dict | None:
     if os.environ.get("YT_HELPER", "1") == "0":
         return None
     if not force and not enabled(cfg, task):

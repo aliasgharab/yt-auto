@@ -777,3 +777,19 @@ def test_cpu_stages_fit_the_ci_job():
     assert toon.stage_seconds(cfg, 10800, 105, "voice", now) == 75 * 60          # leaves the director + the rest
     with pytest.raises(toon.DirectorTimeout):
         toon.stage_seconds({"_job_end": now + 100 * 60}, 10800, 95, "voice", now)
+
+
+def test_claude_limit_fallback_alerts_once_per_run(monkeypatch, no_push):
+    # Owner, 2026-12-19: Claude's real subscription limit (invisible to the pipeline-only meter) phone-alerts
+    # once per run; non-limit errors (timeouts etc.) stay quiet.
+    from yt_auto import helper
+    monkeypatch.setattr(helper, "_LIMIT_ALERTED", set())
+    monkeypatch.setattr(helper, "_call_json", lambda *a, **k: {"ok": 1})
+    helper.call_json("p", {}, {}, "claude-fallback", force=True, reason="TimeoutExpired after 600s")
+    assert no_push == []
+    helper.call_json("p", {}, {}, "claude-fallback", force=True, reason='{"error":"usage_limit_reached"} 429')
+    helper.call_json("p", {}, {}, "claude-fallback", force=True, reason="429 usage limit")
+    assert len(no_push) == 1 and "usage limit" in no_push[0][0][0]
+    monkeypatch.setattr(helper, "_call_json", lambda *a, **k: None)
+    assert helper.call_json("p", {}, {}, "claude-fallback", force=True, reason="429") is None
+    assert len(no_push) == 2 and "no fallback" in no_push[1][0][0]

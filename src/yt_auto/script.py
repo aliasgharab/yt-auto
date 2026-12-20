@@ -80,7 +80,7 @@ def _call_claude(prompt: str, cfg: dict, schema: dict | None = None) -> dict:
             return _extract_json(out.get("result", ""))
         except Exception as claude_err:   # subscription exhausted -> opencode free models (agents._claude does the same)
             from . import helper
-            obj = helper.call_json(prompt, schema, cfg, "claude-fallback", force=True)
+            obj = helper.call_json(prompt, schema, cfg, "claude-fallback", force=True, reason=str(claude_err))
             if obj is not None:
                 return obj
             raise claude_err
