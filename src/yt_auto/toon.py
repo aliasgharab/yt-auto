@@ -589,6 +589,12 @@ def _claude_code(cfg: dict, prompt: str, timeout_s: int, what: str, *, slug: str
     scrub = {k: v for k, v in os.environ.items()
              if not k.startswith(("KAGGLE_", "ZERNIO_")) and k not in ("GH_TOKEN", "GITHUB_TOKEN")}
     env = {**scrub, "PATH": f"{Path(sys.executable).parent}:{os.environ.get('PATH', '')}"}   # python3 -> our venv
+    # Renders must really run in the foreground (2026-12-20 purifierfree): with the default 2-min Bash timeout a CPU
+    # proxy render was moved to the background, the headless director "waited for a notification" that never comes
+    # in -p mode and ended its turn, twice, until the 60-min repair timed out. No backgrounding + a Bash timeout as
+    # long as the whole session lets one render run to completion inside the call.
+    ms = str(max(int(timeout_s * 1000), 600_001))
+    env.update({"CLAUDE_CODE_DISABLE_BACKGROUND_TASKS": "1", "BASH_DEFAULT_TIMEOUT_MS": ms, "BASH_MAX_TIMEOUT_MS": ms})
     sid = str(uuid.uuid4())
     base = ["claude", "-p", "--output-format", "stream-json", "--verbose", "--model", t["director_model"],
             "--permission-mode", "acceptEdits", "--allowedTools", *DIRECTOR_TOOLS]
