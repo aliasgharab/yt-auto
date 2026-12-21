@@ -376,7 +376,7 @@ def voice(slug: str, narration: Path, ref: Path, film_dir: Path, dest: Path, wor
             raise KaggleError(f"kaggle voice: {slug}.{ext} missing from the output")
         shutil.copy(f, dest / f.name)
     bad = [ln for ln in (res.get("report") or {}).get("lines", []) if not ln.get("ok")]
-    print(f"  kaggle voice: done in {res['_minutes']} min" + (f"; lines not fully heard: {[b['line'] for b in bad]}" if bad else ""),
+    print(f"  {res.get('_backend', 'kaggle')} voice: done in {res['_minutes']} min" + (f"; lines not fully heard: {[b['line'] for b in bad]}" if bad else ""),
           flush=True)
     return res
 

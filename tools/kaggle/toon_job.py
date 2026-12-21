@@ -135,12 +135,29 @@ def install_nvidia_gl(drv):
     cmds += [f"for f in {lib}.so.{drv}; do [ -f $f ] && cp -f $f $D/ || true; done" for lib in libs]
     cmds += [f"cd $D && ln -sf libEGL_nvidia.so.{drv} libEGL_nvidia.so.0 && ln -sf libGLESv2_nvidia.so.{drv} libGLESv2_nvidia.so.2 "
              f"&& ln -sf libGLX_nvidia.so.{drv} libGLX_nvidia.so.0 && (ln -sf libGLESv1_CM_nvidia.so.{drv} libGLESv1_CM_nvidia.so.1 || true)",
-             "mkdir -p /usr/share/glvnd/egl_vendor.d /etc/vulkan/icd.d",
-             "echo '{\"file_format_version\":\"1.0.0\",\"ICD\":{\"library_path\":\"libEGL_nvidia.so.0\"}}' > /usr/share/glvnd/egl_vendor.d/10_nvidia.json",
-             "echo '{\"file_format_version\":\"1.0.1\",\"ICD\":{\"library_path\":\"libGLX_nvidia.so.0\",\"api_version\":\"1.4.0\"}}' > /etc/vulkan/icd.d/nvidia_icd.json",
              "ldconfig", "ldconfig -p | grep -E 'EGL_nvidia|GLX_nvidia'"]
     rc, _, _ = step("install nvidia gl libs", "\n".join(cmds), timeout=600)
-    return rc == 0
+    if rc != 0:
+        return False
+    # Register them with glvnd (EGL) and the Vulkan loader. Kaggle: the system folders. Modal mounts those read-only,
+    # so there the files go to TMP and the loaders are pointed at them by env (inherited by npx/Chrome below).
+    egl = '{"file_format_version":"1.0.0","ICD":{"library_path":"libEGL_nvidia.so.0"}}'
+    vk = '{"file_format_version":"1.0.1","ICD":{"library_path":"libGLX_nvidia.so.0","api_version":"1.4.0"}}'
+    try:
+        for d, f, body in (("/usr/share/glvnd/egl_vendor.d", "10_nvidia.json", egl), ("/etc/vulkan/icd.d", "nvidia_icd.json", vk)):
+            os.makedirs(d, exist_ok=True)
+            pathlib.Path(d, f).write_text(body)
+        RES["gl_vendor"] = "system"
+    except OSError:
+        reg = TMP / "glreg"
+        reg.mkdir(exist_ok=True)
+        (reg / "10_nvidia.json").write_text(egl)
+        (reg / "nvidia_icd.json").write_text(vk)
+        os.environ["__EGL_VENDOR_LIBRARY_FILENAMES"] = str(reg / "10_nvidia.json")
+        os.environ["VK_ICD_FILENAMES"] = str(reg / "nvidia_icd.json")
+        RES["gl_vendor"] = "env"
+    save()
+    return True
 
 
 def gl_renderers(log):

@@ -48,7 +48,7 @@ def run(script: str, inputs: bytes) -> bytes:
         t.extractall(inp, filter="data")
     (base / "job.py").write_text(script)
     env = {**os.environ, "TOON_JOB_IN": str(inp), "TOON_JOB_OUT": str(out), "TOON_JOB_TMP": str(base / "tmp"),
-           "PYTHONUNBUFFERED": "1"}
+           "PYTHONUNBUFFERED": "1", "TOON_JOB_HOST": "modal"}
     subprocess.run(["python", str(base / "job.py")], env=env, check=False)
     buf = io.BytesIO()
     with tarfile.open(fileobj=buf, mode="w") as t:
