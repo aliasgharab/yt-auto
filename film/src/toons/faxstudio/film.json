@@ -1,0 +1,1 @@
+{"composition": "ToonFaxstudio", "format": "toon", "shots": 67, "qa_motion": {"result": "FAIL (hard cuts only)", "moving_pct": 99.58, "local_moving_pct": 99.50, "dead_frames_pct": 0.42, "longest_dead_s": 0.13, "moving_area_pct": 38.04, "composition_change_s": 1.12, "hard_cuts": 4, "camera_roll_pct": 47.15, "pull_back_pct": 5.31, "hard_stop_landings": 31}}

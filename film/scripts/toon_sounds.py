@@ -1052,6 +1052,97 @@ def whammyloop():
     return mix * 0.9
 
 
+def faxstudio():
+    cue, lines = cues('faxstudio')
+    F = lambda fr: fr / FPS  # noqa: E731
+    end = lines[-1]['endFrame'] + 24
+    total = end / FPS + 0.3
+    skel, marq, you, lant, last = F(cue(5, 'skeleton')), F(lines[16]['startFrame']), F(lines[18]['startFrame']), F(lines[19]['startFrame']), F(lines[21]['startFrame'])
+    music = bed(total, 104, ['G', 'Em', 'C', 'D'], quiet=[(F(cue(6, 'gone')), F(lines[7]['startFrame'] + 20))],
+                bright_from=last, sections=[(skel, ['Em', 'Am', 'Em', 'D']),            # the skeleton: tense minor
+                                            (F(lines[8]['startFrame']), ['C', 'G', 'Am', 'F']),   # the clerk walks in: calm, playful
+                                            (marq, ['Am', 'F', 'E7', 'Am']),              # the cancellation: low point
+                                            (you, ['C', 'D', 'Bm', 'Em']),                # "You see,": curious
+                                            (lant, ['F', 'C', 'G', 'Am']),                # the lantern: warm
+                                            (last, ['C', 'G', 'F', 'C'])])                # the ending: major
+    fx = np.zeros_like(music)
+    hit_ = lambda fr, sig, v: add(fx, sig, F(fr), v)  # noqa: E731
+    wh = lambda fr, d=0.4, v=0.45, up=True: add(fx, whoosh(d, up), max(0, F(fr) - 0.1), v)  # noqa: E731
+    # L0 closet hook: scrape, dust puff, the far monitor flashes
+    hit_(cue(0, 'dug'), step(), 0.4); hit_(cue(0, 'fax'), thud(110), 0.4)
+    wh(cue(0, 'out') - 8, 0.4, 0.4); hit_(cue(0, 'out'), boing(0.5, 220, 120), 0.35)
+    hit_(cue(0, 'survive') - 4, blip(900, 300, 0.2), 0.3); hit_(cue(0, 'survive'), siren(), 0.12)
+    # L1 office, poster, laughter plinks
+    wh(lines[1]['startFrame'] - 2, 0.4, 0.4); hit_(cue(1, 'comedy'), glock(1318.5, 0.5), 0.25)
+    for k in range(4):
+        hit_(cue(1, 'killing') + k * 6, blip(700 + k * 120, 900 + k * 120, 0.09), 0.22)
+    # L2/L3 the email, the click
+    hit_(cue(2, 'opening'), chime(), 0.3); hit_(cue(2, 'harmless'), glock(1760, 0.5), 0.2)
+    hit_(cue(3, 'fake'), pizz(196, 0.5), 0.5); hit_(cue(3, 'click'), click(), 0.9); hit_(cue(3, 'click') + 2, boing(0.4, 300, 120), 0.3)
+    wh(cue(3, 'strangers') - 4, 0.5, 0.5, False)
+    # L4 shadowy hands: foley per list word
+    for w in ('copy', 'movies', 'contracts', 'salary'):
+        hit_(cue(4, w), step(), 0.3); hit_(cue(4, w) + 4, blip(300, 200, 0.1), 0.3)
+    # L5/L6 skeleton, wipe, mugs
+    wh(lines[5]['startFrame'] - 2, 0.35, 0.6); hit_(cue(5, 'skeleton'), hit(), 0.8); hit_(cue(5, 'skeleton') + 2, siren(), 0.14)
+    for k in range(12):
+        hit_(cue(6, 'thousands') + 6 + k * 5, click(), 0.35)
+    for k in range(5):
+        hit_(cue(6, 'wiped') - 2 + k * 3, thud(180 - k * 12), 0.3)
+    hit_(cue(6, 'gone'), pizz(130, 0.9), 0.6)
+    # L7 black monitors, campfire crackle
+    for k in range(10):
+        add(fx, shaker() * 3, F(cue(7, 'black')) + k * 0.13 + rng.uniform(0, 0.05), 0.2)
+    # L8-L11 the clerk walks, the mockery, the plug
+    for fr in range(lines[8]['startFrame'] + 4, lines[8]['endFrame'] - 10, 9):
+        hit_(fr, step(), 0.25)
+    hit_(cue(8, 'drags'), thud(100), 0.4)
+    hit_(cue(9, 'howls'), blip(500, 900, 0.3), 0.3); hit_(cue(9, 'grandma'), glock(1046.5, 0.4), 0.2); hit_(cue(9, 'eighties'), pizz(220, 0.3), 0.35)
+    hit_(cue(10, 'plugs'), click(), 0.8); hit_(cue(10, 'jack'), chime(), 0.35); hit_(cue(10, 'calm'), glock(1568, 0.8), 0.15)
+    wh(cue(11, 'send') - 4, 0.4, 0.4)
+    for k in range(6):
+        hit_(cue(11, 'send') + k * 5, blip(200, 120, 0.1), 0.25)       # wing flaps
+    hit_(cue(11, 'smoke'), boing(0.5, 400, 150), 0.3)
+    # L12-L14 the doubt, pens, newspapers
+    hit_(cue(12, 'wait'), glock(880, 0.4), 0.25); hit_(cue(12, 'against'), pizz(246.9, 0.4), 0.4)
+    wh(lines[13]['startFrame'] - 2, 0.35, 0.4)
+    for k in range(4):
+        hit_(cue(13, 'pens') + k * 4, click(), 0.4)
+    hit_(cue(13, 'fax'), ratchet(), 0.35)
+    for k, w in enumerate(('reporters', 'stolen', 'emails')):
+        hit_(cue(14, w), hit(), 0.4)
+    hit_(cue(14, 'wince'), boing(0.4, 260, 150), 0.3); hit_(cue(14, 'wince', 1), boing(0.4, 260, 150), 0.3)
+    # L15-L17 the mocker queues, the calendar, the marquee
+    hit_(cue(15, 'joins'), step(), 0.3); hit_(cue(15, 'crumpled'), blip(600, 150, 0.2), 0.3); hit_(cue(15, 'pride'), pizz(165, 0.6), 0.5)
+    hit_(lines[16]['startFrame'], hit(), 0.7); hit_(cue(16, 'dec'), click(), 0.6)
+    hit_(cue(16, 'cancels'), siren(), 0.12); hit_(cue(16, 'cancels'), thud(70), 0.6)
+    hit_(cue(17, 'film'), chime(), 0.5); hit_(cue(17, 'appears'), register(), 0.3)
+    for k in range(10):
+        hit_(cue(17, 'film') + 2 + k * 3, blip(1200 + k * 60, 1500, 0.05), 0.12)
+    hit_(cue(17, 'few'), boing(0.5, 200, 400), 0.3)
+    # L18 "You see,": the ring scribble, the dive, the worm
+    wh(cue(18, 'you') - 2, 0.35, 0.35, False); hit_(cue(18, 'you'), glock(2093, 0.8), 0.3)
+    wh(cue(18, 'see') + 12, 0.5, 0.8, False)
+    for k in range(10):
+        hit_(cue(18, 'wiper') + k * 7, glock([523.25, 659.25, 783.99, 880.0][k % 4], 0.4), 0.1)
+    for k in range(4):
+        hit_(cue(18, 'erasing') + 8 * k, blip(900, 90, 0.18), 0.3)
+    # L19-L22 the lantern, the phone line, the paper, the final page
+    hit_(lines[19]['startFrame'], chime(), 0.35); hit_(cue(19, 'lantern'), glock(1046.5, 0.8), 0.2); hit_(cue(19, 'works'), pizz(392, 0.4), 0.4)
+    wh(lines[20]['startFrame'] - 2, 0.4, 0.35)
+    for k in range(3):
+        hit_(cue(20, 'phone') + k * 8, blip(1000, 1400, 0.06), 0.15)
+    hit_(cue(20, 'page'), chime(), 0.3)
+    hit_(lines[21]['startFrame'], whistle(0.3, 1200), 0.1); hit_(cue(21, 'couldn'), pizz(147, 0.8), 0.5); hit_(cue(21, 'paper'), glock(1568, 0.9), 0.3)
+    for k in range(6):
+        hit_(cue(22, 'hums') + k * 5, blip(120, 125, 0.12), 0.18)       # the fax hums
+    hit_(cue(22, 'slides') - 2, ratchet(9, 0.05), 0.35); hit_(cue(22, 'slides') + 18, chime(), 0.35)
+    mix = music * 0.5 + fx
+    mix = mix[: int(total * SR)]
+    mix /= np.max(np.abs(mix)) + 1e-9
+    return mix * 0.9
+
+
 def save(name, x):
     os.makedirs(OUT, exist_ok=True)
     y = (np.clip(x, -1, 1) * 32767).astype(np.int16)

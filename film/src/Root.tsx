@@ -2,6 +2,7 @@ import {Composition, Folder} from 'remotion';
 import {ToonPurifierfree, ToonPurifierfree_DURATION} from './toons/purifierfree/Short';
 import {ToonPhreak, PHREAK_DURATION} from './toons/phreak/Phreak';
 import {ToonWhammyloop, ToonWhammyloop_DURATION} from './toons/whammyloop/Short';
+import {ToonFaxstudio, ToonFaxstudio_DURATION} from './toons/faxstudio/Short';
 import {ToonRolldown, ToonRolldown_DURATION} from './toons/rolldown/Short';
 import {ToonLawrobot, ToonLawrobot_DURATION} from './toons/lawrobot/Short';
 import {ToonResumedice, ToonResumedice_DURATION} from './toons/resumedice/Short';
@@ -64,6 +65,7 @@ export const RemotionRoot: React.FC = () => {
         <Composition id="ToonResumedice" component={ToonResumedice} defaultProps={{thumb: false}} durationInFrames={ToonResumedice_DURATION} fps={30} width={1080} height={1920} />
         <Composition id="ToonPurifierfree" component={ToonPurifierfree} defaultProps={{thumb: false}} durationInFrames={ToonPurifierfree_DURATION} fps={30} width={1080} height={1920} />
         <Composition id="ToonWhammyloop" component={ToonWhammyloop} defaultProps={{thumb: false}} durationInFrames={ToonWhammyloop_DURATION} fps={30} width={1080} height={1920} />
+        <Composition id="ToonFaxstudio" component={ToonFaxstudio} defaultProps={{thumb: false}} durationInFrames={ToonFaxstudio_DURATION} fps={30} width={1080} height={1920} />
         {/* TOONS (yt-auto's toon builder adds new <Composition> lines above this marker) */}
       </Folder>
       <Folder name="Style-tests">
