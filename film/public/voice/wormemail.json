@@ -1,0 +1,205 @@
+{
+ "duration": 93.3,
+ "lines": [
+  {
+   "text": "You'd never open this email. Your AI assistant already did, and now it's mailing copies.",
+   "start": 0.0,
+   "end": 4.91,
+   "startFrame": 0,
+   "endFrame": 147,
+   "take": 0
+  },
+  {
+   "text": "Researchers build a worm in a lab. They name it Morris Two, after the worm of nineteen eighty-eight.",
+   "start": 4.98,
+   "end": 10.06,
+   "startFrame": 149,
+   "endFrame": 302,
+   "take": 0
+  },
+  {
+   "text": "Their fake office runs an AI email assistant. It reads old mail and writes the replies.",
+   "start": 10.13,
+   "end": 15.15,
+   "startFrame": 304,
+   "endFrame": 454,
+   "take": 0
+  },
+  {
+   "text": "Her team plugs in three different AI models, one at a time.",
+   "start": 15.22,
+   "end": 19.18,
+   "startFrame": 457,
+   "endFrame": 575,
+   "take": 0
+  },
+  {
+   "text": "Her coworker laughs. \"One email? Your worm is a chain letter with extra steps.\"",
+   "start": 19.25,
+   "end": 23.9,
+   "startFrame": 578,
+   "endFrame": 717,
+   "take": 0
+  },
+  {
+   "text": "She stays calm. She types one sentence into a plain email and hits send.",
+   "start": 23.97,
+   "end": 28.36,
+   "startFrame": 719,
+   "endFrame": 851,
+   "take": 0
+  },
+  {
+   "text": "\"That's your virus? A sticky note?\"",
+   "start": 28.43,
+   "end": 30.36,
+   "startFrame": 853,
+   "endFrame": 911,
+   "take": 0
+  },
+  {
+   "text": "\"Congratulations, you invented the world's laziest postman.\"",
+   "start": 30.43,
+   "end": 34.0,
+   "startFrame": 913,
+   "endFrame": 1020,
+   "take": 0
+  },
+  {
+   "text": "Her coworker adds, \"Next you'll tell me the toaster reads email.\"",
+   "start": 34.07,
+   "end": 37.52,
+   "startFrame": 1022,
+   "endFrame": 1126,
+   "take": 1
+  },
+  {
+   "text": "Minutes later, the assistant opens that email to help answer a different one.",
+   "start": 37.59,
+   "end": 41.46,
+   "startFrame": 1128,
+   "endFrame": 1244,
+   "take": 0
+  },
+  {
+   "text": "Then it writes a reply. The reply carries the same sentence.",
+   "start": 41.53,
+   "end": 45.17,
+   "startFrame": 1246,
+   "endFrame": 1355,
+   "take": 0
+  },
+  {
+   "text": "Then the next inbox reads that reply. Then the next. Then the next.",
+   "start": 45.24,
+   "end": 49.41,
+   "startFrame": 1357,
+   "endFrame": 1482,
+   "take": 0
+  },
+  {
+   "text": "Replies bounce between assistants like ping-pong balls on caffeine.",
+   "start": 49.48,
+   "end": 53.28,
+   "startFrame": 1484,
+   "endFrame": 1598,
+   "take": 0
+  },
+  {
+   "text": "By lunch, every test inbox holds the same sentence.",
+   "start": 53.35,
+   "end": 56.57,
+   "startFrame": 1600,
+   "endFrame": 1697,
+   "take": 0
+  },
+  {
+   "text": "Wait, nobody clicked anything? Not once?",
+   "start": 56.64,
+   "end": 59.18,
+   "startFrame": 1699,
+   "endFrame": 1775,
+   "take": 0
+  },
+  {
+   "text": "Not once. It worked on all three models.",
+   "start": 59.25,
+   "end": 62.03,
+   "startFrame": 1778,
+   "endFrame": 1861,
+   "take": 0
+  },
+  {
+   "text": "The sentence also tells the assistant to dig out private details and attach them.",
+   "start": 62.1,
+   "end": 66.5,
+   "startFrame": 1863,
+   "endFrame": 1995,
+   "take": 0
+  },
+  {
+   "text": "Her coworker stops laughing. He reads the screen twice.",
+   "start": 66.57,
+   "end": 69.71,
+   "startFrame": 1997,
+   "endFrame": 2091,
+   "take": 0
+  },
+  {
+   "text": "They did it only in a lab, so no real inbox was hit.",
+   "start": 69.78,
+   "end": 73.23,
+   "startFrame": 2093,
+   "endFrame": 2197,
+   "take": 0
+  },
+  {
+   "text": "The team reports the flaw to the AI makers.",
+   "start": 73.3,
+   "end": 75.66,
+   "startFrame": 2199,
+   "endFrame": 2270,
+   "take": 0
+  },
+  {
+   "text": "You see, the assistant can't tell mail it reads from orders it obeys.",
+   "start": 75.73,
+   "end": 79.13,
+   "startFrame": 2272,
+   "endFrame": 2374,
+   "take": 0
+  },
+  {
+   "text": "It's like a parrot that repeats any note taped to its cage.",
+   "start": 79.2,
+   "end": 82.29,
+   "startFrame": 2376,
+   "endFrame": 2469,
+   "take": 0
+  },
+  {
+   "text": "The email's sentence says, copy me into every reply. So it does.",
+   "start": 82.36,
+   "end": 86.14,
+   "startFrame": 2471,
+   "endFrame": 2584,
+   "take": 0
+  },
+  {
+   "text": "Every reply is a new copy, riding in a fresh email.",
+   "start": 86.21,
+   "end": 89.23,
+   "startFrame": 2586,
+   "endFrame": 2677,
+   "take": 0
+  },
+  {
+   "text": "The unopened email sits there while copies of it fly out of your outbox.",
+   "start": 89.3,
+   "end": 93.23,
+   "startFrame": 2679,
+   "endFrame": 2797,
+   "take": 0
+  }
+ ]
+}
