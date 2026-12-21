@@ -548,26 +548,50 @@ for (let i = 0; i < WORDS.length; i++) {
   if (b && !/[.,!?]$/.test(a) && (a.length <= 4 || b.length <= 3) && (a + b).length <= 12) { CHUNKS.push({text: `${a} ${b}`, f0: WORDS[i].f}); i++; } else CHUNKS.push({text: a, f0: WORDS[i].f});
 }
 const camObj = new THREE.PerspectiveCamera(40, 1080 / 1920, 0.05, 2500);
-/** actors for frame f, minus any whose head is partly outside the frame, wider than 60%, or under a caption */
-function visibleActors(f: number): Actor[] {
-  HEADS = []; const all = actors(f), hs = HEADS, c = camAt(f);
+/** ids whose head is bad at frame f: partly outside the frame, wider than ~58%, or under the caption chunk */
+const BAD_CACHE = new Map<number, Set<string>>();
+function badIdsLaw(f: number): Set<string> {
+  const hit = BAD_CACHE.get(f);
+  if (hit) return hit;
+  const saved = HEADS; HEADS = []; actors(f); const hs = HEADS; HEADS = saved;
+  const c = camAt(f), bad = new Set<string>();
   camObj.position.set(...c.pos); camObj.up.set(0, 1, 0); camObj.lookAt(...c.look); camObj.rotateZ((c.roll * Math.PI) / 180); camObj.fov = c.fov; camObj.updateProjectionMatrix(); camObj.updateMatrixWorld();
   const up = new THREE.Vector3(0, 1, 0).applyQuaternion(camObj.quaternion), right = new THREE.Vector3(1, 0, 0).applyQuaternion(camObj.quaternion), fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(camObj.quaternion);
   const ci = CHUNKS.findIndex((k, j) => f >= k.f0 && (j === CHUNKS.length - 1 || f < CHUNKS[j + 1].f0)), cap = ci < 0 ? null : CHUNKS[ci].text.replace(/[.,!?]+$/g, '');
   const capW = cap ? Math.min(1080 - 144, cap.length * 54 + 40) : 0;
-  const keepA: Actor[] = [], keepH: Head[] = [];
-  all.forEach((a, i) => {
-    const h = hs[i], p = new THREE.Vector3(...h.p);
-    let keep = true;
+  for (const h of hs) {
+    const p = new THREE.Vector3(...h.p);
+    let isBad = false;
     if (p.clone().sub(camObj.position).dot(fwd) > 0.1) {
       const s = p.clone().project(camObj), x = ((s.x + 1) / 2) * 1080, y = ((1 - s.y) / 2) * 1920;
       const r = Math.abs(((p.clone().addScaledVector(right, h.r).project(camObj).x + 1) / 2) * 1080 - x), rv = Math.abs(((1 - p.clone().addScaledVector(up, h.r).project(camObj).y) / 2) * 1920 - y);
       const out = Math.max(0, r - x, x + r - 1080, rv - y, y + rv - 1920);
-      if (out > 0.1 * r && r > 40 && !h.moving && x + r > 0 && x - r < 1080) keep = false;
-      if (2 * r > 0.58 * 1080) keep = false;
-      if (cap && y + rv * 0.9 > 1240 && y - rv * 0.9 < 1362 && Math.abs(x - 540) < capW / 2 + r * 0.9 && x + r > 0 && x - r < 1080) keep = false;
+      if (r > 40 && !h.moving && x + r > 0 && x - r < 1080 && out > 0.1 * r) isBad = true;
+      if (2 * r > 0.58 * 1080) isBad = true;
+      if (cap && y + rv * 0.9 > 1240 && y - rv * 0.9 < 1362 && Math.abs(x - 540) < capW / 2 + r * 0.9 && x + r > 0 && x - r < 1080) isBad = true;
     }
-    if (keep) { keepA.push(a); keepH.push(h); }
+    if (isBad) bad.add(h.id);
+  }
+  if (BAD_CACHE.size > 400) BAD_CACHE.clear();
+  BAD_CACHE.set(f, bad);
+  return bad;
+}
+/** actors for frame f, fading out any whose head is bad (edge / oversize / caption) instead of popping them */
+function visibleActors(f: number): Actor[] {
+  HEADS = []; const all = actors(f), hs = HEADS;
+  // Temporal fade: badness averaged over +-8 frames (1/6 per bad sample, as purifierfree's cullAlpha), so an
+  // actor that stays bad is simply gone (no positional ghost), and crossing any threshold — edge, caption
+  // chunk width, moving-flag flip — fades over ~8 frames instead of popping in one frame (Dec 17 render).
+  const keepA: Actor[] = [], keepH: Head[] = [], badNow = badIdsLaw(f);
+  // the fade window stops at hard cuts: badness from the previous shot must not leak into the next one
+  const shotLo = f < CUT1 ? 0 : f < CUT2 ? CUT1 : CUT2, shotHi = f < CUT1 ? CUT1 - 1 : f < CUT2 ? CUT2 - 1 : Number.MAX_SAFE_INTEGER;
+  all.forEach((a, i) => {
+    const id = a.key.split('|')[0];
+    let n = 0;
+    for (let s = -8; s <= 8; s++) if (badIdsLaw(Math.max(0, Math.max(shotLo, Math.min(shotHi, f + s)))).has(id)) n++;
+    const alpha = Math.max(0, Math.min(1, 1 - n / 6));
+    if (alpha >= 0.5 && !badNow.has(id)) keepH.push(hs[i]);   // checker judges visible, legal heads only
+    if (alpha > 0.03) { if (alpha < 1) a.alpha = alpha; keepA.push(a); }
   });
   HEADS = keepH; return keepA;
 }

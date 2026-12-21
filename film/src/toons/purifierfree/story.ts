@@ -115,9 +115,13 @@ function badIds(f: number): Set<string> {
   return bad;
 }
 const cullAlpha = (id: string, f: number): number => {
+  // Smooth fade over +-8 frames, one sample per frame: alpha falls 1/6 per newly-bad sample instead of
+  // the old thirds (1, 2/3, 1/3, 0), which stepped visibly on the Dec 18 render. The window stops at
+  // section boundaries so badness from the previous set cannot fade an actor in the new one.
+  const sec = sectAt(f), si = SECTS.indexOf(sec), lo = sec[0], hi = si + 1 < SECTS.length ? SECTS[si + 1][0] - 1 : Number.MAX_SAFE_INTEGER;
   let n = 0;
-  for (const s of [-8, -6, -4, -2, 0, 2, 4, 6, 8]) if (badIds(Math.max(0, f + s)).has(id)) n++;
-  return n === 0 ? 1 : Math.max(0, 1 - n / 3);
+  for (let s = -8; s <= 8; s++) if (badIds(Math.max(0, Math.max(lo, Math.min(hi, f + s)))).has(id)) n++;
+  return Math.max(0, Math.min(1, 1 - n / 6));
 };
 const actor = (id: string, p: V3, pose: Pose, f: number, seed: number, extra: Partial<Actor> = {}): Actor => {
   const i = idle(f, seed);

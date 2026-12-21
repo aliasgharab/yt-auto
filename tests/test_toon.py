@@ -27,6 +27,37 @@ def test_word_range_is_the_fixed_90_s_budget():
     assert toon.speech_range(None) == toon.SPEECH_S
 
 
+def _load_qa_motion():
+    path = ROOT / "film" / "scripts" / "qa_motion.py"
+    spec = importlib.util.spec_from_file_location("qa_motion", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def test_shake_gate_jitter_share():
+    import numpy as np
+
+    qa = _load_qa_motion()
+    f = np.arange(1800, dtype=np.float64)
+    shaky = 0.006 * (np.sin(f * 0.71) * 0.6 + np.sin(f * 1.37) * 0.4)   # the old kit hand noise (3.4 + 6.5 Hz)
+    calm = 0.0022 * (np.sin(f * 0.23) * 0.65 + np.sin(f * 0.41) * 0.35)  # the calmed defaults (1.1 + 2.0 Hz)
+    assert qa.jitter_share(shaky) > 12.0      # over the gate: would fail
+    assert qa.jitter_share(calm) < 1.0        # no 3-6 Hz energy in the new sway
+    assert qa.jitter_share(np.zeros(10)) == 0.0   # too short to judge: no false fail
+    whip = np.full(1800, 0.3)                 # a train of legitimate 12-frame whips, no noise
+    for s in range(0, 1800, 66):
+        t = np.arange(12)
+        whip[s:s + 12] += 6 * np.sin(np.pi * t / 11) ** 2
+    assert qa.jitter_share(whip) < 1.0        # whips are masked out: no false fail
+    assert qa.jitter_share(whip + 0.15 * (np.sin(f * 0.71) * 0.6 + np.sin(f * 1.37) * 0.4)) > 12.0  # old noise in the holds still fails
+    burst = np.full(1800, 0.3)                # two 2 s holds with strong 4.5 Hz shake at a few px
+    t = np.arange(60)
+    for s in (200, 900):
+        burst[s:s + 60] = 3 + 1.5 * np.sin(2 * np.pi * 4.5 * t / 30)
+    assert qa.jitter_share(burst) > 12.0      # long masked runs are kept, not interpolated away
+
+
 def test_advisory_qa_helpers():
     assert toon.title_flags("The Ancient Jar That Warned an Empire") == []
     assert toon.title_flags("The Science Behind Slot Machines")       # banned phrase + 5 words

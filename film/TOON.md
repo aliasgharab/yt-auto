@@ -31,6 +31,11 @@ We match the craft bar; the cast, sets, stories and sound are always our own.
   camera-facing plane in the 3D world, depth-sorted, with a soft contact shadow.
 - **Faces stay PURE WHITE in every scene** (m): cards are rendered UNLIT, white base plus a fixed soft
   shade on one side. Scene lights, tints, fog and the colour grade never touch characters.
+- **Actors fade, never pop**: anything the face/edge rules need to remove (cropped face, under the
+  captions, oversized) fades out by badness averaged over ±8 frames (`alpha`, blob shadow and cast shadow
+  fade with it), it never vanishes in one frame and never ghosts half-visible. The Dec 17/18 renders
+  showed 1-frame pops from hard culling (lawrobot) and third-step alpha fades (purifierfree); poses are
+  evaluated every frame (no every-3rd-frame crowd stepping), and the blink is a smooth 6-frame lid.
 - **Head**: one big white disc, slightly wider than tall, no nose. **Outline**: thick dark brush
   stroke `#1B1822`, about 6% of head width, heavier at the bottom. Thin lines vanish at 9:16.
 - **Body**: the channel's stick skeleton (`Hero.tsx` proportions, two-bone IK, real elbows and knees)
@@ -88,8 +93,13 @@ Every noun and verb in the narration gets a visual. 3+ characters on screen in a
   on a readable size (MS/INSERT usually) and hold near-still (0.02-0.08 frame-widths/s drift) while the
   character acts; the 813-framing study behind the 2026-12-17 skill pack caps normal moves at
   ~0.3 fw/s with eases of at least 12 frames, and locks off for payoffs. Two speeds: a **fast eased move
-  (0.3-0.6 s)** into each new composition, then a **slow drift with ±1-3° roll** under the line (roll
-  changing on 35-45% of frames), plus 1-2 px handheld noise and a real shake on impacts. Walk gait is
+  (0.3-0.6 s)** into each new composition, then a **slow drift with a gentle roll** under the line (roll
+  changing on 35-45% of frames), plus ~1 px handheld sway and a damped impact wobble. Measured on the
+  Dec 17/18/20 renders (2026-12-20): the old kit defaults put 18-21% of camera energy in the 3-6 Hz band
+  and flipped roll up to 12°/frame inside impact kicks, which read as shake, not energy — the kit
+  defaults are calmer now (1.1/2.0 Hz sway at 2.2 mm, ±0.6° roll drift, kicks as one damped wobble
+  peaking ~2.8° per unit), the QA shake gate fails a render that drifts back, and a story passes larger
+  `hand`/`rollDrift` only for a specific beat. Walk gait is
   driven by **distance travelled**, never by time, so feet stay planted through an ease.
 - **New composition every 2.2 s or less** (m 2.1 s), made by camera moves, not cuts.
   **Hard cuts: 0-2 per Short, only on a word onset.**
@@ -148,7 +158,10 @@ Every noun and verb in the narration gets a visual. 3+ characters on screen in a
 ## QA GATE (before the full render)
 - Render a low-res proxy of the WHOLE Short (`--scale=0.25`) and run `python3 scripts/qa_motion.py
   <proxy.mp4>`. It must PASS: anything moving ≥ 95%, local motion ≥ 91%, dead frames ≤ 4.5%, longest dead
-  stretch ≤ 0.7 s, moving area ≥ 30%, composition change ≤ 2.2 s, hard cuts ≤ 2. If it fails, add story
+  stretch ≤ 0.7 s, moving area ≥ 30%, composition change ≤ 2.2 s, hard cuts ≤ 2, **shake gate**: roll flip
+  p99 ≤ 4°/frame and camera jitter in the 3-6 Hz band ≤ 12%, measured on the holds with whip/cut spans
+  masked out (the Dec 17/18/20 renders measured 15-19% masked, 5.1-8.3°). If it fails on shake, calm the
+  camera; otherwise add story
   actions, reactors, background life and parallax. Never just add camera wiggle.
 - Face check: `node scripts/toon_faces.mjs <slug>` prints OK (no caption over a face, no accidental edge
   crop, no face wider than 60%). The story exports `camAt`, `heads`, `DURATION`; frame shots with `aim()`.

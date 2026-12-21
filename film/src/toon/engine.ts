@@ -200,11 +200,12 @@ export class ToonEngine {
     list.forEach((a, i) => {
       const c = this.cards[i] ?? (this.cards[i] = new Card(this.scene, this.cardGeo, this.blobTex, this.cardScale));
       c.draw(a.key, a.draw);
-      c.mesh.visible = true; c.mesh.position.set(a.x, a.y, a.z);
+      const al = a.alpha ?? 1;
+      c.mesh.visible = al > 0.03; c.mesh.position.set(a.x, a.y, a.z);
       const s = a.s ?? 1; c.mesh.scale.set(s * (a.flip ? -1 : 1), s, s);
       c.mesh.rotation.set(0, Math.atan2(this.camera.position.x - a.x, this.camera.position.z - a.z) + (a.yaw ?? 0), a.roll ?? 0);
-      c.mat.opacity = a.alpha ?? 1; c.mesh.renderOrder = a.order ?? 2;
-      if (a.blob !== false) { c.blob.visible = true; c.blob.position.set(a.x, (a.ground ?? a.y) + 0.015, a.z); c.blob.scale.set(0.95 * s, 0.55 * s, 1); }
+      c.mat.opacity = al; c.mesh.castShadow = al > 0.5; c.mesh.renderOrder = a.order ?? 2;
+      if (a.blob !== false) { c.blob.visible = al > 0.03; (c.blob.material as THREE.MeshBasicMaterial).opacity = al; c.blob.position.set(a.x, (a.ground ?? a.y) + 0.015, a.z); c.blob.scale.set(0.95 * s, 0.55 * s, 1); }
     });
   }
   private swapForNd(on: boolean) {

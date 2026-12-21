@@ -84,10 +84,11 @@ const actor = (id: string, p: V3, pose: Pose, f: number, seed: number, extra: Pa
   HEADS.push({id, p: [p[0] + i.sway, p[1] + h.dy + (ps.bob ?? 0) * 2.25, p[2]], r: h.r, moving: (ps.walk ?? -1) >= 0});
   return {key: poseKey(id, ps), draw: (g) => drawToon(g, CAST[id], ps), x: p[0] + i.sway, y: p[1], z: p[2], ...extra};
 };
-/** crowd extras: pose changes only every 3 frames (cheaper cards), no idle jitter */
+/** crowd extras: evaluated every frame (the old every-3rd-frame pose step read as 10 fps popping on the
+ *  Dec 20 render); idle tilt is quantised to 0.25 deg steps, which the poseKey cache absorbs cheaply */
 const extra = (id: string, p: V3, pose: Pose, f: number, seed: number): Actor => {
-  const q3 = Math.floor(f / 3) * 3, i = idle(q3, seed);
-  const ps: Pose = {blink: blinkAt(q3, seed), headTilt: Math.round(i.headTilt), ...pose};
+  const i = idle(f, seed);
+  const ps: Pose = {blink: blinkAt(f, seed), headTilt: Math.round(i.headTilt * 4) / 4, ...pose};
   const h = headOf(CAST[id].size);
   HEADS.push({id, p: [p[0], p[1] + h.dy, p[2]], r: h.r});
   return {key: poseKey(id, ps), draw: (g) => drawToon(g, CAST[id], ps), x: p[0], y: p[1], z: p[2]};
@@ -457,7 +458,7 @@ function stageActors(f: number, c: Cam): Actor[] {
   let shown = 0;
   SEATS.forEach((s, i) => {
     if (shown >= 7 || !visibleIn(s.p, c, 0.8)) return; shown++;
-    const q = Math.floor(f / 3) * 3, ph = Math.sin(q * 0.9 + i), freeze = f >= B.audience + 6 && f < B.wait - 2;
+    const ph = Math.sin(f * 0.9 + i), freeze = f >= B.audience + 6 && f < B.wait - 2;
     let expr: Pose['expr'] = 'shock', armL: Pose['armL'] = 'hang', armR: Pose['armR'] = 'hang', mx = 0;
     if (f < LS(1)) { expr = 'shock'; }
     else if (f < LS(2)) { expr = 'grin'; armL = 'cross'; armR = 'hold'; mx = ph > 0 ? 1 : 0; }
@@ -467,8 +468,8 @@ function stageActors(f: number, c: Cam): Actor[] {
     else if (freeze) { expr = 'shock'; armL = 'hang'; armR = 'hang'; }
     else if (f < LS(12)) { expr = 'shock'; }
     else { expr = f < B.four15 ? 'shock' : 'smile'; }
-    const st = freeze ? B.audience + 6 : q;
-    out.push(extra(s.id, s.p, {expr, armL, armR, armR2: armR === 'hold' ? 'cross' : undefined, mixR: mx, look: s.p[0] > 0 ? -0.7 : 0.7, lean: freeze ? 0 : 3 * Math.sin(st * 0.2 + i) * (expr === 'laugh' ? 2 : 1)}, freeze ? B.audience + 6 : f, s.seed));
+    const st = freeze ? B.audience + 6 : f;
+    out.push(extra(s.id, s.p, {expr, armL, armR, armR2: armR === 'hold' ? 'cross' : undefined, mixR: mx, look: s.p[0] > 0 ? -0.7 : 0.7, lean: freeze ? 0 : Math.round(3 * Math.sin(st * 0.2 + i) * (expr === 'laugh' ? 2 : 1) * 2) / 2}, freeze ? B.audience + 6 : f, s.seed));
   });
   return out;
 }

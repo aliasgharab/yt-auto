@@ -24,7 +24,9 @@ DO
 3. Re-check: `npx tsc --noEmit -p .` and `node scripts/toon_faces.mjs $slug` (must print OK). The face check is
    pure maths in Node — never render anything to verify a face fix. Only for MOTION GATE failures, render ONE
    proxy (`npx remotion render $comp out/review/proxy.mp4 --scale=0.2 --gl=$gl --log=error`) through
-   `python3 scripts/qa_motion.py out/review/proxy.mp4` (must PASS) and update `film.json`'s qa_motion numbers.
+   `python3 scripts/qa_motion.py out/review/proxy.mp4` (must PASS, shake gate included: roll flip p99 <= 4
+   deg/frame, 3-6 Hz jitter <= 12% — calm the camera via the kit defaults and fade culled actors with
+   `alpha`, never pop them) and update `film.json`'s qa_motion numbers.
 GPU RULE: `--gl=$gl` only (CPU: llvmpipe on the CI runner, swangle elsewhere); never any other `--gl` mode.
 TIME: about $minutes minutes; fix the listed problems only. RENDERS RUN IN THE FOREGROUND: each render or
 stills command is ONE Bash call you wait for. Never `ScheduleWakeup`, `Monitor`, or poll with `pgrep`/`while`

@@ -32,7 +32,11 @@ CAPTION_BAND = (0.57, 0.77)          # burned-in captions sit here; their pops m
 # (name, op, target): what 75% of the 19 measured reference videos achieve
 HARD = [("anything moving %", ">=", 95), ("local (non-camera) moving %", ">=", 91), ("dead frames %", "<=", 4.5),
         ("longest dead stretch s", "<=", 0.7), ("avg moving area %", ">=", 30),
-        ("composition change every s", "<=", 2.2), ("hard cuts", "<=", 2)]
+        ("composition change every s", "<=", 2.2), ("hard cuts", "<=", 2),
+        # Shake gate (2026-12-20): the Dec 17/18/20 renders measured 18-21% jitter energy in the 3-6 Hz
+        # band and roll flips of 5.1-8.3 deg/frame at p99 (per-frame alternating impact kicks in the kit).
+        # The kit defaults were calmed (motion.ts camFromKeys); these caps keep a render from drifting back.
+        ("roll flip p99 deg/frame", "<=", 4.0), ("camera jitter 3-6Hz %", "<=", 12.0)]
 ADVISORY = [("camera roll frames %", ">=", 25), ("pull-back frames %", ">=", 14),
             ("camera hard-stop landings", "<=", 2)]   # >=0.15 fw/s to <0.05 fw/s in one frame (the skill pack's HARD-STOP)
 
@@ -101,6 +105,42 @@ def composition_events(src: str) -> list[str]:
     return ev
 
 
+def jitter_share(glob: np.ndarray) -> float:
+    """% of camera-motion energy (first difference of the global-motion magnitude, 0.5-14 Hz) that sits
+    in the 3-6 Hz band: handheld vibration lives there. High-motion spans (whips, cuts) are masked out
+    and interpolated first — a train of 12-frame whips alone scores ~0% masked, while the old kit's
+    always-on 3.4/6.5 Hz hand noise in the holds still scores 15-23% (the Dec 17/18/20 renders)."""
+    if len(glob) < 32:
+        return 0.0
+    g = glob.astype(np.float64).copy()
+    bad = g > max(1.5, 4 * np.median(g))
+    dil = bad.copy()
+    for s in (1, 2):
+        dil[s:] |= bad[:-s]
+        dil[:-s] |= bad[s:]
+    if dil.any() and not dil.all():
+        # interpolate only SHORT masked runs (whips/cuts, <=24f): a long high-motion run is sustained
+        # shake in a hold and must stay in the spectrum, not be erased into calm
+        idx = np.arange(len(g))
+        i = 0
+        while i < len(g):
+            if not dil[i]:
+                i += 1
+                continue
+            j = i
+            while j < len(g) and dil[j]:
+                j += 1
+            if j - i <= 24:   # np.interp clamps at the edges, so runs touching frame 0/end are fine too
+                g[i:j] = np.interp(idx[i:j], idx[~dil], g[~dil])
+            i = j
+    d = np.diff(g)
+    d = d - d.mean()
+    X = np.abs(np.fft.rfft(d * np.hanning(len(d)))) ** 2
+    f = np.fft.rfftfreq(len(d), 1 / FPS)
+    tot = X[(f > 0.5) & (f <= 14)].sum()
+    return 100 * float(X[(f >= 3) & (f <= 6)].sum() / tot) if tot > 0 else 0.0
+
+
 def evaluate(src: str) -> dict:
     m = measure(src)
     n = max(len(m["moving"]), 1)
@@ -125,6 +165,8 @@ def evaluate(src: str) -> dict:
         "camera roll frames %": 100 * float(np.mean(np.abs(m["rot"]) > 0.03)),
         "pull-back frames %": 100 * float(np.mean(m["scale"] < 0.9992)),
         "camera hard-stop landings": float(hard_stops),
+        "roll flip p99 deg/frame": float(np.percentile(np.abs(np.diff(m["rot"])), 99)) if len(m["rot"]) > 1 else 0.0,
+        "camera jitter 3-6Hz %": jitter_share(m["glob"]),
     }
     ok = lambda v, op, t: v >= t if op == ">=" else v <= t  # noqa: E731
     fails = [name for name, op, t in HARD if not ok(values[name], op, t)]
@@ -142,9 +184,17 @@ def main(argv: list[str]) -> int:
         print(f"{'FAIL' if name in r['fails'] else 'PASS'}  {name:30s} {v[name]:7.2f}   (target {op} {t})")
     for name, op, t in ADVISORY:
         print(f"{'LOW ' if name in r['advisory_low'] else 'ok  '}  {name:30s} {v[name]:7.2f}   (advisory {op} {t})")
-    print("\nRESULT:", "PASS" if r["passed"] else
-          f"{len(r['fails'])} FAIL(S): add story actions, reactors, background life and parallax, then re-check "
-          "(never just more camera wiggle)")
+    shake = {"roll flip p99 deg/frame", "camera jitter 3-6Hz %"}
+    if r["passed"]:
+        result = "PASS"
+    else:
+        parts = []
+        if set(r["fails"]) & shake:
+            parts.append("shake — calm the camera (kit roll/kick/hand defaults)")
+        if set(r["fails"]) - shake:
+            parts.append("add story actions, reactors, background life and parallax")
+        result = f"{len(r['fails'])} FAIL(S): " + "; ".join(parts) + ", then re-check (never just more camera wiggle)"
+    print("\nRESULT:", result)
     if "--json" in argv:
         with open(argv[argv.index("--json") + 1], "w") as fh:
             json.dump(r, fh, indent=1)

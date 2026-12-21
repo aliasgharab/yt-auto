@@ -31,9 +31,13 @@ export type Cam = {pos: V3; look: V3; fov: number; roll: number; flash?: number}
 export type Kick = {f: number; a: number};
 
 /** Camera from keys. Between keys: the key's ease (default smooth). A key with cut: true jumps (hard cut).
- *  Every frame also gets: a slow creep (push-in), a drifting roll, 1-2 px handheld noise and decaying impact kicks. */
+ *  Every frame also gets: a slow creep (push-in), a gentle roll drift, ~1 px handheld sway and damped impact kicks.
+ *  Calm by default (measured 2026-12-20 on the Dec 17/18/20 renders): the old defaults put 18-21% of camera
+ *  energy in the 3-6 Hz band and flipped roll up to 12 deg/frame inside kicks; the qa_motion shake gate
+ *  (film/scripts/qa_motion.py) now fails a render that drifts back there. Stories may pass larger hand /
+ *  rollDrift for a specific handheld beat, but keep the defaults calm. */
 export const camFromKeys = (K: CamKey[], f: number, opt: {creep?: number; rollDrift?: number; hand?: number; kicks?: Kick[]} = {}): Cam => {
-  const {creep = 0.0011, rollDrift = 0.9, hand = 0.006, kicks = []} = opt;
+  const {creep = 0.0011, rollDrift = 0.45, hand = 0.0022, kicks = []} = opt;
   let c: Cam;
   if (f <= K[0].f) c = {pos: K[0].pos, look: K[0].look, fov: K[0].fov, roll: K[0].roll ?? 0};
   else if (f >= K[K.length - 1].f) { const k = K[K.length - 1]; c = {pos: k.pos, look: k.look, fov: k.fov, roll: k.roll ?? 0}; }
@@ -50,12 +54,18 @@ export const camFromKeys = (K: CamKey[], f: number, opt: {creep?: number; rollDr
   const last = [...K].reverse().find((k) => k.f <= f);
   const since = last ? f - last.f : 0;
   c = {...c, fov: c.fov * (1 - Math.min(0.12, creep * since))};
-  c.roll += rollDrift * Math.sin(f * 0.043 + 1.3) + 0.3 * Math.sin(f * 0.11);
-  const n = (s: number) => Math.sin(f * 0.71 + s) * 0.6 + Math.sin(f * 1.37 + s * 2) * 0.4;
+  c.roll += rollDrift * Math.sin(f * 0.043 + 1.3) + rollDrift * 0.33 * Math.sin(f * 0.11);
+  // handheld sway at 1.1 + 2.0 Hz (the old 3.4 + 6.5 Hz pair read as vibration, not presence)
+  const n = (s: number) => Math.sin(f * 0.23 + s) * 0.65 + Math.sin(f * 0.41 + s * 2) * 0.35;
   c.look = [c.look[0] + hand * n(1), c.look[1] + hand * n(2), c.look[2] + hand * n(3)];
+  // impact kicks: one damped wobble (peak ~2.8 deg per unit a, decaying over ~14 frames), never a per-frame flip
   for (const k of kicks) {
     const d = f - k.f;
-    if (d >= 0 && d < 7) { const s = (d % 2 ? -1 : 1) * k.a * (1 - d / 7); c.look = [c.look[0] + s * 0.05, c.look[1] + s * 0.08, c.look[2]]; c.roll += s * 6; }
+    if (d >= 0 && d < 14) {
+      const env = Math.sin(d * 1.15) * Math.exp(-d * 0.32);
+      c.look = [c.look[0] + env * k.a * 0.03, c.look[1] + env * k.a * 0.045, c.look[2]];
+      c.roll += env * k.a * 4.2;
+    }
   }
   return c;
 };
@@ -67,8 +77,8 @@ export const idle = (f: number, seed = 1) => ({
   headTilt: 3 * Math.sin((f + seed * 5) * 0.037 + 1),
   sway: 0.012 * Math.sin((f + seed * 3) * 0.031),
 });
-/** Blink: a 4-frame lid every 0.5-2.3 s. 0 = open, 1 = closed. */
-export const blinkAt = (f: number, seed: number) => { const per = 38 + (seed * 17) % 31, ph = (f + seed * 13) % per; return ph < 2 ? 0.5 : ph < 4 ? 1 : 0; };
+/** Blink: a smooth 6-frame lid (sin envelope) every ~1.3-2.3 s. 0 = open, 1 = closed; face() scales the eye by it. */
+export const blinkAt = (f: number, seed: number) => { const per = 38 + (seed * 17) % 31, ph = (f + seed * 13) % per; return ph < 6 ? Math.sin((ph / 6) * Math.PI) : 0; };
 /** Walk cycle: travelled distance (m) and step phase 0..1. Pass `dist` (metres actually travelled along
     the path) whenever the mover eases: phase follows distance, so feet stay planted through an ease-in/out
     instead of skating at a constant cadence (System PDF §4.11). Without it, dist assumes constant speed. */
