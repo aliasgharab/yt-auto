@@ -79,3 +79,12 @@ def fake_module(monkeypatch):
 def _no_real_helper(monkeypatch):
     """Never call the real free-model helper (opencode) from tests."""
     monkeypatch.setenv("YT_HELPER", "0")
+
+
+@pytest.fixture(autouse=True)
+def _no_real_modal(monkeypatch, request):
+    """Never reach the owner's Modal account from a test (a real ~/.modal.toml may exist on the laptop)."""
+    if request.module.__name__.endswith("test_toon_modal"):
+        return
+    from yt_auto import toon_modal
+    monkeypatch.setattr(toon_modal, "available", lambda *a, **k: (False, "disabled in tests"))

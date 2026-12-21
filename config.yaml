@@ -68,6 +68,12 @@ toon:
     render_timeout_min: 90
     queue_timeout_min: 10    # still QUEUED (no T4 free) after this -> CPU fallback now, and no more Kaggle tries this run
                              # (2026-12-10: the account got no T4 all day; kernels sat queued for hours)
+  modal:                     # Modal T4, tried BEFORE Kaggle (src/yt_auto/toon_modal.py; same job script)
+    voice: true              # tested 2026-12-21: 90 s toon voiced in 7.2 min on the T4 (CPU fallback ~86 min)
+    render: false            # Modal's containers give CUDA but no GL: Chrome got no WebGL context with the NVIDIA libs
+                             # (2026-12-21). Next idea: a many-core CPU render on Modal instead of the GPU.
+    month_cap_usd: 4.5       # skip Modal at this month's usage: the workspace usage limit is $5 (of $30 free credits), spend limit $0;
+                             # also skipped if Modal has billed anything at all (owner: never out of pocket)
   fallback_gl: auto          # when Kaggle fails: angle-egl (Mesa llvmpipe, ~36 min) on the CI runner, swangle (CPU)
                              # anywhere else. GPU modes never run on the laptop.
 

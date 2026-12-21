@@ -49,12 +49,14 @@ DEFAULTS = {"director_model": "sonnet", "writer_model": "sonnet", "director_time
             "director_reserve_min": 60, "director_min_start_min": 45, "proxy_renders": 3, "reference": "phreak", "takes": 3,
             "retake_rounds": 2, "cpu_takes": 1, "fallback_gl": "auto", "concurrency": None, "repairs": 2,
             "kaggle": {"voice": True, "render": True, "voice_timeout_min": 60, "render_timeout_min": 90,
-                       "queue_timeout_min": 20}}
+                       "queue_timeout_min": 20},
+            "modal": {"voice": True, "render": True, "month_cap_usd": 20}}
 
 
 def tcfg(cfg: dict) -> dict:
     user = cfg.get("toon") or {}
-    out = {**DEFAULTS, **user, "kaggle": {**DEFAULTS["kaggle"], **(user.get("kaggle") or {})}}
+    out = {**DEFAULTS, **user, "kaggle": {**DEFAULTS["kaggle"], **(user.get("kaggle") or {})},
+           "modal": {**DEFAULTS["modal"], **(user.get("modal") or {})}}
     out["words"] = list(((cfg.get("formats") or {}).get("toon") or {}).get("words") or [285, 305])
     return out
 
@@ -426,8 +428,8 @@ def _note(job: Path, **kw) -> None:
 
 
 def stage_voice(cfg: dict, sc: dict, job: Path) -> dict:
-    """Storyteller narration: Kaggle T4 first, film/scripts/toon_voice.py on this machine's CPU if that fails."""
-    from . import toon_kaggle
+    """Storyteller narration: Modal T4, then Kaggle T4, then film/scripts/toon_voice.py on this machine's CPU."""
+    from . import toon_kaggle, toon_modal
     root, slug, t = film_root(cfg), sc["slug"], tcfg(cfg)
     narr = root / "narration" / f"{slug}.json"
     vdir = root / "public/voice"
@@ -439,7 +441,20 @@ def stage_voice(cfg: dict, sc: dict, job: Path) -> dict:
     narr.parent.mkdir(exist_ok=True)
     narr.write_text(json.dumps(spec, indent=2, ensure_ascii=False))
     where = None
-    if t["kaggle"].get("voice", True):
+    if t["modal"].get("voice", True):
+        cap = float(t["modal"]["month_cap_usd"])
+        ok, why = toon_modal.available(cap)
+        if ok:
+            try:
+                res = toon_modal.voice(slug, narr, root / VOICE["ref"], root, vdir, Path(job), takes=int(t["takes"]),
+                                       retake_rounds=int(t["retake_rounds"]), timeout_min=float(t["kaggle"]["voice_timeout_min"]),
+                                       cap_usd=cap)
+                where = {"where": "modal-t4", "minutes": res.get("_minutes"), "report": res.get("report")}
+            except Exception as e:  # noqa: BLE001 - Kaggle, then the CPU
+                print(f"  modal voice failed, trying Kaggle: {type(e).__name__}: {e}", flush=True)
+        else:
+            print(f"  modal unavailable ({why})", flush=True)
+    if where is None and t["kaggle"].get("voice", True):
         ok, why = toon_kaggle.available()
         if ok:
             try:
@@ -590,7 +605,7 @@ def _claude_code(cfg: dict, prompt: str, timeout_s: int, what: str, *, slug: str
     # The director is an LLM with a Read tool working in a PUBLIC repo: it never needs the job's
     # secrets (the doctor workflow quarantines its token the same way). Scrub them from its env.
     scrub = {k: v for k, v in os.environ.items()
-             if not k.startswith(("KAGGLE_", "ZERNIO_")) and k not in ("GH_TOKEN", "GITHUB_TOKEN")}
+             if not k.startswith(("KAGGLE_", "ZERNIO_", "MODAL_")) and k not in ("GH_TOKEN", "GITHUB_TOKEN")}
     env = {**scrub, "PATH": f"{Path(sys.executable).parent}:{os.environ.get('PATH', '')}"}   # python3 -> our venv
     # Renders must really run in the foreground (2026-12-20 purifierfree): with the default 2-min Bash timeout a CPU
     # proxy render was moved to the background, the headless director "waited for a notification" that never comes
@@ -807,14 +822,28 @@ def stage_bundle(cfg: dict, slug: str, job: Path) -> Path:
 
 
 def stage_render(cfg: dict, sc: dict, job: Path) -> Path:
-    """Kaggle T4 first (asserts the T4 drew the frames), else this machine (fallback_gl: never the laptop GPU)."""
-    from . import toon_kaggle
+    """Modal T4, then Kaggle T4 (each asserts the T4 drew the frames), else this machine (fallback_gl: never the laptop GPU)."""
+    from . import toon_kaggle, toon_modal
     root, slug, t = film_root(cfg), sc["slug"], tcfg(cfg)
     job = Path(job).resolve()
     comp, raw = comp_id(slug), job / "raw.mp4"
     bundle = stage_bundle(cfg, slug, job)
     info = None
-    if t["kaggle"].get("render", True):
+    if t["modal"].get("render", True):
+        cap = float(t["modal"]["month_cap_usd"])
+        ok, why = toon_modal.available(cap)
+        if ok:
+            try:
+                rv, react = _versions(root)
+                res = toon_modal.render(slug, comp, bundle, raw, job, remotion=rv, react=react,
+                                        timeout_min=float(t["kaggle"]["render_timeout_min"]), cap_usd=cap)
+                info = {"where": "modal-t4", "gl": "angle-egl", "renderer": res.get("renderer"), "minutes": res.get("_minutes"),
+                        "render_s": (res.get("render") or {}).get("seconds")}
+            except Exception as e:  # noqa: BLE001 - Kaggle, then here
+                print(f"  modal render failed, trying Kaggle: {type(e).__name__}: {e}", flush=True)
+        else:
+            print(f"  modal unavailable ({why})", flush=True)
+    if info is None and t["kaggle"].get("render", True):
         ok, why = toon_kaggle.available()
         if ok:
             try:

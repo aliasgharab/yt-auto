@@ -13,8 +13,11 @@ JOB = "__JOB__"
 NONCE = "__NONCE__"
 import glob, json, os, pathlib, shutil, subprocess, time
 
-W = pathlib.Path("/kaggle/working")
-TMP = pathlib.Path("/kaggle/tmp")
+# Paths: Kaggle's by default; tools/modal/toon_app.py runs this same script in a Modal T4 container and points them elsewhere.
+W = pathlib.Path(os.environ.get("TOON_JOB_OUT", "/kaggle/working"))
+TMP = pathlib.Path(os.environ.get("TOON_JOB_TMP", "/kaggle/tmp"))
+IN_ROOT = os.environ.get("TOON_JOB_IN", "/kaggle/input")
+W.mkdir(parents=True, exist_ok=True)
 TMP.mkdir(parents=True, exist_ok=True)
 RES = {"job": JOB, "nonce": NONCE, "ok": False, "steps": []}
 T0 = time.time()
@@ -51,12 +54,12 @@ def fail(msg):
 
 def inputs():
     """The dataset folder holding job.json (mount paths differ between Kaggle versions)."""
-    for p in glob.glob("/kaggle/input/**/job.json", recursive=True):
+    for p in glob.glob(f"{IN_ROOT}/**/job.json", recursive=True):
         spec = json.loads(pathlib.Path(p).read_text())
         if spec.get("nonce") == NONCE:
             return pathlib.Path(p).parent, spec
         RES["stale_nonce"] = spec.get("nonce")
-    fail("no job.json with this job's nonce in /kaggle/input (stale dataset version?)")
+    fail(f"no job.json with this job's nonce in {IN_ROOT} (stale dataset version?)")
 
 
 RES["nvidia"] = sh("nvidia-smi --query-gpu=name,driver_version,memory.total --format=csv,noheader")[1].strip()[-300:]
@@ -73,11 +76,13 @@ if "T4" not in RES["nvidia"]:
 # ---------------------------------------------------------------- voice
 def voice():
     step("ffmpeg", "which ffmpeg || (apt-get update -qq && apt-get install -y -qq ffmpeg >/dev/null 2>&1); ffmpeg -version | head -1", timeout=900)
-    rc, _, _ = step("uv env", "pip install -q uv && uv venv -q -p 3.11 /kaggle/tmp/cb && uv pip install -q -p /kaggle/tmp/cb "
-                    "chatterbox-tts==0.1.7 setuptools==80.10.2 faster-whisper soundfile 2>&1 | tail -3", timeout=1800)
-    if rc != 0:
-        fail("could not build the Chatterbox env")
-    py = "/kaggle/tmp/cb/bin/python"
+    cb = TMP / "cb"
+    py = str(cb / "bin/python")
+    if not os.path.exists(py):      # the Modal image ships this env prebuilt
+        rc, _, _ = step("uv env", f"pip install -q uv && uv venv -q -p 3.11 {cb} && uv pip install -q -p {cb} "
+                        "chatterbox-tts==0.1.7 setuptools==80.10.2 faster-whisper soundfile 2>&1 | tail -3", timeout=1800)
+        if rc != 0:
+            fail("could not build the Chatterbox env")
     # the repo subset toon_voice.py expects (it finds clone_tts.py, the reference and yt_auto.captions by path)
     repo = TMP / "repo"
     for rel, name in [("film/scripts/toon_voice.py", "toon_voice.py"), ("tools/clone/clone_tts.py", "clone_tts.py"),
@@ -118,24 +123,41 @@ def install_nvidia_gl(drv):
     urls = [f"https://us.download.nvidia.com/tesla/{drv}/NVIDIA-Linux-x86_64-{drv}.run",
             f"https://us.download.nvidia.com/XFree86/Linux-x86_64/{drv}/NVIDIA-Linux-x86_64-{drv}.run"]
     for u in urls:
-        rc, _, _ = step(f"download {u.split('/')[3]}", f"curl -fsSL -o /kaggle/tmp/nv.run {u} && ls -la /kaggle/tmp/nv.run", timeout=900)
+        rc, _, _ = step(f"download {u.split('/')[3]}", f"curl -fsSL -o {TMP}/nv.run {u} && ls -la {TMP}/nv.run", timeout=900)
         if rc == 0:
             break
     else:
         return False
-    step("extract", "cd /kaggle/tmp && rm -rf nv && sh nv.run -x --target nv >/dev/null && ls nv | wc -l", timeout=900)
+    step("extract", f"cd {TMP} && rm -rf nv && sh nv.run -x --target nv >/dev/null && ls nv | wc -l", timeout=900)
     libs = ["libEGL_nvidia", "libGLESv2_nvidia", "libGLESv1_CM_nvidia", "libGLX_nvidia", "libnvidia-eglcore", "libnvidia-glsi",
             "libnvidia-glcore", "libnvidia-gpucomp", "libnvidia-glvkspirv", "libnvidia-tls", "libnvidia-egl-gbm", "libnvidia-allocator"]
-    cmds = ["set -e", "D=/usr/lib/x86_64-linux-gnu", "cd /kaggle/tmp/nv"]
+    cmds = ["set -e", "D=/usr/lib/x86_64-linux-gnu", f"cd {TMP}/nv"]
     cmds += [f"for f in {lib}.so.{drv}; do [ -f $f ] && cp -f $f $D/ || true; done" for lib in libs]
     cmds += [f"cd $D && ln -sf libEGL_nvidia.so.{drv} libEGL_nvidia.so.0 && ln -sf libGLESv2_nvidia.so.{drv} libGLESv2_nvidia.so.2 "
              f"&& ln -sf libGLX_nvidia.so.{drv} libGLX_nvidia.so.0 && (ln -sf libGLESv1_CM_nvidia.so.{drv} libGLESv1_CM_nvidia.so.1 || true)",
-             "mkdir -p /usr/share/glvnd/egl_vendor.d /etc/vulkan/icd.d",
-             "echo '{\"file_format_version\":\"1.0.0\",\"ICD\":{\"library_path\":\"libEGL_nvidia.so.0\"}}' > /usr/share/glvnd/egl_vendor.d/10_nvidia.json",
-             "echo '{\"file_format_version\":\"1.0.1\",\"ICD\":{\"library_path\":\"libGLX_nvidia.so.0\",\"api_version\":\"1.4.0\"}}' > /etc/vulkan/icd.d/nvidia_icd.json",
              "ldconfig", "ldconfig -p | grep -E 'EGL_nvidia|GLX_nvidia'"]
     rc, _, _ = step("install nvidia gl libs", "\n".join(cmds), timeout=600)
-    return rc == 0
+    if rc != 0:
+        return False
+    # Register them with glvnd (EGL) and the Vulkan loader. Kaggle: the system folders. Modal mounts those read-only,
+    # so there the files go to TMP and the loaders are pointed at them by env (inherited by npx/Chrome below).
+    egl = '{"file_format_version":"1.0.0","ICD":{"library_path":"libEGL_nvidia.so.0"}}'
+    vk = '{"file_format_version":"1.0.1","ICD":{"library_path":"libGLX_nvidia.so.0","api_version":"1.4.0"}}'
+    try:
+        for d, f, body in (("/usr/share/glvnd/egl_vendor.d", "10_nvidia.json", egl), ("/etc/vulkan/icd.d", "nvidia_icd.json", vk)):
+            os.makedirs(d, exist_ok=True)
+            pathlib.Path(d, f).write_text(body)
+        RES["gl_vendor"] = "system"
+    except OSError:
+        reg = TMP / "glreg"
+        reg.mkdir(exist_ok=True)
+        (reg / "10_nvidia.json").write_text(egl)
+        (reg / "nvidia_icd.json").write_text(vk)
+        os.environ["__EGL_VENDOR_LIBRARY_FILENAMES"] = str(reg / "10_nvidia.json")
+        os.environ["VK_ICD_FILENAMES"] = str(reg / "nvidia_icd.json")
+        RES["gl_vendor"] = "env"
+    save()
+    return True
 
 
 def gl_renderers(log):
@@ -157,8 +179,8 @@ def render():
         arcs = glob.glob(str(IN / "**/bundle.tar"), recursive=True) + glob.glob(str(IN / "**/bundle.zip"), recursive=True)
         if not arcs:
             fail("no Remotion bundle in the dataset")
-        shutil.unpack_archive(arcs[0], "/kaggle/tmp/bundle_x")
-        cands = [os.path.dirname(p) for p in glob.glob("/kaggle/tmp/bundle_x/**/bundle.js", recursive=True)]
+        shutil.unpack_archive(arcs[0], str(TMP / "bundle_x"))
+        cands = [os.path.dirname(p) for p in glob.glob(str(TMP / "bundle_x/**/bundle.js"), recursive=True)]
     bundle = cands[0]
     r_dir = TMP / "r"
     r_dir.mkdir(exist_ok=True)
@@ -169,7 +191,7 @@ def render():
     step("browser", "npx remotion browser ensure 2>&1 | tail -3", cwd=r_dir, timeout=600)
     comp, conc = SPEC["comp"], SPEC.get("concurrency") or os.cpu_count()
     # probe: two frames, read which GPU drew them
-    rc, log, dt = sh(f"npx remotion render {bundle} {comp} /kaggle/tmp/probe.mp4 --frames=0-1 --gl=angle-egl --timeout=240000 "
+    rc, log, dt = sh(f"npx remotion render {bundle} {comp} {TMP}/probe.mp4 --frames=0-1 --gl=angle-egl --timeout=240000 "
                      f"--log=verbose 2>&1", cwd=r_dir, timeout=900)
     RES["probe"] = {"rc": rc, "seconds": dt, "renderer": gl_renderers(log), "tail": "" if rc == 0 else log[-1500:]}
     save()

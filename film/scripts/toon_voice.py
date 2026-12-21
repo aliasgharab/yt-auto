@@ -70,10 +70,11 @@ def make_ref(out: Path):
 
 
 def synth_device() -> str:
-    """cpu, or cuda inside a Kaggle job only (never the laptop's GPU)."""
+    """cpu, or cuda inside a Kaggle job or a Modal container only (never the laptop's GPU)."""
     dev = os.environ.get("TOON_VOICE_DEVICE", "cpu")
-    if dev != "cpu" and not Path("/kaggle/working").is_dir():
-        raise SystemExit(f"TOON_VOICE_DEVICE={dev} is only allowed inside a Kaggle job")
+    in_modal = os.environ.get("TOON_JOB_HOST") == "modal" or bool(os.environ.get("MODAL_TASK_ID"))   # set by tools/modal/toon_app.py
+    if dev != "cpu" and not (Path("/kaggle/working").is_dir() or in_modal):
+        raise SystemExit(f"TOON_VOICE_DEVICE={dev} is only allowed inside a Kaggle job or a Modal container")
     return dev
 
 
