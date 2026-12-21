@@ -1,0 +1,106 @@
+{
+  "voice": {
+    "ref": "tools/voice/refs/storyteller.wav",
+    "exaggeration": 0.72,
+    "cfg_weight": 0.32
+  },
+  "captions": {
+    "merge": {
+      "december seventeenth": "Dec 17"
+    }
+  },
+  "lines": [
+    {
+      "text": "A Hollywood studio dug a fax machine out of a closet to survive.",
+      "pause": 0.07
+    },
+    {
+      "text": "Sony Pictures is about to release a comedy about killing North Korea's leader.",
+      "pause": 0.07
+    },
+    {
+      "text": "Picture a typical employee, nameless, opening an email that looks harmless.",
+      "pause": 0.07
+    },
+    {
+      "text": "It's fake. One click, and strangers are inside the network.",
+      "pause": 0.07
+    },
+    {
+      "text": "For weeks, they quietly copy movies, contracts, and salary lists.",
+      "pause": 0.07
+    },
+    {
+      "text": "Then one morning, a red skeleton glows on every screen.",
+      "pause": 0.07
+    },
+    {
+      "text": "Thousands of computers and hundreds of servers get wiped. Gone.",
+      "pause": 0.07
+    },
+    {
+      "text": "Email dies. Calendars die. Staff stare at black monitors like campfires.",
+      "pause": 0.07
+    },
+    {
+      "text": "Down the hall, a typical clerk drags an old fax machine out of a closet.",
+      "pause": 0.07
+    },
+    {
+      "text": "A coworker howls. \"Hey, grandma, the eighties called. They want their office back.\"",
+      "pause": 0.07
+    },
+    {
+      "text": "The clerk plugs it into a phone jack. Calm.",
+      "pause": 0.07
+    },
+    {
+      "text": "The coworker smirks. \"Send a pigeon next. Maybe a smoke signal.\"",
+      "pause": 0.07
+    },
+    {
+      "text": "Wait, a fax machine? Against a cyberattack?",
+      "pause": 0.07
+    },
+    {
+      "text": "In real life, Sony staff fall back on pens, paper, and fax machines.",
+      "pause": 0.07
+    },
+    {
+      "text": "Reporters get stolen emails. Executives wince, then wince again.",
+      "pause": 0.07
+    },
+    {
+      "text": "Then the mocker joins the line, holding one crumpled contract and zero pride.",
+      "pause": 0.07
+    },
+    {
+      "text": "Then, on December seventeenth, Sony cancels the wide Christmas release.",
+      "pause": 0.07
+    },
+    {
+      "text": "Days later, the film appears online and in a few hundred theaters.",
+      "pause": 0.07
+    },
+    {
+      "text": "You see, the wiper copies itself across the network, erasing every disk it finds.",
+      "pause": 0.07
+    },
+    {
+      "text": "Paper is like a lantern in a blackout. Boring, but it still works.",
+      "pause": 0.07
+    },
+    {
+      "text": "A fax needs only a phone line, so nothing sneaky can erase a page.",
+      "pause": 0.07
+    },
+    {
+      "text": "The attackers wiped thousands of machines. They couldn't wipe a sheet of paper.",
+      "pause": 0.07
+    },
+    {
+      "text": "In the dark office, the fax machine hums, and one page slides out.",
+      "pause": 0.07
+    }
+  ]
+}
