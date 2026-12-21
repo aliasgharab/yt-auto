@@ -72,7 +72,10 @@ DO
    far longer than the others needs simplifying.
 8. MOTION GATE: render a proxy of the whole Short
    (`npx remotion render $comp out/review/proxy.mp4 --scale=0.25 --gl=$gl --log=error`) and run
-   `python3 scripts/qa_motion.py out/review/proxy.mp4`. It must PASS. If it fails, add story actions,
+   `python3 scripts/qa_motion.py out/review/proxy.mp4`. It must PASS, including the shake gate (roll flip
+   p99 <= 4 deg/frame, 3-6 Hz camera jitter <= 12%): keep the kit camera defaults calm (slow sway, gentle
+   roll drift, damped kick wobbles), and fade actors out at frame edges/caption band with `alpha` — never
+   remove one in a single frame. If it fails, add story actions,
    reactors, background life and parallax where the numbers are weakest (never just camera wiggle),
    then re-render the proxy and re-check. At most $proxies proxy renders in total: if the gate still fails after
    the last one, go to step 9 anyway and record its numbers (the pipeline's QA sends real problems back to you).

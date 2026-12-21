@@ -72,13 +72,13 @@ export function face(g: CanvasRenderingContext2D, R: number, p: Pose) {
   // eyes
   for (const s of [-1, 1]) {
     const x = s * ex + lk, y = ey;
-    if (blink >= 1 || e === 'deadpan') stroke(g, [[x - 15, y], [x + 15, y]], 8);
+    if (blink > 0.8 || e === 'deadpan') stroke(g, [[x - 15, y], [x + 15, y]], 8);
     else if (e === 'laugh') stroke(g, [[x + s * 12, y - 11], [x - s * 10, y], [x + s * 12, y + 11]], 7);   // > <
     else if (e === 'shock') { ell(g, x, y, 21, 23, '#ffffff', 5); ell(g, x + lk * 0.4, y + 2, 7, 7, INK); }
     else if (e === 'grin' || e === 'smile' || (e === 'wink' && s < 0)) { g.beginPath(); g.ellipse(x, y + 4, 11, 13, 0, Math.PI, 0); g.lineWidth = 8; g.strokeStyle = INK; g.lineCap = 'round'; g.stroke(); }
     else if (e === 'bored') { ell(g, x, y + 3, 10, 9, INK); g.fillStyle = HEAD; g.fillRect(x - 13, y - 12, 26, 12); stroke(g, [[x - 14, y], [x + 14, y]], 7); }
     else {
-      ell(g, x, y, 9.5, 14.5 * (blink ? 0.5 : 1), INK);
+      ell(g, x, y, 9.5, 14.5 * (1 - blink * 0.85), INK);
       if (e === 'smug' || e === 'angry' || e === 'sly') { g.fillStyle = HEAD; g.fillRect(x - 13, y - 17, 26, 13); stroke(g, [[x - 13, y - 4], [x + 13, y - 4]], 6); }
     }
   }
@@ -318,5 +318,11 @@ export function drawToon(g: CanvasRenderingContext2D, o: Outfit, p: Pose) {
   g.restore();
 }
 
-/** Stable cache key for a pose (canvas redraws only when the drawing would change). */
-export const poseKey = (id: string, p: Pose) => `${id}|${JSON.stringify(p, (_, v) => (typeof v === 'number' ? Math.round(v * 50) / 50 : v))}`;
+/** Stable cache key for a pose (canvas redraws only when the drawing would change).
+ *  Field-aware steps: bob's whole range is +-0.008, so at the old blanket 0.02 step it rounded to 0 and
+ *  never drew (dead breathing); walk phase steps at 0.02 made feet jump ~2 px per step. Defaults stay 0.02. */
+export const poseKey = (id: string, p: Pose) => `${id}|${JSON.stringify(p, (k, v) => {
+  if (typeof v !== 'number') return v;
+  const step = k === 'bob' ? 500 : k === 'walk' ? 100 : 50;
+  return Math.round(v * step) / step;
+})}`;

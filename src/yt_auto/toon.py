@@ -921,8 +921,13 @@ def qa_checks(cfg: dict, job: Path, add, facts: dict) -> None:
         add("ok", f"motion gate PASS ({motion_summary(gate)})")
     else:
         v = gate.get("values") or {}
+        shake = {"roll flip p99 deg/frame", "camera jitter 3-6Hz %"}
+        fails = set(gate.get("fails", []))
+        advice = "; ".join(p for p, on in (
+            ("calm the camera there (kit roll/kick/hand defaults — never add wiggle)", bool(fails & shake)),
+            ("add story actions, reactors, background life and parallax there", bool(fails - shake))) if on)
         add("fail", "motion gate FAIL: " + ", ".join(f"{k} {v.get(k, 0):.2f}" for k in gate.get("fails", []))
-            + " (add story actions, reactors, background life and parallax there)")
+            + f" ({advice})")
     if sc.get("slug"):
         ok, out = faces_check(cfg, sc["slug"])
         facts["faces"] = out[-400:]
