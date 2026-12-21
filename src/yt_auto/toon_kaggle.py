@@ -361,13 +361,13 @@ def run_job(job: str, files: dict[str, Path], spec: dict, out_dir: Path, timeout
 # ---------------------------------------------------------------- the two jobs
 
 def voice(slug: str, narration: Path, ref: Path, film_dir: Path, dest: Path, work: Path, *, takes: int = 3,
-          retake_rounds: int = 2, timeout_min: float = 60, queue_timeout_min: float | None = None) -> dict:
-    """Voice the narration on the T4; copies <slug>.wav/.json/.words.json into dest (film/public/voice)."""
+          retake_rounds: int = 2, timeout_min: float = 60, queue_timeout_min: float | None = None, runner=None) -> dict:
+    """Voice the narration on the T4 (runner: run_job = Kaggle, toon_modal.run_job = Modal); copies <slug>.wav/.json/.words.json into dest (film/public/voice)."""
     repo = film_dir.parent
     files = {"toon_voice.py": film_dir / "scripts/toon_voice.py", "clone_tts.py": repo / "tools/clone/clone_tts.py",
              "captions.py": repo / "src/yt_auto/captions.py", "narration.json": narration, "storyteller.wav": ref}
     spec = {"slug": slug, "ref": str(ref.resolve().relative_to(repo.resolve())), "takes": takes, "retake_rounds": retake_rounds}
-    res = run_job("voice", files, spec, work, timeout_min, queue_timeout_min=queue_timeout_min)
+    res = (runner or run_job)("voice", files, spec, work, timeout_min, queue_timeout_min=queue_timeout_min)
     src = Path(res["_dir"])
     dest.mkdir(parents=True, exist_ok=True)
     for ext in ("wav", "json", "words.json"):
@@ -382,12 +382,13 @@ def voice(slug: str, narration: Path, ref: Path, film_dir: Path, dest: Path, wor
 
 
 def render(slug: str, comp: str, bundle: Path, out: Path, work: Path, *, remotion: str = "4.0.545", react: str = "19.3.1",
-           frames: str | None = None, timeout_min: float = 90, queue_timeout_min: float | None = None) -> dict:
+           frames: str | None = None, timeout_min: float = 90, queue_timeout_min: float | None = None,
+           runner=None) -> dict:
     """Render `comp` from a Remotion bundle on the T4 (--gl=angle-egl after NVIDIA's GL library fix) into `out`.
     Asserts from the render log that every Chrome tab drew on the Tesla T4."""
     spec = {"slug": slug, "comp": comp, "remotion": remotion, "react": react,
             "timeout_s": int(max(600, timeout_min * 60 - 900)), **({"frames": frames} if frames else {})}
-    res = run_job("render", {"bundle": bundle}, spec, work, timeout_min, queue_timeout_min=queue_timeout_min)
+    res = (runner or run_job)("render", {"bundle": bundle}, spec, work, timeout_min, queue_timeout_min=queue_timeout_min)
     src = Path(res["_dir"])
     log = "\n".join(p.read_text(errors="replace") for p in src.rglob("*.log"))
     rends = renderers(log)

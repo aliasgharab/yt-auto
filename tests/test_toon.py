@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from yt_auto import agents, heal, pipeline, toon, toon_kaggle
+from yt_auto import agents, heal, pipeline, toon, toon_kaggle, toon_modal
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -227,6 +227,57 @@ def test_voice_falls_back_to_the_cpu_and_skips_when_cached(tmp_path, monkeypatch
     assert json.loads((job / "build.json").read_text())["voice"]["where"] == "cpu"
     toon.stage_voice(cfg, sc, job)          # same lines, files present -> no second run
     assert len(calls) == 1
+
+
+T4 = ["ANGLE (NVIDIA Corporation, Tesla T4/PCIe/SSE2, OpenGL ES 3.2)"]
+
+
+def test_render_tries_modal_then_kaggle(render_env, monkeypatch):
+    cfg, job, calls = render_env
+    order = []
+    monkeypatch.setattr(toon_modal, "available", lambda *a, **k: (True, "ok"))
+    monkeypatch.setattr(toon_kaggle, "available", lambda: (True, "ok"))
+
+    def modal_boom(*a, **k):
+        order.append("modal")
+        raise toon_modal.ModalError("spend limit")
+
+    def kaggle_ok(*a, **k):
+        order.append("kaggle")
+        return {"renderer": T4, "_minutes": 7}
+    monkeypatch.setattr(toon_modal, "render", modal_boom)
+    monkeypatch.setattr(toon_kaggle, "render", kaggle_ok)
+    toon.stage_render(cfg, {"slug": "phreak"}, job)
+    assert order == ["modal", "kaggle"] and not calls
+    assert json.loads((job / "build.json").read_text())["render"]["where"] == "kaggle-t4"
+
+
+def test_render_on_modal_skips_kaggle(render_env, monkeypatch):
+    cfg, job, calls = render_env
+    monkeypatch.setattr(toon_modal, "available", lambda *a, **k: (True, "ok"))
+    monkeypatch.setattr(toon_modal, "render", lambda *a, **k: {"renderer": T4, "_minutes": 6})
+    monkeypatch.setattr(toon_kaggle, "render", lambda *a, **k: pytest.fail("Kaggle must not run after Modal succeeded"))
+    toon.stage_render(cfg, {"slug": "phreak"}, job)
+    assert not calls and json.loads((job / "build.json").read_text())["render"]["where"] == "modal-t4"
+
+
+def test_voice_on_modal(tmp_path, monkeypatch):
+    cfg = _cfg(tmp_path)
+    (tmp_path / "film/public/voice").mkdir(parents=True)
+    job = tmp_path / "job"
+    job.mkdir()
+    sc = {"slug": "demo", "lines": [{"text": "One line."}], "numbers": []}
+
+    def fake_voice(slug, narr, ref, root, vdir, work, **kw):
+        for ext, body in (("wav", "x"), ("json", json.dumps({"duration": 2.0, "lines": []})), ("words.json", "[]")):
+            (vdir / f"demo.{ext}").write_text(body)
+        return {"_minutes": 3}
+    monkeypatch.setattr(toon_modal, "available", lambda *a, **k: (True, "ok"))
+    monkeypatch.setattr(toon_modal, "voice", fake_voice)
+    monkeypatch.setattr(toon_kaggle, "voice", lambda *a, **k: pytest.fail("Kaggle must not run after Modal succeeded"))
+    monkeypatch.setattr(toon, "_run", lambda *a, **k: pytest.fail("no CPU voice after Modal succeeded"))
+    assert toon.stage_voice(cfg, sc, job)["duration"] == 2.0
+    assert json.loads((job / "build.json").read_text())["voice"]["where"] == "modal-t4"
 
 
 # ---------------------------------------------------------------- Kaggle job specs

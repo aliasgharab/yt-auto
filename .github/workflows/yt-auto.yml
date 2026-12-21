@@ -6,7 +6,8 @@
 #          YOUTUBE_CLIENT_SECRET, YOUTUBE_TOKEN (client_secret.json / youtube_token.json), NTFY_TOPIC,
 #          ASSETS_TOKEN (fine-grained PAT: Contents read-only on the private yt-auto-assets repo),
 #          KAGGLE_USERNAME + KAGGLE_KEY (optional: toon voice + render on Kaggle's free T4; without them the
-#          toon voice runs on the runner's CPU and the render uses --gl=angle-egl/llvmpipe, ~36 min)
+#          toon voice runs on the runner's CPU and the render uses --gl=angle-egl/llvmpipe, ~36 min),
+#          MODAL_TOKEN_ID + MODAL_TOKEN_SECRET (optional: Modal T4 tried first; capped under the free credits, toon_modal.py)
 # Variables (optional): ASSETS_REPO (default <owner>/yt-auto-assets)
 name: yt-auto
 # The task in the run title lets the once-a-day guard below find earlier nightlies.
@@ -107,6 +108,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}   # gh release create/upload/download for films
       ZERNIO_API_KEY: ${{ secrets.ZERNIO_API_KEY }}   # TikTok/Instagram cross-posting (social.py); unset = off
       HAS_KAGGLE: ${{ secrets.KAGGLE_KEY != '' }}     # the Kaggle login itself is only given to the nightly step
+      HAS_MODAL: ${{ secrets.MODAL_TOKEN_SECRET != '' }}
     steps:
       - uses: actions/checkout@v7
 
@@ -211,6 +213,11 @@ jobs:
         continue-on-error: true    # without it toons fall back to the runner (CPU voice, llvmpipe render)
         run: uv tool install --with six kaggle@2.2.5 && kaggle --version   # --with six: 2.2.5's env lacks it (import crash, 2026-12-12)
 
+      - name: Modal CLI (toons render + voice on a Modal T4, tried before Kaggle)
+        if: env.TASK == 'nightly' && env.FILM == '1' && env.HAS_MODAL == 'true'
+        continue-on-error: true    # without it toons go to Kaggle, then the runner
+        run: uv tool install modal==1.7.1 && modal --version
+
       - uses: actions/setup-node@v7
         if: env.TASK == 'nightly' && env.FILM == '1'
         with:
@@ -248,9 +255,11 @@ jobs:
 
       - name: nightly
         if: env.TASK == 'nightly'
-        env:   # toons: private T4 kernels for the voice + render (toon_kaggle.py); the kaggle CLI reads these two
+        env:   # toons: Modal T4 (toon_modal.py), then private Kaggle T4 kernels (toon_kaggle.py), then the runner
           KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
           KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+          MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+          MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
         run: uv run yt-auto nightly ${{ inputs.count && format('--count {0}', inputs.count) || '' }}
 
       - name: login check (every 6 h; a broken login or key pushes an alert at once)
@@ -302,12 +311,13 @@ jobs:
         env:
           KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
           ASSETS_TOKEN: ${{ secrets.ASSETS_TOKEN }}
+          MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
         run: |
           [ -d out/logs ] || exit 0
           python3 - <<'PY'
           import json, os, pathlib
           vals = {os.environ.get(k, "") for k in ("CLAUDE_CODE_OAUTH_TOKEN", "NTFY_TOPIC", "ZERNIO_API_KEY", "GH_TOKEN",
-                                                    "KAGGLE_KEY", "ASSETS_TOKEN")}
+                                                    "KAGGLE_KEY", "ASSETS_TOKEN", "MODAL_TOKEN_SECRET")}
           def walk(x):
               if isinstance(x, dict): [walk(v) for v in x.values()]
               elif isinstance(x, list): [walk(v) for v in x]
