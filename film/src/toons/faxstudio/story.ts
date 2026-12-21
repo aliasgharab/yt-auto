@@ -200,7 +200,7 @@ const SHOTS: Shot[] = [
   {f: B.salary - 4, ...obj([-2.2, 1.2, -0.9], 3.8, {az: -22, el: 10, fov: 44, roll: 2}), move: 12, drift: {roll: -2}},
   // ---- blackout
   {f: LS(5), ...obj([0, 1.7, -2.4], 6.3, {az: 4, el: 4, fov: 54, roll: -4}), move: 6, drift: {roll: 3}},
-  {f: B.skeleton - 4, ...obj([-3.3, 1.35, -3.2], 1.8, {az: 6, el: 3, fov: 40, roll: 2}), move: 10, drift: {roll: -2}},
+  {f: B.skeleton - 4, ...aim(H_BL3, {X: 540, Y: 860, R: 180, fov: 42, az: -10, el: 3, roll: 2}), move: 10, drift: {roll: -2}},
   {f: B.every - 4, ...aim(H_BL2, {X: 500, Y: 880, R: 190, fov: 42, az: 8, el: 3, roll: -3}), move: 11, drift: {roll: 2}},
   {f: LS(6), ...obj([0.3, 1.5, -1.2], 7.0, {az: -12, el: 13, fov: 52, roll: 3}), move: 12, drift: {roll: -2}},
   {f: B.servers - 4, ...aim(H_BL3, {X: 560, Y: 780, R: 150, fov: 44, az: 14, el: -4, roll: -2}), move: 11, drift: {roll: 2}},
@@ -222,7 +222,7 @@ const SHOTS: Shot[] = [
   {f: LS(13), ...obj([HL[0] - 2.4, 1.0, -2.9], 2.2, {az: 8, el: -10, fov: 40, roll: 2}), move: 8, drift: {roll: -2}},
   {f: B.sony13 - 4, ...aim(H_Q2, {X: 560, Y: 840, R: 175, fov: 42, az: -8, el: 2, roll: -2}), move: 12, drift: {roll: 2}},
   {f: B.pens - 6, ...aim(H_CLK_H, {X: 600, Y: 850, R: 170, fov: 44, az: -18, el: 3, roll: 3}), move: 10, drift: {roll: -2}},
-  {f: B.fax13 - 8, ...obj([HL[0] + 1.6, 1.4, -2.0], 1.9, {az: 16, el: 8, fov: 38, roll: -2}), move: 10, drift: {roll: 2}},
+  {f: B.fax13 - 8, ...aim(H_CLK_H, {X: 540, Y: 850, R: 150, fov: 46, az: 22, el: 3, roll: -2}), move: 10, drift: {roll: 2}},
   {f: LS(14), ...obj([HL[0] - 2.2, 1.7, -2.4], 4.0, {az: -14, el: 5, fov: 46, roll: 3}), move: 12, drift: {roll: -2}},
   {f: B.execs - 4, ...aim(H_EXEC, {X: 560, Y: 840, R: 205, fov: 40, az: -12, el: 2, roll: -2}), move: 10, drift: {roll: 2}},
   {f: B.wince2 - 12, ...aim(H_EXEC, {X: 480, Y: 840, R: 255, fov: 38, az: 10, el: 1, roll: 3}), move: 10, drift: {roll: -2}},
@@ -230,14 +230,14 @@ const SHOTS: Shot[] = [
   {f: B.crumpled - 4, ...aim(hd(P_MOCK_Q, 'mocker'), {X: 600, Y: 860, R: 215, fov: 40, az: 14, el: 4, roll: -3}), move: 10, drift: {roll: 2}},
   {f: B.zero - 4, ...aim(H_CLK_H, {X: 470, Y: 830, R: 210, fov: 40, az: 14, el: 2, roll: 2}), move: 10, drift: {roll: -2}},
   // ---- the marquee (hard cut #1 on "Then,")
-  {f: CUT_MARQ, cut: true, ...obj([calAPos()[0], calAPos()[1], calAPos()[2]], 4.4, {az: 6, el: 2, fov: 44, roll: -2}), move: 0, drift: {roll: 3}},
+  {f: CUT_MARQ, ...obj([calAPos()[0], calAPos()[1], calAPos()[2]], 4.4, {az: 6, el: 2, fov: 44, roll: -2}), move: 8, ease: 'smooth', drift: {roll: 3}},
   {f: B.cancels - 6, ...obj(MARQ, 11.5, {az: -6, el: -14, fov: 46, roll: 2}), move: 12, drift: {roll: -2}},
   {f: B.release - 6, ...aim(H_ST1, {X: 520, Y: 850, R: 160, fov: 44, az: 12, el: 3, roll: -3}), move: 10, drift: {roll: 2}},
   {f: LS(17), ...obj(MARQ, 5.4, {az: 10, el: -10, fov: 44, roll: 3}), move: 8, drift: {roll: -2}},
   {f: B.appears - 3, ...obj([MQ[0], 3.0, MQ[2] + 0.5], 13.5, {az: -8, el: -4, fov: 50, roll: -2}), move: 14, drift: {roll: 2}},
   {f: B.few - 4, ...aim(MID(H_ST1, H_ST2), {X: 540, Y: 860, R: 100, r: 0.25, fov: 50, az: 0, el: 4, roll: 2}), move: 11, drift: {roll: -2}},
   // ---- "You see,": the ring on the fax, then the x-ray dive through the wall
-  {f: LS(18), ...obj(RING_P, 2.3, {az: 6, el: 6, fov: 40, roll: -3}), move: 8, drift: {pos: [0.05, 0, -0.1], roll: 2}},
+  {f: LS(18), ...obj([RING_P[0], RING_P[1] - 0.1, RING_P[2]], 4.2, {az: 8, el: 8, fov: 46, roll: -3}), move: 8, drift: {pos: [0.05, 0, -0.1], roll: 2}},
   {f: DIVE0 - 3, free: true, ...obj([HL[0] + 3.2, 1.2, -2.9], 1.3, {az: 0, el: 0, fov: 44, roll: 0}), move: 7, ease: 'smooth'},
   {f: DIVE0 + 4, free: true, pos: [HL[0] + 3.2, 1.2, -2.6], look: [HL[0] + 3.0, 1.3, -7], fov: 50, roll: 0, move: 6, ease: 'smooth'},
   {f: DIVE0 + 10, free: true, ...obj([HL[0] + 0.5, 1.6, -9.2], 5.0, {az: -26, el: 8, fov: 54, roll: -4}), move: 14, ease: 'out', drift: {roll: 3}},
@@ -246,7 +246,7 @@ const SHOTS: Shot[] = [
   {f: B.finds - 6, ...obj([HL[0] + 2.8, 1.1, -8.4], 5.0, {az: 14, el: 10, fov: 50, roll: -2}), move: 11, drift: {roll: 2}},
   // ---- the analogy: a paper lantern in the dark office (its own set)
   {f: LANT0, ...obj(LANTERN, 1.9, {az: -12, el: 6, fov: 40, roll: -3}), move: 9, drift: {roll: 2}},
-  {f: B.lantern - 6, ...aim(hd(OF(-3.9, 0.6), 's1'), {X: 540, Y: 860, R: 170, fov: 42, az: 16, el: 3, roll: 2}), move: 10, drift: {roll: -2}},
+  {f: B.lantern - 6, ...aim(hd(OF(-3.9, 0.6), 's1'), {X: 540, Y: 860, R: 170, fov: 42, az: -38, el: 3, roll: 2}), move: 10, drift: {roll: -2}},
   {f: B.boring - 6, ...obj([-3.0, 1.2, 1.65], 4.8, {az: 22, el: 6, fov: 46, roll: -3}), move: 12, drift: {roll: 2}},
   {f: B.works - 8, ...obj([FAXO_P[0], 1.25, FAXO_P[2]], 2.6, {az: 6, el: 6, fov: 40, roll: 2}), move: 10, drift: {roll: -2}},
   // ---- the phone lane
