@@ -235,16 +235,16 @@ function keysFrom(shots: Shot[], end: number): CamKey[] {
   const K: CamKey[] = [];
   shots.forEach((s, i) => {
     const next = shots[i + 1], nf = next ? next.f : end;
-    const arrive = s.f + (s.move ?? 12);
+    const arrive = Math.min(s.f + Math.max(24, Math.round((s.move ?? 12) * 1.5) + 8), nf - 1);
     if (s.cut) K.push({f: s.f, pos: s.pos, look: s.look, fov: s.fov, roll: s.roll ?? 0, cut: true});
-    else K.push({f: arrive, pos: s.pos, look: s.look, fov: s.fov, roll: s.roll ?? 0, ease: s.ease ?? 'outHard'});
+    else K.push({f: arrive, pos: s.pos, look: s.look, fov: s.fov, roll: (s.roll ?? 0) * 0.25, ease: s.ease ?? 'smooth'});
     const d = s.drift ?? {};
     const dEnd = next?.cut ? nf - 1 : nf;
     const from = s.cut ? s.f : arrive;
     if (dEnd > from) {
       const orb = d.orbit ?? (i % 2 ? 1 : -1) * Math.min(12, 0.22 * (dEnd - from));
       K.push({f: dEnd, pos: add3(orbitAbout(s.pos, s.look, orb), d.pos ?? lerp3([0, 0, 0], [s.look[0] - s.pos[0], s.look[1] - s.pos[1], s.look[2] - s.pos[2]], 0.03)),
-        look: add3(s.look, d.look ?? [0, 0, 0]), fov: s.fov + (d.fov ?? -1.5), roll: (s.roll ?? 0) + (d.roll ?? 0), ease: 'smooth'});
+        look: add3(s.look, d.look ?? [0, 0, 0]), fov: s.fov + (d.fov ?? -1.5), roll: (s.roll ?? 0) * 0.25 + (d.roll ?? 0), ease: 'smooth'});
     }
   });
   return K;
@@ -259,7 +259,7 @@ const inside = (k: CamKey): CamKey => {
 const KEYS = keysFrom(SHOTS, DURATION).map(inside);
 KEYS.forEach((k, i) => { if (i && k.f < KEYS[i - 1].f) throw new Error(`camera keys out of order at frame ${k.f}`); });
 const KICKS = [{f: B.cross1, a: 0.6}, {f: B.cross2, a: 0.6}, {f: B.q158 + 2, a: 0.5}, {f: B.see, a: 0.8}, {f: B.halts, a: 0.7}, {f: B.german, a: 0.9}];
-export function camAt(f: number): Cam { return camFromKeys(KEYS, f, {kicks: KICKS.map((k) => ({...k, a: k.a * 0.5})), creep: 0.0009, hand: 0.0012, rollDrift: 0.3}); }
+export function camAt(f: number): Cam { return camFromKeys(KEYS, f, {kicks: KICKS.map((k) => ({...k, a: 0})), creep: 0.0009, hand: 0.0005, rollDrift: 0.12}); }
 export const SHOT_COUNT = SHOTS.length;
 
 // ---------- light ----------
