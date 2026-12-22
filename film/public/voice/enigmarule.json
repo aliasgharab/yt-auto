@@ -1,0 +1,149 @@
+{
+ "duration": 61.85,
+ "lines": [
+  {
+   "text": "The Enigma could scramble anything, yet it could never turn a letter into itself.",
+   "start": 0.0,
+   "end": 3.99,
+   "startFrame": 0,
+   "endFrame": 120,
+   "take": 2
+  },
+  {
+   "text": "A typical Bletchley Park codebreaker stares at one message. One hundred fifty-eight quintillion possible settings.",
+   "start": 4.06,
+   "end": 10.04,
+   "startFrame": 122,
+   "endFrame": 301,
+   "take": 1
+  },
+  {
+   "text": "\"Just try them all,\" a colleague jokes. \"You'll finish by the next ice age.\"",
+   "start": 10.11,
+   "end": 14.2,
+   "startFrame": 303,
+   "endFrame": 426,
+   "take": 2
+  },
+  {
+   "text": "The codebreaker doesn't argue. He just picks up a pencil and smiles.",
+   "start": 14.27,
+   "end": 17.49,
+   "startFrame": 428,
+   "endFrame": 525,
+   "take": 5
+  },
+  {
+   "text": "He bets the message holds a weather report. Those went out every morning.",
+   "start": 17.56,
+   "end": 20.96,
+   "startFrame": 527,
+   "endFrame": 629,
+   "take": 1
+  },
+  {
+   "text": "So he writes weather report on a paper strip and slides it along the scrambled text.",
+   "start": 21.03,
+   "end": 25.09,
+   "startFrame": 631,
+   "endFrame": 753,
+   "take": 2
+  },
+  {
+   "text": "Slot one. Crossed out. Slot two. Crossed out. Slot three, still alive.",
+   "start": 25.16,
+   "end": 29.48,
+   "startFrame": 755,
+   "endFrame": 884,
+   "take": 1
+  },
+  {
+   "text": "\"Wait, you're beating the Germans with a pencil?\"",
+   "start": 29.55,
+   "end": 31.71,
+   "startFrame": 886,
+   "endFrame": 951,
+   "take": 1
+  },
+  {
+   "text": "Then one night, only four slots survive.",
+   "start": 31.78,
+   "end": 34.02,
+   "startFrame": 953,
+   "endFrame": 1021,
+   "take": 1
+  },
+  {
+   "text": "He carries those few to the bombe, a clattering wall of drums.",
+   "start": 34.09,
+   "end": 37.42,
+   "startFrame": 1023,
+   "endFrame": 1123,
+   "take": 5
+  },
+  {
+   "text": "Its drums spin through each setting, hunting for one that fits.",
+   "start": 37.49,
+   "end": 41.09,
+   "startFrame": 1125,
+   "endFrame": 1233,
+   "take": 1
+  },
+  {
+   "text": "You see, the Enigma never turns a letter into itself.",
+   "start": 41.16,
+   "end": 44.23,
+   "startFrame": 1235,
+   "endFrame": 1327,
+   "take": 2
+  },
+  {
+   "text": "So a guessed word can't sit anywhere a letter would match itself.",
+   "start": 44.3,
+   "end": 47.77,
+   "startFrame": 1329,
+   "endFrame": 1433,
+   "take": 7
+  },
+  {
+   "text": "Slide it along, cross out every clash, like parking spaces already holding a car.",
+   "start": 47.84,
+   "end": 52.95,
+   "startFrame": 1435,
+   "endFrame": 1588,
+   "take": 5
+  },
+  {
+   "text": "The survivors become settings the bombe tests.",
+   "start": 53.02,
+   "end": 55.58,
+   "startFrame": 1591,
+   "endFrame": 1667,
+   "take": 4
+  },
+  {
+   "text": "Wrong. Wrong. Wrong. Wrong.",
+   "start": 55.65,
+   "end": 57.56,
+   "startFrame": 1670,
+   "endFrame": 1727,
+   "take": 0
+  },
+  {
+   "text": "Then every drum halts at once.",
+   "start": 57.63,
+   "end": 59.72,
+   "startFrame": 1729,
+   "endFrame": 1792,
+   "take": 0
+  },
+  {
+   "text": "The strip decodes into plain German.",
+   "start": 59.79,
+   "end": 61.78,
+   "startFrame": 1794,
+   "endFrame": 1853,
+   "take": 0
+  }
+ ]
+}
