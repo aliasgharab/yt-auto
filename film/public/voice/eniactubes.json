@@ -1,0 +1,173 @@
+{
+ "duration": 87.04,
+ "lines": [
+  {
+   "text": "The most fragile computer ever built survived because nobody ever switched it off.",
+   "start": 0.0,
+   "end": 4.51,
+   "startFrame": 0,
+   "endFrame": 135,
+   "take": 0
+  },
+  {
+   "text": "ENIAC had about seventeen thousand glass vacuum tubes. Each one glowed like a tiny lightbulb.",
+   "start": 4.58,
+   "end": 9.56,
+   "startFrame": 137,
+   "endFrame": 287,
+   "take": 8
+  },
+  {
+   "text": "Skeptics laughed. Seventeen thousand bulbs? That's not a computer. That's a chandelier.",
+   "start": 9.63,
+   "end": 14.62,
+   "startFrame": 289,
+   "endFrame": 439,
+   "take": 6
+  },
+  {
+   "text": "Another doubter cackles. Better buy a ladder and a crate of spare bulbs.",
+   "start": 14.69,
+   "end": 18.79,
+   "startFrame": 441,
+   "endFrame": 564,
+   "take": 2
+  },
+  {
+   "text": "Picture one doubter holding a stopwatch. Give it ten minutes, he smirks.",
+   "start": 18.86,
+   "end": 23.04,
+   "startFrame": 566,
+   "endFrame": 691,
+   "take": 1
+  },
+  {
+   "text": "Bulbs burn out. Everyone knew that. Tubes died fastest right when you flipped them on.",
+   "start": 23.11,
+   "end": 27.32,
+   "startFrame": 693,
+   "endFrame": 820,
+   "take": 1
+  },
+  {
+   "text": "Everyone else shut machines down to save them. Eckert did the opposite.",
+   "start": 27.39,
+   "end": 31.12,
+   "startFrame": 822,
+   "endFrame": 934,
+   "take": 0
+  },
+  {
+   "text": "So Presper Eckert's team did one strange thing. They never cut the power.",
+   "start": 31.19,
+   "end": 35.61,
+   "startFrame": 936,
+   "endFrame": 1068,
+   "take": 0
+  },
+  {
+   "text": "Not at night. Not between jobs. The filaments just kept glowing, dim and orange.",
+   "start": 35.68,
+   "end": 40.17,
+   "startFrame": 1070,
+   "endFrame": 1205,
+   "take": 1
+  },
+  {
+   "text": "Ten minutes pass. The stopwatch keeps ticking. The doubter keeps frowning.",
+   "start": 40.24,
+   "end": 44.3,
+   "startFrame": 1207,
+   "endFrame": 1329,
+   "take": 0
+  },
+  {
+   "text": "An hour passes. Then a whole day. Still just humming.",
+   "start": 44.37,
+   "end": 47.71,
+   "startFrame": 1331,
+   "endFrame": 1431,
+   "take": 0
+  },
+  {
+   "text": "Wait, isn't leaving seventeen thousand bulbs burning the fastest way to wear them out?",
+   "start": 47.78,
+   "end": 52.01,
+   "startFrame": 1433,
+   "endFrame": 1560,
+   "take": 1
+  },
+  {
+   "text": "No. That's the twist. Tubes mostly died at the moment of switching on.",
+   "start": 52.08,
+   "end": 56.39,
+   "startFrame": 1562,
+   "endFrame": 1692,
+   "take": 2
+  },
+  {
+   "text": "Even so, one still died about once every two days.",
+   "start": 56.46,
+   "end": 59.43,
+   "startFrame": 1694,
+   "endFrame": 1783,
+   "take": 2
+  },
+  {
+   "text": "Technicians hunted it down in about fifteen minutes, swapped it, and kept going.",
+   "start": 59.5,
+   "end": 63.53,
+   "startFrame": 1785,
+   "endFrame": 1906,
+   "take": 2
+  },
+  {
+   "text": "Two days, not ten minutes. That beats the doubter's bet by nearly three hundred times.",
+   "start": 63.6,
+   "end": 68.36,
+   "startFrame": 1908,
+   "endFrame": 2051,
+   "take": 1
+  },
+  {
+   "text": "You see, a cold filament is a brittle wire.",
+   "start": 68.43,
+   "end": 71.3,
+   "startFrame": 2053,
+   "endFrame": 2139,
+   "take": 0
+  },
+  {
+   "text": "Switching on blasts it with heat, like pouring boiling water into a cold glass.",
+   "start": 71.37,
+   "end": 75.46,
+   "startFrame": 2141,
+   "endFrame": 2264,
+   "take": 2
+  },
+  {
+   "text": "Do that seventeen thousand times, and something always cracks.",
+   "start": 75.53,
+   "end": 79.1,
+   "startFrame": 2266,
+   "endFrame": 2373,
+   "take": 1
+  },
+  {
+   "text": "Cold starts are the killer. Warm tubes just glow on.",
+   "start": 79.17,
+   "end": 82.36,
+   "startFrame": 2375,
+   "endFrame": 2471,
+   "take": 0
+  },
+  {
+   "text": "A long dark room glows orange, seventeen thousand tubes breathing quietly.",
+   "start": 82.43,
+   "end": 86.97,
+   "startFrame": 2473,
+   "endFrame": 2609,
+   "take": 0
+  }
+ ]
+}

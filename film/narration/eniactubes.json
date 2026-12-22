@@ -1,0 +1,102 @@
+{
+  "voice": {
+    "ref": "tools/voice/refs/storyteller.wav",
+    "exaggeration": 0.72,
+    "cfg_weight": 0.32
+  },
+  "captions": {
+    "merge": {
+      "seventeen thousand": "17,000",
+      "ten minutes": "10 min",
+      "two days": "2 days",
+      "fifteen minutes": "15 min",
+      "three hundred": "300x"
+    }
+  },
+  "lines": [
+    {
+      "text": "The most fragile computer ever built survived because nobody ever switched it off.",
+      "pause": 0.07
+    },
+    {
+      "text": "ENIAC had about seventeen thousand glass vacuum tubes. Each one glowed like a tiny lightbulb.",
+      "pause": 0.07
+    },
+    {
+      "text": "Skeptics laughed. Seventeen thousand bulbs? That's not a computer. That's a chandelier.",
+      "pause": 0.07
+    },
+    {
+      "text": "Another doubter cackles. Better buy a ladder and a crate of spare bulbs.",
+      "pause": 0.07
+    },
+    {
+      "text": "Picture one doubter holding a stopwatch. Give it ten minutes, he smirks.",
+      "pause": 0.07
+    },
+    {
+      "text": "Bulbs burn out. Everyone knew that. Tubes died fastest right when you flipped them on.",
+      "pause": 0.07
+    },
+    {
+      "text": "Everyone else shut machines down to save them. Eckert did the opposite.",
+      "pause": 0.07
+    },
+    {
+      "text": "So Presper Eckert's team did one strange thing. They never cut the power.",
+      "pause": 0.07
+    },
+    {
+      "text": "Not at night. Not between jobs. The filaments just kept glowing, dim and orange.",
+      "pause": 0.07
+    },
+    {
+      "text": "Ten minutes pass. The stopwatch keeps ticking. The doubter keeps frowning.",
+      "pause": 0.07
+    },
+    {
+      "text": "An hour passes. Then a whole day. Still just humming.",
+      "pause": 0.07
+    },
+    {
+      "text": "Wait, isn't leaving seventeen thousand bulbs burning the fastest way to wear them out?",
+      "pause": 0.07
+    },
+    {
+      "text": "No. That's the twist. Tubes mostly died at the moment of switching on.",
+      "pause": 0.07
+    },
+    {
+      "text": "Even so, one still died about once every two days.",
+      "pause": 0.07
+    },
+    {
+      "text": "Technicians hunted it down in about fifteen minutes, swapped it, and kept going.",
+      "pause": 0.07
+    },
+    {
+      "text": "Two days, not ten minutes. That beats the doubter's bet by nearly three hundred times.",
+      "pause": 0.07
+    },
+    {
+      "text": "You see, a cold filament is a brittle wire.",
+      "pause": 0.07
+    },
+    {
+      "text": "Switching on blasts it with heat, like pouring boiling water into a cold glass.",
+      "pause": 0.07
+    },
+    {
+      "text": "Do that seventeen thousand times, and something always cracks.",
+      "pause": 0.07
+    },
+    {
+      "text": "Cold starts are the killer. Warm tubes just glow on.",
+      "pause": 0.07
+    },
+    {
+      "text": "A long dark room glows orange, seventeen thousand tubes breathing quietly.",
+      "pause": 0.07
+    }
+  ]
+}
