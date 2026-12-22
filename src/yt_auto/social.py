@@ -647,8 +647,12 @@ def sync_stats(cfg: dict, nc, now: datetime | None = None, client: "Zernio | Non
         print(f"  crosspost stats: followers unavailable: {type(e).__name__}", flush=True)
     ensure_schema(nc)   # without it Notion saves fail with KeyError: this step has its own process (2026-12-22)
     rows = rows if rows is not None else nc.query(["Scheduled", "Live"])
-    # The account's follower count ("f") is kept on its newest post; readers take the newest one.
-    newest = {p: max((r for r in rows if (parse(r)["p"].get(p) or {}).get("status") == "published"),
+
+    def found(p: str, e: dict) -> dict | None:
+        return stats.get((p, e.get("id") or "")) or stats.get((p, video_key(e.get("url"))))
+
+    # The account's follower count ("f") is kept on its newest post Zernio lists; readers take the newest one.
+    newest = {p: max((r for r in rows for e in [parse(r)["p"].get(p) or {}] if e.get("status") == "published" and found(p, e)),
                      key=lambda r: str(parse(r)["p"][p].get("first") or ""), default={}).get("_id") for p in followers}
     n = published = matched = 0
     for r in rows:
@@ -660,7 +664,7 @@ def sync_stats(cfg: dict, nc, now: datetime | None = None, client: "Zernio | Non
             if e.get("status") != "published":
                 continue
             published += 1
-            rec = stats.get((p, e.get("id") or "")) or stats.get((p, video_key(e.get("url"))))
+            rec = found(p, e)
             if rec is None:
                 continue
             matched += 1
