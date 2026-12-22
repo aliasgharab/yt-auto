@@ -607,6 +607,8 @@ def finish(cfg: dict, nc, row: dict, job: Path, fmt: str, deadline: float | None
     while qa["verdict"] == "fail" and repair is not None and left > 0 and _time_left(deadline) and not heal.gave_up_tonight(job):
         left -= 1
         kind = heal.diagnose(qa_notes=qa["notes"])
+        if kind == "unseen":   # nothing known to be wrong: hold the video, heal_one checks it again next night
+            break
         notify.event(f"{label} failed QA ({kind}), repairing", heal.fail_lines(qa["notes"])[:400])
         job = Path(repair(cfg, job, qa["notes"]) or job)
         meta = json.loads((job / "metadata.json").read_text())
@@ -644,6 +646,8 @@ def finish(cfg: dict, nc, row: dict, job: Path, fmt: str, deadline: float | None
     if ok:
         notify.event(f"New {label} done", f"{title} - {meta.get('duration_s')}s, QA {qa['verdict']}"
                      + (", auto-approved" if vals.get("Approve") else ", waiting for Approve in Notion"))
+    elif heal.diagnose(qa_notes=qa["notes"]) == "unseen":
+        notify.event(f"{label} is waiting for its visual check (tried again next night)", f"{title}: {qa['notes']}"[:400])
     else:
         notify.event(f"{label} failed QA, the nightly heal pass will fix it", f"{title}: {qa['notes']}"[:400])
     log.info("%s -> %s (QA %s)", title, vals["Status"], qa["verdict"])
@@ -769,15 +773,81 @@ def _restore_render(cfg: dict, job: Path, tag: str) -> None:
             subprocess.run(["gh", "release", "download", tag, "-p", n, "-D", str(job), "--clobber"], cwd=cfg["_root"],
                            check=True, capture_output=True, timeout=600)
         (job / "qa.json").touch()                          # qa.json only counts when it is newer than the video
+        for n in ("job.json", "thumbnail.jpg", "thumbnail_b.jpg", "thumbnail_c.jpg"):      # best effort: QA + upload use them
+            subprocess.run(["gh", "release", "download", tag, "-p", n, "-D", str(job), "--clobber"], cwd=cfg["_root"],
+                           check=False, capture_output=True, timeout=600)
     except Exception as e:  # noqa: BLE001 - best effort: the build renders anyway
         log.info("no reviewed render in %s to fall back on: %s", tag, e)
         for n in names:
             (job / n).unlink(missing_ok=True)
 
 
+def _release_files(cfg: dict, tag: str) -> set[str] | None:
+    """Names of the files in a release; empty when there is no such release, None when GitHub could not say."""
+    import subprocess
+    try:
+        r = subprocess.run(["gh", "release", "view", tag, "--json", "assets", "-q", ".assets[].name"], cwd=cfg["_root"],
+                           capture_output=True, text=True, timeout=120)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if r.returncode != 0:
+        return set() if "release not found" in (r.stderr or "").lower() else None
+    return set(r.stdout.split())
+
+
+def _held_video(cfg: dict, row: dict, job: Path | None) -> str:
+    """A qa:unseen row's finished video: "ready" to check, "wait" (a download failed but the release has the file, or
+    GitHub could not say) or "gone" (really not there: rebuild). A failed download must never cost the held video."""
+    from .film import film_root
+    if not row.get("Job"):
+        return "gone"
+    where = job_path(cfg, row["Job"])
+    slug = _film_slug(where)
+    must = {"script.json": where / "script.json", "video.mp4": where / "video.mp4", "metadata.json": where / "metadata.json",
+            "voice-timings.json": film_root(cfg) / "public/voice" / f"{slug}.json"}
+    missing = {n for n, p in must.items() if job is None or not p.exists()}
+    missing |= {n for n in ("job.json", "thumbnail.jpg") if not (where / n).exists()}
+    if not missing:
+        return "ready"
+    have = _release_files(cfg, f"toon-{slug}")
+    if have is None or missing & have:
+        log.warning("%s: held video not fully restored (%s), trying again next night", where.name, ", ".join(sorted(missing)))
+        return "wait"
+    return "gone" if missing & set(must) else "ready"
+
+
+def _save_verdict(cfg: dict, job: Path) -> None:
+    """CI only: the release gets the new qa.json, or a later night would restore the old "not seen yet" one."""
+    import subprocess
+    from .cuts import _on_ci
+    if not _on_ci():
+        return
+    try:
+        subprocess.run(["gh", "release", "upload", f"toon-{_film_slug(job)}", str(job / "qa.json"), "--clobber"],
+                       cwd=cfg["_root"], check=True, capture_output=True, timeout=600)
+    except Exception as e:  # noqa: BLE001 - _row_verdict_wins covers a verdict that never got there
+        log.warning("could not save the QA verdict of %s to its release: %s", job.name, e)
+
+
+def _row_verdict_wins(row: dict, job: Path) -> None:
+    """Before a repair: the row's QA fail is the newest verdict on this video. If the restored qa.json says anything but
+    a real fail, a repair that gives up would fall back on it and forget the fail."""
+    from . import heal
+    qa = Path(job) / "qa.json"
+    try:
+        old = json.loads(qa.read_text())
+    except (OSError, ValueError):
+        return
+    if old.get("verdict") != "fail" or heal.diagnose(qa_notes=old.get("notes") or "") == "unseen":
+        stat = qa.stat()
+        qa.write_text(json.dumps({"verdict": "fail", "notes": row.get("QA Notes") or "[fail] failed QA on an earlier night"}))
+        os.utime(qa, ns=(stat.st_atime_ns, stat.st_mtime_ns))      # a stale review stays stale
+
+
 def heal_one(cfg: dict, nc, row: dict, attempt: int, guidance: str, feedback: list[str],
              past=None, recent=None, deadline: float | None = None) -> dict:
     """One healing attempt for a Failed row. Strategy by what went wrong (heal.diagnose):
+      unseen -> the finished video only gets its missing visual check (then publish, repair or wait on)
       transient/timeout/bug -> resume the build from its cached stages (a doctor fix may have landed)
       visual/audio/script    -> the format's repairer fixes the render in place, then QA again
       after `rebuild_after` failed nights, or no job/repairer -> a fresh build of the same topic,
@@ -789,17 +859,39 @@ def heal_one(cfg: dict, nc, row: dict, attempt: int, guidance: str, feedback: li
     job = _restore_job(cfg, row)
     repair = repairer_for(fmt, row.get("Source"))
     log.info("heal %r (attempt %d, %s): %s", row.get("Title"), attempt, kind, "repair" if job and repair else "rebuild")
+    unseen = kind == "unseen"
+    if unseen:
+        state = _held_video(cfg, row, job)
+        if state == "wait":
+            return {**row, "Status": "Failed"}      # heal_pass counts it as one more waiting night
+        if state == "ready":
+            from .toon import timing_files
+            try:
+                if not (job / "job.json").exists():     # without it QA takes the toon for a duo Short, which only warns
+                    (job / "job.json").write_text(json.dumps({"format": "toon", "style": "toon"}))
+                timing_files(cfg, job)
+                qa = _qa_force(cfg, job)     # writes the new verdict; finish() reads it and publishes, repairs or waits on
+                if heal.diagnose(qa_notes=qa["notes"]) != "unseen":
+                    _save_verdict(cfg, job)
+                return finish(cfg, nc, row, job, fmt, deadline=deadline)
+            except Exception as e:  # noqa: BLE001
+                return _build_failed(cfg, nc, row, e, LABELS.get(fmt, "Video"), row.get("Title"), job)
+        kind = "timeout"                     # the finished video is gone: rebuild it from the cached stages
     if job is not None and kind in ("transient", "timeout", "bug") and row.get("Source") != "film-cut":
         return produce(cfg, nc, row, guidance, feedback, past=past, recent=recent, deadline=deadline, job=job,
                        levers=(learn_picks(row)))
     if repair is not None and job is not None and (attempt <= hc["rebuild_after"] or row.get("Source") == "film-cut"):
         try:
+            if fmt == "toon":
+                _row_verdict_wins(row, job)
             job = Path(repair(cfg, job, row.get("QA Notes") or "") or job)
             return finish(cfg, nc, row, job, fmt, deadline=deadline)
         except Exception as e:  # noqa: BLE001
             return _build_failed(cfg, nc, row, e, LABELS.get(fmt, "Video"), row.get("Title"), job)
     fails = heal.fail_lines(row.get("QA Notes") or "") or (row.get("QA Notes") or "")[:800]
     fb = [*feedback, f"AN EARLIER ATTEMPT AT THIS TOPIC FAILED QA. Avoid every one of these problems:\n{fails}"]
+    if unseen:   # nothing was wrong with the story
+        fb = feedback
     fresh = {k: v for k, v in row.items() if k != "Job"}
     return produce(cfg, nc, fresh, guidance, fb, past=past, recent=recent, deadline=deadline, levers=learn_picks(row))
 
@@ -896,7 +988,8 @@ def heal_pass(cfg: dict, nc, guidance: str, feedback: list[str], past=None, rece
         return []
     # Bugs last (they usually need the doctor's fix first), then FEWEST heal attempts: a poison row
     # that fails every night must rotate behind rows nobody has tried yet, not eat every night.
-    failed.sort(key=lambda r: (_last_kind(r) == "bug", _count(r, "heal"), str(r.get("_created") or "")))
+    # Waiting nights (qa:unseen) count here too, or one video that can't be checked would take every night's slot.
+    failed.sort(key=lambda r: (_last_kind(r) == "bug", _count(r, "heal") + _count(r, "wait"), str(r.get("_created") or "")))
     out = []
     for r in failed:
         if len(out) >= int(hc["per_night"]) or not _time_left(deadline):
@@ -912,9 +1005,27 @@ def heal_pass(cfg: dict, nc, guidance: str, feedback: list[str], past=None, rece
         except Exception as e:  # noqa: BLE001 - one bad row/Notion flap must not abort the whole pass
             log.warning("heal of %r failed before/without a result: %s", r.get("Title"), e)
             continue
+        if res.get("Status") == "Failed" and _last_kind(res) == "unseen":
+            _still_waiting(nc, res, n - 1)
         out.append(res)
         log.info("heal %r -> %s", r.get("Title"), res.get("Status"))
     return out
+
+
+def _still_waiting(nc, row: dict, heals: int) -> None:
+    """The visual check could not run again: that night doesn't count towards heal.max_nights (nothing is known to be
+    wrong with the video), and the owner hears about it once when it has waited three nights."""
+    waits = _count(row, "wait") + 1
+    alerts = _with_tag({"Alerts": _with_tag(row, f"heal:{heals}", "heal:")}, f"wait:{waits}", "wait:")
+    alerts = _with_tag({"Alerts": alerts}, "qa:unseen", "qa:")       # stays the newest tag: _last_kind reads that one
+    try:
+        nc.update_row(row["_id"], {"Alerts": alerts})
+        row["Alerts"] = alerts
+    except Exception as e:  # noqa: BLE001
+        log.warning("could not record the wait of %r: %s", row.get("Title"), e)
+    if waits == 3:
+        notify.alert("yt-auto: a video can't get its visual check", f"{row.get('Title')}: the check has not run for "
+                     f"{waits} nights. It stays unpublished; tick Approve in Notion to publish it as is.", click=row.get("_url"))
 
 
 def _give_up(nc, row: dict, nights: int) -> None:

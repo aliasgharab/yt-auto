@@ -1118,7 +1118,9 @@ def test_restore_render_is_all_or_nothing(tmp_path, monkeypatch):
     def gh(cmd, **k):
         name = cmd[cmd.index("-p") + 1]
         if name not in have:
-            raise sp.CalledProcessError(1, cmd)
+            if k.get("check"):
+                raise sp.CalledProcessError(1, cmd)
+            return
         (tmp_path / name).write_text("x")
     monkeypatch.setattr(sp, "run", gh)
     pipeline._restore_render({"_root": tmp_path}, tmp_path, "toon-abc")
@@ -1156,3 +1158,131 @@ def test_repair_toon_does_not_keep_an_unreviewed_video(tmp_path, monkeypatch):
     monkeypatch.setattr(toon, "build_toon", dead)
     with pytest.raises(toon.DirectorTimeout):
         toon.repair_toon({}, job, "[fail] frame_10.jpg @ 73.3s: blank")
+
+
+def _unseen_job(cfg, monkeypatch, vision):
+    from yt_auto import cuts
+    job = cfg["_root"] / "out/20261222-rolldown-toon"
+    job.mkdir(parents=True)
+    for n, text in (("video.mp4", "v"), ("metadata.json", '{"title": "T", "duration_s": 90}'), ("job.json", '{"format": "toon"}'), ("thumbnail.jpg", "t"),
+                    ("script.json", json.dumps(_sc(story_check={"verdict": "pass"})))):
+        (job / n).write_text(text)
+    voice = toon.film_root(cfg) / "public/voice"
+    voice.mkdir(parents=True, exist_ok=True)
+    (voice / "rolldown.json").write_text(json.dumps({"duration": 90, "lines": [{"start": 0, "end": 2, "text": "Hi"}]}))
+    monkeypatch.setattr(agents, "deterministic_checks", lambda j, c=None: ([("ok", "fine")], {"duration_s": 90}))
+    monkeypatch.setattr(agents, "extract_frames", lambda j, d, n=12: [(j / "frame_01.jpg", 0.0)])
+    monkeypatch.setattr(agents, "script_check", lambda c, j: {"issues": []})
+    monkeypatch.setattr(toon, "story_qa", lambda c, sc: [("ok", "story")])
+    monkeypatch.setattr(agents, "vision_check", vision)
+    monkeypatch.setattr(toon, "repair_toon", lambda *a: pytest.fail("repaired or re-rendered an unseen video"))
+    monkeypatch.setattr(cuts, "persist", lambda *a, **k: None)
+    return job
+
+
+def _limited(*a):
+    raise RuntimeError("claude failed:\n429 script limit, frame_01.jpg cut off")    # words the other kinds match on
+
+
+def test_a_video_nobody_saw_waits_and_only_its_check_runs_next_night(cfg, monkeypatch, fake_notion, no_push):
+    from yt_auto import heal
+    job = _unseen_job(cfg, monkeypatch, _limited)
+    uploads = []
+    monkeypatch.setattr(pipeline, "preview", lambda c, j: uploads.append(j) or {"note": "p"})
+    monkeypatch.setattr(pipeline, "_stash", lambda *a: {})
+    nc = fake_notion([{"Title": "T", "Status": "Rendered", "Format": "toon", "Job": "out/20261222-rolldown-toon"}])
+    res = pipeline.finish(cfg, nc, nc.rows[0], job, "toon")
+    assert res["Status"] == "Failed" and uploads == [] and pipeline._last_kind(nc.rows[0]) == "unseen"
+    assert heal.fail_lines(res["QA Notes"], "visual") == "" == heal.fail_lines(res["QA Notes"], "script")
+    for night in range(1, 6):                                                  # longer than heal.max_nights
+        pipeline.heal_pass(cfg, nc, "", [])
+        assert nc.rows[0]["Status"] == "Failed" and f"wait:{night}" in nc.rows[0]["Alerts"] and uploads == []
+    assert len([p for p in no_push if "visual check" in p[0][0]]) == 1         # told once, on the third night
+    monkeypatch.setattr(agents, "vision_check", lambda *a: {"verdict": "pass", "issues": [], "summary": "ok"})
+    pipeline.heal_pass(cfg, nc, "", [])
+    assert nc.rows[0]["Status"] == "Needs Approval" and uploads == [job]
+    assert (job / "timing.json").exists() and (job / "captions.srt").exists()
+
+
+def test_unseen_next_to_a_real_fail_is_still_repaired():
+    from yt_auto import heal
+    unseen = f"{heal.UNSEEN}, trying again next night: 429"
+    assert heal.diagnose(qa_notes=unseen) == "unseen"
+    assert heal.diagnose(qa_notes=f"{unseen}\n[fail] motion gate FAIL: hard cuts 4") == "visual"
+    assert heal.fail_lines(f"{unseen}\n[fail] motion gate FAIL", "visual") == "[fail] motion gate FAIL"
+
+
+def _unseen_row(**k):
+    from yt_auto import heal
+    return {"Title": "T", "Status": "Failed", "Format": "toon", "Job": "out/20261222-rolldown-toon", "Alerts": "qa:unseen",
+            "QA Notes": f"{heal.UNSEEN}, trying again next night: 429", **k}
+
+
+@pytest.mark.parametrize("lost,release,rebuilds", [
+    ("video.mp4", {"video.mp4"}, False),        # the download failed, the release still has it
+    ("script.json", None, False),               # GitHub could not say
+    ("thumbnail.jpg", {"thumbnail.jpg"}, False),
+    ("video.mp4", set(), True),                 # really gone
+])
+def test_a_failed_restore_never_rebuilds_a_held_video(cfg, monkeypatch, fake_notion, no_push, lost, release, rebuilds):
+    job = _unseen_job(cfg, monkeypatch, lambda *a: pytest.fail("checked an incomplete restore"))
+    (job / lost).unlink()
+    monkeypatch.setattr(pipeline, "_restore_job", lambda c, r: job if (job / "script.json").exists() else None)
+    monkeypatch.setattr(pipeline, "_release_files", lambda c, t: release)
+    built = []
+    monkeypatch.setattr(pipeline, "produce", lambda c, n, r, *a, **k: built.append(1) or {**r, "Status": "Needs Approval"})
+    nc = fake_notion([_unseen_row()])
+    pipeline.heal_pass(cfg, nc, "", [])
+    assert bool(built) == rebuilds
+    assert ("wait:1" in nc.rows[0]["Alerts"]) != rebuilds
+
+
+def test_a_held_video_without_job_json_is_still_judged_as_a_toon(cfg, monkeypatch, fake_notion, no_push):
+    job = _unseen_job(cfg, monkeypatch, _limited)
+    (job / "job.json").unlink()
+    monkeypatch.setattr(pipeline, "_release_files", lambda c, t: {"video.mp4"})
+    monkeypatch.setattr(pipeline, "preview", lambda *a: pytest.fail("published unseen"))
+    nc = fake_notion([_unseen_row()])
+    pipeline.heal_pass(cfg, nc, "", [])
+    assert nc.rows[0]["Status"] == "Failed" and pipeline._last_kind(nc.rows[0]) == "unseen"
+
+
+def test_a_repair_that_gives_up_keeps_the_rows_fail_not_an_older_verdict(cfg, monkeypatch, fake_notion, no_push):
+    job = _unseen_job(cfg, monkeypatch, lambda *a: pytest.fail("judged again"))
+    (job / "qa.json").write_text(json.dumps({"verdict": "fail", "notes": _unseen_row()["QA Notes"]}))      # an old upload
+    monkeypatch.setattr(toon, "repair_toon", lambda c, j, notes: toon._note(j, repair="gave_up") or j)
+    nc = fake_notion([_unseen_row(**{"Alerts": "wait:1, qa:visual", "QA Notes": "[fail] frame_02.jpg @ 4.0s: blank"})])
+    pipeline.heal_pass(cfg, nc, "", [])
+    assert "frame_02" in nc.rows[0]["QA Notes"] and pipeline._last_kind(nc.rows[0]) == "visual"
+
+
+def test_the_new_verdict_reaches_the_release(cfg, monkeypatch, fake_notion, no_push):
+    from yt_auto import cuts
+    job = _unseen_job(cfg, monkeypatch, lambda *a: {"verdict": "fail", "issues": [], "summary": "blank wall"})
+    sent = []
+    monkeypatch.setattr(cuts, "_on_ci", lambda: True)
+    monkeypatch.setattr("subprocess.run", lambda cmd, **k: sent.append(cmd))
+    monkeypatch.setattr(pipeline, "finish", lambda *a, **k: {"Status": "Failed", "Alerts": "qa:visual"})
+    pipeline.heal_pass(cfg, fake_notion([_unseen_row()]), "", [])
+    assert sent == [["gh", "release", "upload", "toon-rolldown", str(job / "qa.json"), "--clobber"]]
+
+
+def test_waiting_videos_take_turns_with_other_failed_rows(cfg, monkeypatch, fake_notion):
+    cfg.setdefault("heal", {})["per_night"] = 1
+    seen = []
+    monkeypatch.setattr(pipeline, "heal_one", lambda c, n, r, *a, **k: seen.append(r["Title"]) or r)
+    nc = fake_notion([_unseen_row(Title="held", Alerts="wait:2, qa:unseen"), _unseen_row(Title="other", Alerts="qa:visual, heal:1")])
+    pipeline.heal_pass(cfg, nc, "", [])
+    assert seen == ["other"]
+
+
+def test_release_files_tells_missing_from_unknown(monkeypatch):
+    import subprocess as sp
+    out = {}
+    monkeypatch.setattr(sp, "run", lambda *a, **k: sp.CompletedProcess(a, **out))
+    out.update(returncode=0, stdout="video.mp4\nqa.json\n", stderr="")
+    assert pipeline._release_files({"_root": "."}, "t") == {"video.mp4", "qa.json"}
+    out.update(returncode=1, stdout="", stderr="release not found")
+    assert pipeline._release_files({"_root": "."}, "t") == set()
+    out.update(stderr="HTTP 502")
+    assert pipeline._release_files({"_root": "."}, "t") is None
