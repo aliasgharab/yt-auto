@@ -132,7 +132,7 @@ const SHOTS: Shot[] = [
   {f: 0, ...M([-2.7, 1.5, -0.7], [-2.9, 1.3, -2.6], 40, -3), move: 0, drift: {pos: [0.12, -0.02, -0.25], orbit: -6}},
   {f: B.anything - 3, ...M([-1.3, 1.8, -0.2], [-2.0, 1.0, -2.5], 42, 2), move: 12, drift: {pos: [0.2, 0, -0.2]}},
   {f: B.never - 10, ...M([-3.3, 1.22, -1.5], [-2.9, 1.13, -2.5], 30, -3), move: 10, drift: {pos: [0.1, 0.03, -0.1]}},
-  {f: B.never + 14, ...A(CBH, {X: 700, Y: 820, R: 120, az: -14, el: 2, fov: 38, roll: 2}), move: 11, drift: {pos: [0.1, 0, -0.1]}},
+  {f: B.never + 14, ...M([-3.0, 1.5, -1.4], [-2.9, 1.1, -2.5], 34, 2), move: 11, drift: {pos: [0.1, 0, -0.1], orbit: 4}},
   {f: B.itself0 - 4, ...M([-2.6, 1.75, -1.8], [-2.9, 1.05, -2.5], 34, 2), move: 10, drift: {pos: [0.12, 0, -0.1], orbit: 6}},
   // ---- context ----
   {f: 122, ...M([0.2, 1.2, -1.5], [0.2, 0.93, -2.6], 34, 3), move: 10, drift: {pos: [0.1, 0.0, -0.05], orbit: -5}},
@@ -215,7 +215,7 @@ const SHOTS: Shot[] = [
   {f: B.car - 2, ...M(PK(0.6, 1.2, 2.2), PK(0.6, 0.9, -1.2), 30, -3), move: 9, drift: {pos: [0.1, 0, -0.05], orbit: 6}},
   // ---- survivors into the bombe (HARD CUT 2) ----
   {f: B.surv - 1, cut: true, ...A(OPRH, {X: 540, Y: 800, R: 170, az: 10, el: 0, fov: 40, roll: 2}), move: 0, drift: {pos: [-0.1, 0, -0.1]}},
-  {f: B.settings14 - 3, ...M([11.0, 1.7, -2.0], [10.1, 1.6, -4.4], 34, -3), move: 10, drift: {pos: [0.2, 0, -0.1], orbit: 7}},
+  {f: B.settings14 - 3, ...A(OPRH, {X: 540, Y: 560, R: 150, az: -16, el: 0, fov: 38, roll: -2}), move: 10, drift: {pos: [0.1, 0, -0.1]}},
   {f: B.tests - 8, ...A(CBBH, {X: 540, Y: 880, R: 80, az: -8, el: 6, fov: 46, roll: 2}), move: 12, drift: {pos: [0.1, 0, -0.2]}},
   // ---- wrong, wrong, wrong, wrong ----
   {f: B.w0 - 4, ...M([11.5, 2.0, -1.5], [11.0, 2.3, -4.4], 32, -3), move: 8, drift: {pos: [0.1, 0, -0.05], orbit: 5}},
@@ -259,7 +259,7 @@ const inside = (k: CamKey): CamKey => {
 const KEYS = keysFrom(SHOTS, DURATION).map(inside);
 KEYS.forEach((k, i) => { if (i && k.f < KEYS[i - 1].f) throw new Error(`camera keys out of order at frame ${k.f}`); });
 const KICKS = [{f: B.cross1, a: 0.6}, {f: B.cross2, a: 0.6}, {f: B.q158 + 2, a: 0.5}, {f: B.see, a: 0.8}, {f: B.halts, a: 0.7}, {f: B.german, a: 0.9}];
-export function camAt(f: number): Cam { return camFromKeys(KEYS, f, {kicks: KICKS.map((k) => ({...k, a: 0})), creep: 0.0009, hand: 0.0005, rollDrift: 0.12}); }
+export function camAt(f: number): Cam { return camFromKeys(KEYS, f, {kicks: KICKS.map((k) => ({...k, a: 0})), creep: 0, hand: 0.0004, rollDrift: 0.08}); }
 export const SHOT_COUNT = SHOTS.length;
 
 // ---------- light ----------
