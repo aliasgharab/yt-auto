@@ -50,7 +50,7 @@ DEFAULTS = {"director_model": "sonnet", "writer_model": "sonnet", "director_time
             "retake_rounds": 2, "cpu_takes": 1, "fallback_gl": "auto", "concurrency": None, "repairs": 2,
             "kaggle": {"voice": True, "render": True, "voice_timeout_min": 60, "render_timeout_min": 90,
                        "queue_timeout_min": 20},
-            "modal": {"voice": True, "render": True, "month_cap_usd": 20}}
+            "modal": {"voice": True, "render": True, "month_cap_usd": 9.5}}
 
 
 def tcfg(cfg: dict) -> dict:

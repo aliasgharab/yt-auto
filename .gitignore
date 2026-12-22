@@ -25,3 +25,4 @@ tools/demucs/.venv
 assets/voices/clean/
 *.pth
 *.index
+budget/modal.json
