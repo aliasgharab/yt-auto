@@ -1107,7 +1107,8 @@ def test_a_dead_build_never_overwrites_the_release_video_with_an_unreviewed_one(
     toon.persist_toon(cfg, job, {"slug": "abc"}, release_only=True)            # reviewed: rides along
     os.utime(job / "qa.json", (1, 1))                                          # a newer, unreviewed video
     toon.persist_toon(cfg, job, {"slug": "abc"}, release_only=True)
-    assert skips == [(), ("video.mp4", "metadata.json", "qa.json")]
+    toon.persist_toon(cfg, job, {"slug": "abc"})                               # between stages: the same rule
+    assert skips == [(), *[("video.mp4", "metadata.json", "qa.json")] * 2]
 
 
 def test_restore_render_is_all_or_nothing(tmp_path, monkeypatch):
@@ -1130,3 +1131,28 @@ def test_restore_render_is_all_or_nothing(tmp_path, monkeypatch):
 def test_the_claude_limit_wording_counts_as_transient():
     assert toon.claude_failure_is_transient(1, "You've hit your limit · resets 3pm", "")
     assert toon.claude_failure_is_transient(1, "You've hit your weekly limit", "")
+
+
+def test_finish_does_not_rejudge_a_toon_its_build_just_failed(cfg, tmp_path, monkeypatch, fake_notion):
+    job = _finished_job(tmp_path)
+
+    def repaired(c, j, notes):                                                 # both passes used up, no give-up marker
+        (j / "video.mp4").write_text("new video")
+        (j / "qa.json").write_text(json.dumps({"verdict": "fail", "notes": "[fail] frame_02.jpg @ 4.0s: blank"}))
+        return j
+    monkeypatch.setattr(toon, "repair_toon", repaired)
+    monkeypatch.setattr(agents, "vision_check", lambda *a: pytest.fail("judged twice"))
+    monkeypatch.setattr(pipeline, "preview", lambda *a: pytest.fail("a failed video was uploaded"))
+    nc = fake_notion([{"Title": "T", "Status": "Idea", "Format": "toon"}])
+    assert pipeline.finish(cfg, nc, nc.rows[0], job, "toon")["Status"] == "Failed"
+
+
+def test_repair_toon_does_not_keep_an_unreviewed_video(tmp_path, monkeypatch):
+    job = _finished_job(tmp_path)
+    os.utime(job / "qa.json", (1, 1))
+
+    def dead(*a, **k):
+        raise toon.DirectorTimeout("toon repair", 60)
+    monkeypatch.setattr(toon, "build_toon", dead)
+    with pytest.raises(toon.DirectorTimeout):
+        toon.repair_toon({}, job, "[fail] frame_10.jpg @ 73.3s: blank")

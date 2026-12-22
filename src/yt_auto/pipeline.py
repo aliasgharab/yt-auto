@@ -610,7 +610,9 @@ def finish(cfg: dict, nc, row: dict, job: Path, fmt: str, deadline: float | None
         notify.event(f"{label} failed QA ({kind}), repairing", heal.fail_lines(qa["notes"])[:400])
         job = Path(repair(cfg, job, qa["notes"]) or job)
         meta = json.loads((job / "metadata.json").read_text())
-        qa = _qa(cfg, job) if heal.gave_up_tonight(job) else _qa_force(cfg, job)   # gave up: its saved FAIL stands
+        # a toon was just judged by its own build: a second look at the same video, with Claude at its limit, only
+        # warns and would publish the fail (_qa still reviews a video newer than its qa.json)
+        qa = _qa(cfg, job) if fmt == "toon" else _qa_force(cfg, job)
     if row.get("Source") == "film-cut":
         _fill_film_url(nc, row, job)
         meta = json.loads((job / "metadata.json").read_text())

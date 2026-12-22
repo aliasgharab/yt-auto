@@ -1094,8 +1094,8 @@ def persist_toon(cfg: dict, job: Path, sc: dict, release_only: bool = False) -> 
                                      f"film/public/voice/{slug}.json", f"film/public/voice/{slug}.words.json"]
     return persist(cfg, job, paths, f"toon: {sc.get('subject', slug)} ({slug}) [skip ci]", f"toon-{slug}",
                    sc.get("subject", slug), "Toon Short render, script, voice and thumbnail variants (yt-auto).",
-                   # a build that died: never overwrite the release's good video with a cut-off or unreviewed one
-                   skip=("video.mp4", "metadata.json", "qa.json") if release_only and not _reviewed(job) else ())
+                   # never overwrite the release's reviewed video with a cut-off or unreviewed one
+                   skip=() if _reviewed(job) else ("video.mp4", "metadata.json", "qa.json"))
 
 
 def _persist_quiet(cfg: dict, job: Path, sc: dict) -> None:
@@ -1380,7 +1380,7 @@ def repair_toon(cfg: dict, job: Path, qa_notes: str) -> Path:
             p.unlink(missing_ok=True)
         (job / "script.json").write_text(json.dumps(new, indent=2, ensure_ascii=False))
     visual = fail_lines(qa_notes, "visual")
-    kept = all((job / n).exists() for n in ("video.mp4", "metadata.json", "qa.json"))
+    kept = _reviewed(job) and (job / "metadata.json").exists()
     if script_issues or not kept:   # the old video no longer matches the script, or there is none: nothing to keep
         for name in ("video.mp4", "qa.json", "metadata.json", "qa_motion.json"):
             (job / name).unlink(missing_ok=True)
