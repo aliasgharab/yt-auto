@@ -200,7 +200,7 @@ const SHOTS: Shot[] = [
   M(B.spare - 4, [4.4, 0.95, 1.2], [0.5, 0.2, 1.6], 30, {roll: 2, drift: {orbit: -10}}),
   // ---- L5: the corner, the stopwatch
   S(LS(4) - 3, hd('doubter', 585), {X: 540, Y: 860, R: 150, fov: 40, az: 6, el: 2, roll: 2}, {move: 13, drift: {orbit: 8}}),
-  M(B.stopwatch - 6, [9.15, 1.1, -3.3], [0.1, 0.1, 1.3], 28, {roll: -2, drift: {orbit: -10}}),
+  M(B.stopwatch - 6, [9.4, 0.8, -3.3], [0.1, 0.1, 1.5], 28, {roll: -2, drift: {orbit: -10}}),
   S(B.give - 5, hd('eckert', 640), {X: 560, Y: 840, R: 190, fov: 38, az: 10, el: 0, roll: -2}, {drift: {pos: [0.05, 0, -0.12], roll: 2}}),
   S(B.smirks - 11, hd('doubter', 662), {X: 540, Y: 840, R: 225, fov: 38, az: -14, el: -2, roll: 2}, {drift: {pos: [0.05, 0.02, -0.12], roll: -2}}),
   // ---- L6: the bench bulb pops
@@ -226,7 +226,7 @@ const SHOTS: Shot[] = [
   M(B.orange - 12, HT, [0.9, 0.2, 1.4], 30, {roll: 2, drift: {orbit: -12}}),
   // ---- L10: ten minutes pass
   S(LS(9) - 3, hd('doubter', 1210), {X: 540, Y: 880, R: 195, fov: 38, az: -12, el: 0, roll: -2}, {drift: {pos: [0.05, 0, -0.12], roll: 2}}),
-  M(B.pass - 8, [9.1, 1.05, -3.3], [0.1, 0.1, 1.3], 28, {roll: 2, move: 9, drift: {orbit: -9}}),
+  M(B.pass - 8, [9.4, 0.8, -3.3], [0.1, 0.1, 1.5], 28, {roll: 2, move: 9, drift: {orbit: -9}}),
   S(B.stopwatch10 - 3, hd('eckert', 1245), {X: 540, Y: 860, R: 170, fov: 40, az: 14, el: 0, roll: -2}, {drift: {pos: [-0.05, 0, -0.12], roll: 2}}),
   S(B.doubter10 - 4, hd('doubter', 1290), {X: 540, Y: 850, R: 230, fov: 38, az: -10, el: -2, roll: 2}, {drift: {pos: [0.05, 0.02, -0.12], roll: -2}}),
   // ---- L11: the clock spins (speed whip), the yawn
@@ -308,7 +308,7 @@ const inside = (k: CamKey): CamKey => {
 };
 const KEYS = keysFrom(SHOTS, DURATION).map(inside);
 KEYS.forEach((k, i) => { if (i && k.f < KEYS[i - 1].f) throw new Error(`camera keys out of order at frame ${k.f} (a shot starts before the previous move lands)`); });
-const KICKS = [{f: B.nobody, a: 0.9}, {f: B.out6, a: 0.7}, {f: B.opposite, a: 0.5}, {f: B.on13, a: 0.8}, {f: B.beats + 14, a: 0.8}, {f: B.glass18 + 3, a: 0.7}];
+const KICKS = [{f: B.nobody, a: 0.35}, {f: B.out6, a: 0.3}, {f: B.on13, a: 0.3}, {f: B.beats + 14, a: 0.3}];
 export function camAt(f: number): Cam { return camFromKeys(KEYS, f, {kicks: KICKS, creep: 0.0008}); }
 
 // ---------- light ----------
@@ -415,7 +415,9 @@ function updateWorld(f: number) {
   const swFall = f >= B.beats, swT = f - B.beats, swLand = 14;
   show(w.stopwatch, f >= B.stopwatch - 2 && !glass);
   if (w.stopwatch.visible) {
-    const held: V3 = [dbt[0] + 0.28, 0.98 + 0.03 * Math.sin(f * 0.2), dbt[2] + 0.22];
+    // held at hip height to the camera's right of the doubter and toward the lens, so it never covers his face
+    const cfw = new THREE.Vector3(cam.look[0] - cam.pos[0], 0, cam.look[2] - cam.pos[2]).normalize(), crt = new THREE.Vector3(0, 1, 0).cross(cfw).normalize();
+    const held: V3 = [dbt[0] - crt.x * 0.5 - cfw.x * 0.25, 0.72 + 0.03 * Math.sin(f * 0.2), dbt[2] - crt.z * 0.5 - cfw.z * 0.25];
     const y = swFall ? lerp(held[1], 0.14, Math.min(1, (swT / swLand) ** 2)) : held[1];
     w.stopwatch.position.set(held[0] + (swFall ? 0.1 * Math.min(1, swT / swLand) : 0), y, held[2] + (swFall ? 0.15 * Math.min(1, swT / swLand) : 0));
     w.stopwatch.lookAt(camV); if (swFall) w.stopwatch.rotateZ(Math.min(swT, swLand) * 0.5);
@@ -598,8 +600,9 @@ function visibleActors(f: number): Actor[] {
   all.forEach((a, i) => {
     const id = hs[i].id;
     let n = 0;
-    for (let s = -8; s <= 8; s++) if (badIds(Math.max(0, Math.max(shotLo, Math.min(shotHi, f + s)))).has(id)) n++;
-    const alpha = Math.max(0, Math.min(1, 1 - n / 6)) * (a.alpha ?? 1);
+    for (let s = -3; s <= 3; s++) if (badIds(Math.max(0, Math.max(shotLo, Math.min(shotHi, f + s)))).has(id)) n++;
+    // a short fade at the edges of a bad stretch only: inside it the actor is simply out (no long translucent ghosts)
+    const alpha = Math.max(0, Math.min(1, 1 - n / 3)) * (a.alpha ?? 1);
     if (alpha >= 0.5 && !badNow.has(id)) keepH.push(hs[i]);
     if (alpha > 0.03) { if (alpha < 1) a.alpha = alpha; keepA.push(a); }
   });
