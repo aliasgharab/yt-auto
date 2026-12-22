@@ -72,6 +72,14 @@ def build(cfg: dict, nc, yt=None, now: datetime | None = None) -> tuple[str, str
         ret = f", {best['Avg View %']:.0f}% viewed" if best.get("Avg View %") is not None else ""
         lines.append(f"Best (28 d): {best.get('Title')} - {_n(best.get('Views'))} views{ret}")
 
+    try:   # Modal GPU usage vs the estimate (written by the nightly: toon_modal.update_meter -> budget/modal.json)
+        from . import toon_modal
+        line = toon_modal.load_meter(toon_modal._meter_file()).get("status")
+        if line:
+            lines.append(line)
+    except Exception as e:  # noqa: BLE001
+        log.warning("modal meter unavailable: %s", e)
+
     made = [r for r in rows if (_created(r) or now - timedelta(days=30)) >= since]
     healed = sum(1 for r in rows if "healed" in (r.get("Alerts") or "") and (_created(r) or now) >= since - timedelta(days=21))
     fixing = sum(1 for r in rows if r.get("Status") == "Failed")

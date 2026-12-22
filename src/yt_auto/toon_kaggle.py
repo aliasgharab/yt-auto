@@ -134,15 +134,15 @@ def record_queue_result(ok: bool, root: Path | None = None, now: float | None = 
     return streak
 
 
-def _commit_kaggle(f: Path) -> None:
+def _commit_kaggle(f: Path, msg: str = "budget: kaggle queue meter [skip ci]") -> None:
     """Same pattern as claudebudget._commit: commit+push the meter file so the next runner sees it."""
     import subprocess
     root = f.parents[1]
     ident = ["-c", "user.name=yt-auto", "-c", "user.email=yt-auto@users.noreply.github.com"]
     try:
-        subprocess.run(["git", "add", "-f", "--", "budget/kaggle.json"], cwd=root, check=True, capture_output=True)
+        subprocess.run(["git", "add", "-f", "--", f"budget/{f.name}"], cwd=root, check=True, capture_output=True)
         if subprocess.run(["git", "diff", "--cached", "--quiet"], cwd=root).returncode != 0:
-            subprocess.run(["git", *ident, "commit", "-q", "-m", "budget: kaggle queue meter [skip ci]"],
+            subprocess.run(["git", *ident, "commit", "-q", "-m", msg],
                            cwd=root, check=True, capture_output=True)
             for _ in range(3):
                 if subprocess.run(["git", *ident, "pull", "--rebase", "--autostash", "-q", "origin", "main"], cwd=root).returncode == 0 \

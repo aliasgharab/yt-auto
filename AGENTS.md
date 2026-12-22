@@ -28,7 +28,9 @@ The CI-green rule above is the gate instead of protection.
 - Workspace `kernelkids6`; local CLI profile `kernelkids6` (~/.modal.toml); CI secrets MODAL_TOKEN_ID/SECRET.
 - **Owner rule: never any out-of-pocket charge.** Stay inside the Starter plan's $30/month free credits.
   `src/yt_auto/toon_modal.py` refuses Modal when `modal billing summary` shows any billed amount or this month's
-  usage at `toon.modal.month_cap_usd` (20); the owner also set a spend limit on modal.com/settings/usage.
+  usage at `toon.modal.month_cap_usd` (9.5). Dashboard (2026-12-21): usage limit $10, spend limit $0, $30/mo credits.
+- Usage vs the owner's estimate ($0.15-0.25 per video) is tracked in budget/modal.json (toon_modal.update_meter after
+  every Modal job; weekly report line; at most one ntfy alert of each kind a month: avg > $0.30/video, or the month's pace > cap; the weekly line can lag one job behind billing).
 - Agents may run without asking (allowlisted in .claude/settings.local.json): `modal billing *`, `modal app *`,
   `modal run`/`deploy`/`serve`, `modal volume *`, `modal container *`, `modal profile *`, `modal token info`,
   read-only listings. Check `modal billing summary` before and after any manual GPU run.
