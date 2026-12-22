@@ -88,11 +88,19 @@ def hcfg(cfg: dict) -> dict:
 #   transient -> same work again later      timeout -> resume (every stage is cached) and continue
 #   visual    -> scene repair + re-render   audio   -> re-render + re-master
 #   script    -> rewrite the script with the QA notes, then rebuild from it
+#   unseen    -> only the visual check couldn't run (Claude limit, timeout): keep the video, check it again next night
 #   bug       -> doctor (code fix PR) and retry after it      unknown -> rebuild with the notes as feedback
 _VISUAL_RX = re.compile(r"\[fail\][^\n]*(frame_|blank frames|black gaps|clipped|cut off|overlap|off the|motion gate|face check)",
                         re.I)
 _AUDIO_RX = re.compile(r"\[fail\][^\n]*(audio|peak|lufs|loud|clipping|speech|whisper|silence)", re.I)
 _SCRIPT_RX = re.compile(r"\[fail\][^\n]*script", re.I)
+
+
+UNSEEN = "[fail] visual check could not run"      # agents.qa_review writes it; owner 2026-12-22: wait, don't publish
+
+
+def _without_unseen(qa_notes: str) -> str:
+    return "\n".join(ln for ln in (qa_notes or "").splitlines() if not ln.startswith(UNSEEN))
 
 
 def diagnose(exc: BaseException | None = None, qa_notes: str = "") -> str:
@@ -104,7 +112,9 @@ def diagnose(exc: BaseException | None = None, qa_notes: str = "") -> str:
             # measured target. It is NOT a bug: the doctor must not fire for pace drift (2026-12-13).
             return "timeout"
         return "transient" if is_transient(exc) else "bug"
-    notes = qa_notes or ""
+    notes = _without_unseen(qa_notes)
+    if UNSEEN in (qa_notes or "") and "[fail]" not in notes:
+        return "unseen"
     if _SCRIPT_RX.search(notes):
         return "script"
     if _VISUAL_RX.search(notes):
@@ -117,7 +127,7 @@ def diagnose(exc: BaseException | None = None, qa_notes: str = "") -> str:
 def fail_lines(qa_notes: str, kind: str | None = None) -> str:
     """The [fail] lines of QA notes (optionally only one kind: visual/audio/script)."""
     rx = {"visual": _VISUAL_RX, "audio": _AUDIO_RX, "script": _SCRIPT_RX}.get(kind or "")
-    return "\n".join(ln for ln in (qa_notes or "").splitlines()
+    return "\n".join(ln for ln in (_without_unseen(qa_notes) if rx else qa_notes or "").splitlines()
                      if ln.startswith("[fail]") and (rx is None or rx.search(ln)))
 
 

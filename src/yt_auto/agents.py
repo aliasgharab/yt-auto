@@ -694,6 +694,10 @@ def qa_review(cfg: dict, job: Path, force: bool = False) -> dict:
             stamp_frames((vision or {}).get("issues", []), frames)
         except Exception as e:
             verr = f"{type(e).__name__}: {str(e)[:300]}"
+            if fmt == "toon":   # nobody has seen this video and a warn auto-publishes: hold it (heal.UNSEEN), check it next night
+                from .heal import UNSEEN
+                checks.append(("fail", f"{UNSEEN.removeprefix('[fail] ')}, trying again next night: {' '.join(verr.split())}"))
+                verr = None
     if longform or fmt == "toon":
         try:
             script = script_check(cfg, job)

@@ -1118,7 +1118,9 @@ def test_restore_render_is_all_or_nothing(tmp_path, monkeypatch):
     def gh(cmd, **k):
         name = cmd[cmd.index("-p") + 1]
         if name not in have:
-            raise sp.CalledProcessError(1, cmd)
+            if k.get("check"):
+                raise sp.CalledProcessError(1, cmd)
+            return
         (tmp_path / name).write_text("x")
     monkeypatch.setattr(sp, "run", gh)
     pipeline._restore_render({"_root": tmp_path}, tmp_path, "toon-abc")
@@ -1156,3 +1158,55 @@ def test_repair_toon_does_not_keep_an_unreviewed_video(tmp_path, monkeypatch):
     monkeypatch.setattr(toon, "build_toon", dead)
     with pytest.raises(toon.DirectorTimeout):
         toon.repair_toon({}, job, "[fail] frame_10.jpg @ 73.3s: blank")
+
+
+def _unseen_job(cfg, monkeypatch, vision):
+    from yt_auto import cuts
+    job = cfg["_root"] / "out/20261222-rolldown-toon"
+    job.mkdir(parents=True)
+    for n, text in (("video.mp4", "v"), ("metadata.json", '{"title": "T", "duration_s": 90}'), ("job.json", '{"format": "toon"}'),
+                    ("script.json", json.dumps(_sc(story_check={"verdict": "pass"})))):
+        (job / n).write_text(text)
+    voice = toon.film_root(cfg) / "public/voice"
+    voice.mkdir(parents=True, exist_ok=True)
+    (voice / "rolldown.json").write_text(json.dumps({"duration": 90, "lines": [{"start": 0, "end": 2, "text": "Hi"}]}))
+    monkeypatch.setattr(agents, "deterministic_checks", lambda j, c=None: ([("ok", "fine")], {"duration_s": 90}))
+    monkeypatch.setattr(agents, "extract_frames", lambda j, d, n=12: [(j / "frame_01.jpg", 0.0)])
+    monkeypatch.setattr(agents, "script_check", lambda c, j: {"issues": []})
+    monkeypatch.setattr(toon, "story_qa", lambda c, sc: [("ok", "story")])
+    monkeypatch.setattr(agents, "vision_check", vision)
+    monkeypatch.setattr(toon, "repair_toon", lambda *a: pytest.fail("repaired or re-rendered an unseen video"))
+    monkeypatch.setattr(cuts, "persist", lambda *a, **k: None)
+    return job
+
+
+def _limited(*a):
+    raise RuntimeError("claude failed:\n429 script limit, frame_01.jpg cut off")    # words the other kinds match on
+
+
+def test_a_video_nobody_saw_waits_and_only_its_check_runs_next_night(cfg, monkeypatch, fake_notion, no_push):
+    from yt_auto import heal
+    job = _unseen_job(cfg, monkeypatch, _limited)
+    uploads = []
+    monkeypatch.setattr(pipeline, "preview", lambda c, j: uploads.append(j) or {"note": "p"})
+    monkeypatch.setattr(pipeline, "_stash", lambda *a: {})
+    nc = fake_notion([{"Title": "T", "Status": "Rendered", "Format": "toon", "Job": "out/20261222-rolldown-toon"}])
+    res = pipeline.finish(cfg, nc, nc.rows[0], job, "toon")
+    assert res["Status"] == "Failed" and uploads == [] and pipeline._last_kind(nc.rows[0]) == "unseen"
+    assert heal.fail_lines(res["QA Notes"], "visual") == "" == heal.fail_lines(res["QA Notes"], "script")
+    for night in range(1, 6):                                                  # longer than heal.max_nights
+        pipeline.heal_pass(cfg, nc, "", [])
+        assert nc.rows[0]["Status"] == "Failed" and f"wait:{night}" in nc.rows[0]["Alerts"] and uploads == []
+    assert len([p for p in no_push if "visual check" in p[0][0]]) == 1         # told once, on the third night
+    monkeypatch.setattr(agents, "vision_check", lambda *a: {"verdict": "pass", "issues": [], "summary": "ok"})
+    pipeline.heal_pass(cfg, nc, "", [])
+    assert nc.rows[0]["Status"] == "Needs Approval" and uploads == [job]
+    assert (job / "timing.json").exists() and (job / "captions.srt").exists()
+
+
+def test_unseen_next_to_a_real_fail_is_still_repaired():
+    from yt_auto import heal
+    unseen = f"{heal.UNSEEN}, trying again next night: 429"
+    assert heal.diagnose(qa_notes=unseen) == "unseen"
+    assert heal.diagnose(qa_notes=f"{unseen}\n[fail] motion gate FAIL: hard cuts 4") == "visual"
+    assert heal.fail_lines(f"{unseen}\n[fail] motion gate FAIL", "visual") == "[fail] motion gate FAIL"

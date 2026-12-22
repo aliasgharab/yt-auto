@@ -847,6 +847,17 @@ def faces_check(cfg: dict, slug: str) -> tuple[bool | None, str]:
     return None, out[-800:]
 
 
+def timing_files(cfg: dict, job: Path, timings: dict | None = None) -> None:
+    """captions.srt (YouTube captions) and timing.json (which line each QA frame belongs to), from the voice timings."""
+    job = Path(job)
+    if timings is None:
+        slug = json.loads((job / "script.json").read_text())["slug"]
+        timings = json.loads((film_root(cfg) / "public/voice" / f"{slug}.json").read_text())
+    write_srt(timings, job / "captions.srt", offset=0.0)
+    (job / "timing.json").write_text(json.dumps([{"start": ln["start"], "end": ln["end"], "text": ln["text"]}
+                                                 for ln in timings["lines"]]))
+
+
 def joints_check(cfg: dict, slug: str) -> tuple[bool | None, str]:
     """`node scripts/toon_joints.mjs <slug>`: arms that snap between poses in one frame. Same returns as faces_check."""
     try:
@@ -1274,9 +1285,7 @@ def _build_toon(cfg: dict, topic, job, *, guidance, feedback, on_script, past, r
     stage_sounds(cfg, slug)
     _done(t0)
 
-    write_srt(timings, job / "captions.srt", offset=0.0)
-    (job / "timing.json").write_text(json.dumps([{"start": ln["start"], "end": ln["end"], "text": ln["text"]}
-                                                 for ln in timings["lines"]]))
+    timing_files(cfg, job, timings)
 
     def render_and_check() -> dict:
         t0 = _stage("render (Kaggle T4, else this machine)")
