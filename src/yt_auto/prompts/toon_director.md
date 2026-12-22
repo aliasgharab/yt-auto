@@ -62,6 +62,8 @@ DO
    version clamps X/Y/R into the safe area (72 px sides, 180 px top, face bottom above y=1240, R ≤ 300 px), so
    the aimed face starts legal. Other characters in shot are still on you. Keep every camera inside its set
    (clamp the keys).
+   JOINT CHECK: `node scripts/toon_joints.mjs $slug` must print OK too: every arm change goes through the kit's
+   `arm()` timeline (TOON.md CHARACTERS), even though the reference Short still switches arms with bare ternaries.
 7. STILLS: render one still from the middle of EVERY shot and every punch word in one browser session
    (`node scripts/toon_stills.mjs $comp out/review/beats.jpg --frames=<N>,<N>,... --scale=0.4 --gl=$gl`, or
    `--every=30` for one frame per second); it tiles a labelled contact sheet. LOOK at it with the Read tool.

@@ -38,7 +38,7 @@ We match the craft bar; the cast, sets, stories and sound are always our own.
   evaluated every frame (no every-3rd-frame crowd stepping), and the blink is a smooth 6-frame lid.
 - **Head**: one big white disc, slightly wider than tall, no nose. **Outline**: thick dark brush
   stroke `#1B1822`, about 6% of head width, heavier at the bottom. Thin lines vanish at 9:16.
-- **Body**: the channel's stick skeleton (`Hero.tsx` proportions, two-bone IK, real elbows and knees)
+- **Body**: the channel's stick skeleton (`Hero.tsx` proportions, real elbows and knees that bend outward)
   with a thick torso stroke in the outfit colour (the "shirt") and chunky ink limbs, small round hands,
   oval shoes. Clothes are painted on (collar, pockets, buttons, belt).
 - **Face** (emotion lives in the brows): eyes = tall ovals (default), thick dashes (bored, sleepy,
@@ -46,9 +46,22 @@ We match the craft bar; the cast, sets, stories and sound are always our own.
   Brows thick, arched, high on the forehead and ALWAYS visible (hats sit on the crown, brows show under
   the brim). Mouth = wide dark D-grin with a tooth row, or a heavy frown. Moustaches sit under where a
   nose would be, beards start below the mouth.
-- Faces: neutral, grin, beam, smile, smug, smirk, sly, bored, sleepy, stern, angry, shock, nervous,
-  think, laugh, wink. Arm poses: hang, hip, wave, up, point, hold, holdUp, chin, mouth, cross, thumb.
-  Blend two poses with `pose` + `pose2` + `mix`; never quantise a blend coarser than 0.02.
+- Faces (`Expr` in `src/toon/cast.ts`, no others exist): neutral, smile, grin, smug, shock, worried, laugh,
+  whistle, think, angry, sly, deadpan, wink, bored.
+- Arm poses (`Arm`, no others exist): hang, hip, up, wave, point, mouth, ear, shrug, cross, hold, lean. The kit
+  knows each pose's elbow; `mouth` and `ear` put the hand in front of the face.
+- **Arms turn, never snap**: change arm poses with the kit's eased timeline,
+  `{...arm('R', [[0, 'hang'], [B.reveal - 3, 'point']], f)}` (8 frames by default), never with a bare
+  `armR: cond ? 'up' : 'hang'` (older Shorts, the reference included, do that: don't copy it). A gesture
+  that repeats (a wave, a laugh) blends `armR` -> `armR2` with `mixR` 0..1 as a sine of 15+ frames per cycle
+  between two NEARBY poses (up/wave, hold/hip, point/wave); never quantise a blend coarser than 0.02.
+  `node scripts/toon_joints.mjs <slug>` lists every arm that snaps.
+- Pose fields: `L`/`R` are the SCREEN's left and right; `lean` and `headTilt` in degrees (lean up to ~10, laughs
+  included); `look` -1..1; `blink`, `talk`, `mixL`, `mixR` 0..1; `bob` within ±0.008 and `squash` within ±0.03;
+  `walk` is the step phase 0..1 from the kit's `walk()` (pass it the distance travelled), -1 = standing.
+- Props need a hand that holds them: `phone` with `armL: 'ear'`, `whistle` with `mouth`, `brochureOpen` and `check`
+  with both arms on `hold`, anything else in `propHand` with that arm on `hold`, `up`, `point` or `wave`. Never a
+  prop on a hanging arm, and never one other than `whistle`/`phone` on `mouth` or `ear`: a mug there covers the eyes. Left-hand props go in `propsL`.
 - A NEW cast every Short, told apart by outfit colours, ONE hat or prop, body size and facial hair.
 - Slight face glow in post: screen blend at 0.4 opacity (0.16 is invisible).
 
@@ -163,6 +176,7 @@ Every noun and verb in the narration gets a visual. 3+ characters on screen in a
   masked out (the Dec 17/18/20 renders measured 15-19% masked, 5.1-8.3°). If it fails on shake, calm the
   camera; otherwise add story
   actions, reactors, background life and parallax. Never just add camera wiggle.
+- Joint check: `node scripts/toon_joints.mjs <slug>` prints OK (no arm jumps between poses in one frame).
 - Face check: `node scripts/toon_faces.mjs <slug>` prints OK (no caption over a face, no accidental edge
   crop, no face wider than 60%). The story exports `camAt`, `heads`, `DURATION`; frame shots with `aim()`.
 - Stills from the middle of EVERY shot plus every punch word (`node scripts/toon_stills.mjs <Comp> sheet.jpg

@@ -90,7 +90,7 @@ def test_reconcile_sums_rows_per_app():
 def test_status_line_and_no_alert_within_estimate():
     e = [{"ts": DEC10, "slug": "a", "cost": 0.18}, {"ts": DEC10, "slug": "b", "cost": 0.2}, {"ts": DEC10, "slug": "b", "cost": None}]
     line, alerts = toon_modal.status(e, 0.4, DEC10, 9.5)
-    assert "2 video(s)" in line and "avg $0.19/video" in line and "est $0.15-0.25" in line and "$0 billed" in line
+    assert "2 video(s)" in line and "avg $0.19/video" in line and "est $0.15-0.25" in line and "$0.00 billed" in line
     assert alerts == []
 
 

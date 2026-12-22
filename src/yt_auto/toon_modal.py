@@ -7,7 +7,7 @@ The job script is tools/kaggle/toon_job.py itself, run by tools/modal/toon_app.p
 
 Owner rule (2026-12-21): Modal must never cost money out of pocket. Two guards, checked before every call:
   * `modal billing summary --json`: billed_cost must be 0 and this month's metered_cost below toon.modal.month_cap_usd
-    (default 20, under the Starter plan's $30 monthly credits, leaving room for billing lag);
+    (default 9.5, under the Starter plan's $30 monthly credits, leaving room for billing lag);
   * the function's own timeout (100 min) caps one call at ~$1.
 Plus the workspace spend limit the owner set on modal.com/settings/usage.
 
@@ -152,7 +152,7 @@ def month_key(ts: float) -> str:
 
 
 def status(entries: list[dict], month_cost: float, now: float, cap: float,
-           est: tuple[float, float] = EST_PER_VIDEO, alert_per_video: float = ALERT_PER_VIDEO) -> tuple[str, list[tuple[str, str]]]:
+           est: tuple[float, float] = EST_PER_VIDEO, alert_per_video: float = ALERT_PER_VIDEO, billed: float = 0.0) -> tuple[str, list[tuple[str, str]]]:
     """(weekly-report line, [(alert kind, message)]) for this month. Per video = all costed Modal jobs of one slug."""
     mk = month_key(now)
     per: dict[str, float] = {}
@@ -165,7 +165,7 @@ def status(entries: list[dict], month_cost: float, now: float, cap: float,
     avg = sum(per.values()) / len(per) if per else None
     line = (f"Modal ({mk}): ${month_cost:.2f} used of ${cap:.2f} cap, {len(per)} video(s)"
             + (f", avg ${avg:.2f}/video (est ${est[0]:.2f}-{est[1]:.2f})" if avg is not None else "")
-            + f", on pace for ${pace:.2f}; $0 billed")
+            + f", on pace for ${pace:.2f}; ${billed:.2f} billed")
     alerts = []
     if avg is not None and len(per) >= 2 and avg > alert_per_video:
         alerts.append(("over_estimate", f"Modal voice averages ${avg:.2f}/video over {len(per)} videos, above the "
@@ -204,7 +204,9 @@ def update_meter(cap: float = DEFAULT_CAP_USD, root: Path | None = None) -> str:
                 rows += json.loads(rep.stdout)
         reconcile(m["entries"], rows)
         now = time.time()
-        line, alerts = status(m["entries"], float(Decimal(str(month_summary()["metered_cost"]))), now, cap)
+        month = month_summary()
+        line, alerts = status(m["entries"], float(Decimal(str(month["metered_cost"]))), now, cap,
+                              billed=float(Decimal(str(month["billed_cost"]))))
         m["status"] = line
         for kind, msg in alerts:
             key = f"{month_key(now)}:{kind}"

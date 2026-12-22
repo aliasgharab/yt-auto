@@ -1,6 +1,6 @@
 // "Errata toons": the channel's own character painter for toon Shorts (film/TOON.md CHARACTERS).
 // Drawn on a 600x1000 card, soles at y = 975, centre x = 300. White unlit head with a heavier ink line
-// at the bottom, brow-driven faces, a thick torso "shirt", chunky limbs with two-bone IK, one hat or prop.
+// at the bottom, brow-driven faces, a thick torso "shirt", chunky jointed limbs, one hat or prop.
 export const INK = '#1b1822';
 const HEAD = '#fbfaf7', HEAD_SH = '#d9d5df';
 
@@ -33,22 +33,40 @@ type Pt = [number, number];
 export type Prop = 'whistle' | 'phone' | 'coin' | 'brochure' | 'brochureOpen' | 'cup' | 'calc' | 'envelope' | 'ticket' | 'fan' | 'check' | 'mug' | 'loupe' | 'pizza' | 'coupon' | 'page' | 'bag' | 'mic';
 const D2R = Math.PI / 180;
 
-// hand targets relative to the shoulder, for the LEFT arm (o = outward, + is away from the body; dy down)
-const ARMS: Record<Arm, [number, number]> = {
-  hang: [26, 168], hip: [34, 92], up: [58, -160], wave: [100, -118], point: [168, -12], mouth: [-46, -66],
-  ear: [38, -104], shrug: [92, 6], cross: [-78, 72], hold: [-20, 96], lean: [60, 140],
+// Elbow and hand of every arm pose, relative to the shoulder (x = outward, away from the body; y down). The elbow is
+// given, not solved from the hand's height: that used to bend it into the body and flip it in one frame mid-blend.
+// Bones are ~90 + ~86; mouth/ear are drawn foreshortened (the real elbow points at the viewer).
+const ARMS: Record<Arm, [number, number, number, number]> = {
+  hang: [36, 83, 26, 168], hip: [87, 24, 34, 92], up: [72, -54, 88, -138], wave: [83, -34, 100, -118], point: [88, 19, 168, -12],
+  mouth: [52, 44, -34, -44], ear: [76, 2, 50, -90], shrug: [45, 78, 92, 6], cross: [6, 90, -78, 72], hold: [61, 66, -20, 96],
+  lean: [71, 55, 60, 140],
 };
-const ARM_U = 90, ARM_F = 86, LEG = 250;
+/** poses whose hand touches the face: forearm and hand are drawn in front of the head */
+const OVER_FACE: Arm[] = ['mouth', 'ear'];
+const LEG = 250;
 
-const ik = (s: Pt, t: Pt, a: number, b: number, bendOut: number): [Pt, Pt] => {
-  let dx = t[0] - s[0], dy = t[1] - s[1]; let d = Math.hypot(dx, dy);
-  const maxd = a + b - 0.5; if (d > maxd) { dx *= maxd / d; dy *= maxd / d; d = maxd; }
-  const ca = (a * a + d * d - b * b) / (2 * a * d), ang = Math.atan2(dy, dx) + bendOut * Math.acos(Math.max(-1, Math.min(1, ca)));
-  const e: Pt = [s[0] + a * Math.cos(ang), s[1] + a * Math.sin(ang)];
-  return [e, [s[0] + dx, s[1] + dy]];
+const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+/** Elbow and hand of a blend of two arm poses (same frame as ARMS). The shoulder turns and the elbow opens or closes, so a
+ *  blend never flips or stretches the arm, and passes through a straight arm instead of folding the forearm back over the
+ *  upper arm (film/scripts/toon_joints.mjs --rig sweeps every pair). */
+export const armJoints = (a: Arm, b?: Arm, t = 0): {el: Pt; hand: Pt} => {
+  const k = Math.max(0, Math.min(1, t)), mix = (x: number, y: number) => x + (y - x) * k;
+  const J = [a, b ?? a].map((n) => {
+    const [ex, ey, hx, hy] = ARMS[n], up = Math.atan2(ey, ex);
+    return {up, u: Math.hypot(ex, ey), bend: wrap(Math.atan2(hy - ey, hx - ex) - up), f: Math.hypot(hx - ex, hy - ey)};
+  });
+  // a nearly closed elbow (hand at the mouth) can be reached from either side: take the side nearer to the other pose
+  for (const [m, o] of [[0, 1], [1, 0]]) if (Math.abs(J[m].bend) > 2.6) J[m].bend = J[o].bend + wrap(J[m].bend - J[o].bend);
+  const up = mix(J[0].up, J[1].up), fo = up + mix(J[0].bend, J[1].bend), u = mix(J[0].u, J[1].u), f = mix(J[0].f, J[1].f);
+  const el: Pt = [u * Math.cos(up), u * Math.sin(up)];
+  return {el, hand: [el[0] + f * Math.cos(fo), el[1] + f * Math.sin(fo)]};
 };
-const mixArm = (a: Arm, b: Arm | undefined, t: number | undefined): [number, number] => {
-  const A = ARMS[a]; if (!b || !t) return A; const B = ARMS[b]; return [A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t];
+/** Eased arm timeline: [[frame, pose], ...] -> the pose at f, turning into each new pose over `ease` frames that start at
+ *  its frame. Spread it: {...arm('R', [[0, 'hang'], [B.reveal - 3, 'point']], f)}. Never switch arm poses with a bare ternary. */
+export const arm = (side: 'L' | 'R', tl: [number, Arm][], f: number, ease = 8): Partial<Pose> => {
+  let i = 0; tl.forEach(([k], n) => { if (f >= k) i = n; });
+  const t = i ? Math.min(1, (f - tl[i][0] + 1) / ease) : 1, m = t * t * (3 - 2 * t), from = tl[Math.max(0, i - 1)][1], to = tl[i][1];
+  return side === 'L' ? {armL: from, armL2: to, mixL: m} : {armR: from, armR2: to, mixR: m};
 };
 
 // ---------- primitives ----------
@@ -248,7 +266,8 @@ export function drawToon(g: CanvasRenderingContext2D, o: Outfit, p: Pose) {
     const hip: Pt = [cx + s * 30, hipY - 8];
     let fx = cx + s * 38, fy = 970;
     if (ph >= 0) { const a = (ph + (s > 0 ? 0.5 : 0)) * Math.PI * 2; fx += Math.sin(a) * 30; fy -= Math.max(0, Math.cos(a)) * 30; }
-    const [knee, foot] = ik(hip, [fx, fy], 128, 126, s);
+    // seen from the front a lifted knee comes towards the viewer: it bows a little OUTWARD, never across the other leg
+    const foot: Pt = [fx, fy], knee: Pt = [(hip[0] + fx) / 2 + s * (4 + 0.4 * (970 - fy)), (hip[1] + fy) / 2];
     limb(g, [hip, knee, foot], 40, o.pants);
     ell(g, foot[0] + s * 10, foot[1] + 2, 34, 16, o.shoes ?? '#2b2530', 6);
   }
@@ -293,15 +312,21 @@ export function drawToon(g: CanvasRenderingContext2D, o: Outfit, p: Pose) {
     for (const s of [-1, 1]) stroke(g, [[cx + s * 16, shY - 4], [cx + s * 20, shY + 60]], 5, '#f4f0e6');
   }
   g.restore();
-  // arms (two-bone IK, elbows bend outward/down)
+  // arms: joints from the pose table; a hand on the face gets its forearm drawn again over the head
   const hands: Record<'L' | 'R', Pt> = {L: [0, 0], R: [0, 0]};
+  const overHead: (() => void)[] = [];
   for (const s of [-1, 1] as const) {
     const side = s < 0 ? 'L' : 'R';
     const sh = tilt([cx + s * 64, shY + 6]);
-    const [o2, dy] = mixArm((s < 0 ? p.armL : p.armR) ?? 'hang', s < 0 ? p.armL2 : p.armR2, s < 0 ? p.mixL : p.mixR);
-    const [el, hand] = ik(sh, [sh[0] + s * o2, sh[1] + dy], ARM_U, ARM_F, dy < -40 ? -s : s);
+    const a = (s < 0 ? p.armL : p.armR) ?? 'hang', b = s < 0 ? p.armL2 : p.armR2, t = (b && (s < 0 ? p.mixL : p.mixR)) || 0;
+    const J = armJoints(a, b, t);
+    const el: Pt = [sh[0] + s * J.el[0], sh[1] + J.el[1]], hand: Pt = [sh[0] + s * J.hand[0], sh[1] + J.hand[1]];
     limb(g, [sh, el, hand], 30, o.shirt);
     ell(g, hand[0], hand[1], 17, 17, INK); hands[side] = hand;
+    if ((t < 0.98 && OVER_FACE.includes(a)) || (t > 0.02 && b && OVER_FACE.includes(b))) overHead.push(() => {
+      stroke(g, [el, hand], 42, INK); stroke(g, [[el[0] + (sh[0] - el[0]) * 0.4, el[1] + (sh[1] - el[1]) * 0.4], el, hand], 30, o.shirt);
+      ell(g, hand[0], hand[1], 17, 17, INK);
+    });
   }
   // head (white, unlit, fixed soft shade; heavier ink at the bottom)
   const hc = tilt([cx, shY - 0.82 * R]);
@@ -312,6 +337,7 @@ export function drawToon(g: CanvasRenderingContext2D, o: Outfit, p: Pose) {
   face(g, R, p);
   hat(g, R, o, p.look ?? 0);
   g.restore();
+  overHead.forEach((draw) => draw());
   for (const k of p.props ?? []) prop(g, k, k === 'whistle' ? [hc[0] + 6, hc[1] + 0.4 * R] : k === 'phone' ? [hc[0] - R * 1.02, hc[1] + 6]
     : k === 'brochureOpen' ? [(hands.L[0] + hands.R[0]) / 2, Math.min(hands.L[1], hands.R[1]) - 30] : hands[p.propHand ?? 'R']);
   for (const k of p.propsL ?? []) prop(g, k, hands.L);
