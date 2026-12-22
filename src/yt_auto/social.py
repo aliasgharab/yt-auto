@@ -249,11 +249,25 @@ class Zernio:
         return self._req("POST", f"/posts/{post_id}/retry")[1].get("post") or {}
 
     def analytics(self, platform: str, since: datetime, until: datetime) -> list[dict]:
-        """Per-post analytics of the platform's posts published in the range:
-        [{_id, platform, publishedAt, analytics: {views, likes, comments, shares, ...}}]."""
-        q = urllib.parse.urlencode({"platform": platform, "fromDate": since.date().isoformat(),
-                                    "toDate": until.date().isoformat()})
-        return self._req("GET", f"/analytics?{q}")[1].get("posts") or []
+        """Per-post analytics of the platform's posts published in the range, every page:
+        [{_id (the analytics record), latePostId (OUR Zernio post id), platformPostUrl, analytics: {views, likes, ...}}].
+        A 202 (Zernio still syncing from the platform) returns what was read so far; the next sweep gets the rest."""
+        out: list[dict] = []
+        for page in range(1, 21):
+            q = urllib.parse.urlencode({"platform": platform, "fromDate": since.date().isoformat(),
+                                        "toDate": until.date().isoformat(), "limit": 100, "page": page})
+            try:
+                code, js = self._req("GET", f"/analytics?{q}", ok=(200, 202))
+            except ZernioError:
+                if page == 1:
+                    raise
+                break          # keep the pages already read
+            if code == 202:
+                break
+            out += js.get("posts") or []
+            if not js.get("posts") or page >= int((js.get("pagination") or {}).get("pages") or 1):
+                break
+        return out
 
     def account_insights(self, platform: str, account_id: str, since: datetime, until: datetime) -> dict:
         """{follower_count, followers_gained} for the range (latest count, sum of gains); {} if not supported."""
@@ -581,16 +595,28 @@ def sync_stats(cfg: dict, nc, now: datetime | None = None, client: "Zernio | Non
             return 0
         client = Zernio(key)
     now = now or datetime.now(timezone.utc)
-    views: dict[tuple[str, str], float] = {}
+    # Keyed by OUR Zernio post id: a list item's `_id` is the analytics record, `latePostId` is the post we created
+    # (2026-12-21: matching on `_id` never hit, so TikTok/Instagram views were never filled). Post URL as a fallback.
+    stats: dict[tuple[str, str], dict] = {}
     for p in platforms(cfg):
         try:
-            for post in client.analytics(p, now - timedelta(days=45), now):
+            got = client.analytics(p, now - timedelta(days=45), now)
+            for post in got:
                 v = views_of(post)
-                if post.get("_id") and v is not None:
-                    views[(p, post["_id"])] = v
+                if v is None:
+                    continue
+                an = post.get("analytics") or {}
+                rec = {"v": v}
+                for k, f in (("l", "likes"), ("c", "comments"), ("s", "shares")):
+                    if an.get(f) is not None:
+                        rec[k] = an[f]
+                for key in (post.get("latePostId"), post.get("_id"), post.get("platformPostUrl")):
+                    if key:
+                        stats[(p, str(key))] = rec
+            print(f"  crosspost stats: {p}: {len(got)} post(s) with analytics from Zernio", flush=True)
         except Exception as e:  # noqa: BLE001
-            log.warning("crosspost stats: %s analytics unavailable: %s", p, e)
-    if not views:
+            print(f"  crosspost stats: {p} analytics unavailable: {e}", flush=True)
+    if not stats:
         return 0
     n = 0
     for r in (rows if rows is not None else nc.query(["Scheduled", "Live"])):
@@ -599,11 +625,13 @@ def sync_stats(cfg: dict, nc, now: datetime | None = None, client: "Zernio | Non
         st = parse(r)
         changed = False
         for p, e in st["p"].items():
-            v = views.get((p, e.get("id") or ""))
-            if e.get("status") != "published" or v is None:
+            rec = stats.get((p, e.get("id") or "")) or stats.get((p, e.get("url") or ""))
+            if e.get("status") != "published" or rec is None:
                 continue
-            if e.get("v") != v:
-                e["v"], changed = v, True
+            v = rec["v"]
+            for k, val in rec.items():
+                if e.get(k) != val:
+                    e[k], changed = val, True
             t0 = _dt(e.get("first") or e.get("at"))
             if e.get("v72") is None and t0 and V72[0] <= now - t0 <= V72[1]:
                 e["v72"], changed = v, True
@@ -637,6 +665,7 @@ def week_lines(cfg: dict, rows: list[dict], now: datetime, client: "Zernio | Non
     posted: dict[str, int] = {}
     failing: dict[str, int] = {}
     views: dict[str, float] = {}
+    likes: dict[str, float] = {}
     for r in rows:
         if not r.get(COLUMN):
             continue
@@ -646,6 +675,8 @@ def week_lines(cfg: dict, rows: list[dict], now: datetime, client: "Zernio | Non
                 posted[p] = posted.get(p, 0) + 1
                 if e.get("v") is not None:
                     views[p] = views.get(p, 0.0) + float(e["v"])
+                if e.get("l") is not None:
+                    likes[p] = likes.get(p, 0.0) + float(e["l"])
             elif e.get("status") in ("failed", "gave_up") and at and at >= since:
                 failing[p] = failing.get(p, 0) + 1
     if client is None and api_key():
@@ -670,6 +701,8 @@ def week_lines(cfg: dict, rows: list[dict], now: datetime, client: "Zernio | Non
         bits = [f"{n} post" + ("" if n == 1 else "s")]
         if p in views:
             bits.append(f"{_n(views[p])} views")
+        if p in likes:
+            bits.append(f"{_n(likes[p])} likes")
         if fol.get("follower_count") is not None:
             g = fol.get("followers_gained")
             bits.append(f"{_n(fol['follower_count'])} followers" + (f" (+{g:,.0f})" if g else ""))
