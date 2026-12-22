@@ -1,0 +1,1 @@
+{"composition": "ToonEnigmarule", "format": "toon", "shots": 78, "qa_motion": {"moving_pct": 99.95, "local_moving_pct": 99.95, "dead_frames_pct": 0.05, "longest_dead_s": 0.03, "moving_area_pct": 54.43, "composition_change_s": 0.78, "hard_cuts": 2, "roll_flip_p99_deg": 2.36, "jitter_3_6hz_pct": 13.75, "result": "FAIL jitter only (13.75 vs 12.0)"}}

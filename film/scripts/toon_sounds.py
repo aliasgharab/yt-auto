@@ -1143,6 +1143,139 @@ def faxstudio():
     return mix * 0.9
 
 
+def enigmarule():
+    """Bletchley hut: a light plucked bed (G Em C D) that goes curious at 'You see', minor at 'Wrong', bright at the decode."""
+    cue, lines = cues('enigmarule')
+    F = lambda fr: fr / FPS  # noqa: E731
+    end = lines[-1]['endFrame'] + 24
+    total = end / FPS + 0.3
+    halts, strip = cue(16, 'halts'), cue(17, 'strip')
+    music = bed(total, 104, ['G', 'Em', 'C', 'D'], quiet=[(F(halts - 2), F(strip - 2))], bright_from=F(strip),
+                sections=[(F(lines[11]['startFrame']), ['Em', 'Am', 'C', 'G']), (F(lines[13]['startFrame'] + 80), ['C', 'G', 'Am', 'F']),
+                          (F(cue(15, 'wrong')), ['Am', 'Dm', 'E7', 'Am']), (F(strip), ['C', 'G', 'Am', 'F'])])
+    fx = np.zeros_like(music)
+    hit_ = lambda fr, sig, v: add(fx, sig, F(fr), v)  # noqa: E731
+    sw = lambda fr, d=0.4, v=0.4, up=True: add(fx, whoosh(d, up), F(fr) - 0.12, v)  # noqa: E731
+    # hook: typewriter keys and a bulb that is never the right one
+    for fr in (4, 30, cue(0, 'never') - 4, cue(0, 'itself') - 6):
+        hit_(fr, click(), 0.5)
+        hit_(fr + 3, glock(1568, 0.5), 0.14)
+    sw(cue(0, 'anything') - 3, 0.35, 0.35)
+    sw(cue(0, 'never') + 14, 0.3, 0.3)
+    hit_(cue(0, 'itself') - 2, pizz(196, 0.5), 0.5)
+    # context: the strip, the tray, the big number
+    sw(146, 0.4, 0.4)
+    hit_(cue(1, '158') - 1, hit(), 0.35)
+    for k in range(8):                                                     # strips patter onto the floor
+        hit_(cue(1, '158') + 8 + k * 4, step(), 0.18)
+    hit_(cue(1, '158') + 3, glock(2093, 0.6), 0.25)
+    sw(cue(1, 'possible') - 3, 0.35, 0.3)
+    # mockery
+    hit_(cue(2, 'just'), pizz(392, 0.3), 0.3)
+    hit_(cue(2, 'jokes'), boing(0.3, 400, 260), 0.2)                       # the giggle
+    sw(cue(2, "you'll") - 3, 0.3, 0.3)
+    hit_(cue(2, "you'll") + 4, thud(160), 0.2)                             # sip
+    sw(cue(2, 'ice') - 6, 0.35, 0.35)
+    # the pencil
+    hit_(cue(3, 'argue'), boing(0.4, 200, 120), 0.25)
+    hit_(cue(3, 'picks'), blip(700, 1400, 0.14), 0.4)
+    sw(cue(3, 'picks') - 6, 0.3, 0.3)
+    hit_(cue(3, 'pencil'), click(), 0.6)
+    hit_(cue(3, 'smiles'), glock(1318.5, 0.6), 0.25)
+    # weather: letters scratch in one by one
+    hit_(cue(4, 'bets') - 2, pizz(262, 0.4), 0.35)
+    for k in range(13):
+        hit_(cue(4, 'weather') + k * 4, click(), 0.22)
+    sw(cue(4, 'holds') - 4, 0.3, 0.3)
+    hit_(cue(4, 'those'), glock(1760, 0.5), 0.2)
+    # slide
+    sw(cue(5, 'slides') - 4, 0.5, 0.4)
+    hit_(cue(5, 'writes'), pizz(330, 0.3), 0.3)
+    hit_(cue(5, 'text'), glock(1568, 0.5), 0.2)
+    # slots: red X's
+    for fr in (cue(6, 'crossed', 0), cue(6, 'crossed', 1)):
+        hit_(fr - 2, hit(), 0.45)
+        hit_(fr, click(), 0.6)
+    sw(cue(6, '2') - 6, 0.3, 0.3)
+    hit_(cue(6, '1'), glock(784, 0.5), 0.22)
+    hit_(cue(6, '2'), glock(988, 0.5), 0.22)
+    hit_(cue(6, '3') + 2, chime(), 0.4)
+    # the quip
+    hit_(cue(7, 'wait'), pizz(247, 0.4), 0.45)
+    hit_(cue(7, 'beating'), boing(0.4, 260, 150), 0.25)
+    hit_(cue(7, 'pencil'), glock(1046.5, 0.5), 0.2)
+    # four survive
+    sw(cue(8, 'then') - 4, 0.3, 0.45)
+    for k in range(4):
+        hit_(cue(8, 'then') + 4 + k * 6, click(), 0.45)
+    hit_(cue(8, 'only'), glock(1568, 0.5), 0.25)
+    for k in range(4):
+        hit_(cue(8, 'slots') + k * 3, glock([1046.5, 1318.5, 1568, 2093][k], 0.7), 0.25)
+    # the walk and the machine
+    for fr in range(cue(9, 'carries'), cue(9, 'bombe'), 8):
+        hit_(fr, step(), 0.22)
+    sw(cue(9, 'carries') - 5, 0.5, 0.4)
+    hit_(cue(9, 'bombe'), glock(1568, 0.5), 0.3)
+    for k in range(10):                                                    # drums clatter
+        hit_(cue(9, 'clattering') + k * 4, click(), 0.28)
+    hit_(cue(9, 'drums'), ratchet(9, 0.04), 0.5)
+    for fr in range(cue(10, 'its'), cue(10, 'fits'), 9):
+        hit_(fr, click(), 0.22)
+    hit_(cue(10, 'hunting'), blip(500, 900, 0.3), 0.2)
+    hit_(cue(10, 'fits'), pizz(294, 0.5), 0.4)
+    # you see: the dive, the ring
+    sw(cue(11, 'you') - 8, 0.7, 0.8, up=False)
+    hit_(cue(11, 'see'), chime(), 0.5)
+    for k in range(6):
+        hit_(cue(11, 'see') + 6 + k * 6, glock([523.25, 659.25, 783.99][k % 3], 0.4), 0.1)
+    hit_(cue(11, 'turns'), click(), 0.55)
+    hit_(cue(11, 'itself') - 2, boing(0.45, 180, 90), 0.4)                 # the bulb refuses
+    # the word hovers; clashes flash
+    sw(cue(12, 'so') - 4, 0.35, 0.35)
+    hit_(cue(12, 'guessed'), glock(1318.5, 0.5), 0.22)
+    for k in range(4):
+        hit_(cue(12, 'cant') + k * 7, blip(1200, 700, 0.1), 0.3)
+    hit_(cue(12, 'match'), chime(), 0.35)
+    # slide, cross out, parking
+    sw(cue(13, 'slide') - 3, 0.5, 0.4)
+    for k, fr in enumerate((14, 25, 36, 48, 60, 71)):
+        hit_(cue(13, 'slide') + fr, click(), 0.45)
+        hit_(cue(13, 'slide') + fr - 1, thud(130), 0.2)
+    sw(cue(13, 'like') - 1, 0.35, 0.45)
+    for k in range(6):                                                     # little cars roll in
+        hit_(cue(13, 'parking') + k * 8, boing(0.3, 320, 200), 0.18)
+    hit_(cue(13, 'car'), pizz(220, 0.5), 0.4)
+    # survivors into the machine
+    sw(cue(14, 'survivors') - 1, 0.4, 0.45)
+    for k in range(4):
+        hit_(cue(14, 'survivors') + 18 + k * 7, glock([784, 988, 1175, 1568][k], 0.5), 0.25)
+        hit_(cue(14, 'survivors') + 22 + k * 7, thud(120), 0.2)
+    for fr in range(cue(14, 'settings'), cue(14, 'tests') + 10, 6):
+        hit_(fr, click(), 0.2)
+    # wrong x4: lamps die
+    for k in range(4):
+        fr = cue(15, 'wrong', k)
+        hit_(fr, boing(0.35, 220 - k * 15, 100), 0.4)
+        sw(fr - 4, 0.25, 0.3)
+    # the halt: silence
+    sw(cue(16, 'then') - 3, 0.4, 0.35)
+    hit_(cue(16, 'halts'), thud(70), 0.7)
+    hit_(cue(16, 'halts') + 2, click(), 0.35)
+    # the decode, the cheer
+    sw(cue(17, 'strip') - 4, 0.45, 0.4)
+    for k in range(13):
+        hit_(cue(17, 'decodes') + 2 + k * 2, glock(NOTE['C'] * 4 * (1 + 0.12 * (k % 5)), 0.3), 0.14)
+    hit_(cue(17, 'plain'), chime(), 0.55)
+    hit_(cue(17, 'german'), hit(), 0.5)
+    hit_(cue(17, 'german') + 1, chime(), 0.5)
+    for k in range(8):
+        hit_(cue(17, 'plain') + k * 3, glock(NOTE['G'] * 4, 0.4) * (0.6 + 0.1 * k), 0.08)
+    mix = music * 0.5 + fx
+    mix = mix[: int(total * SR)]
+    mix /= np.max(np.abs(mix)) + 1e-9
+    return mix * 0.9
+
+
 def save(name, x):
     os.makedirs(OUT, exist_ok=True)
     y = (np.clip(x, -1, 1) * 32767).astype(np.int16)

@@ -20,6 +20,8 @@ export type Outfit = {
   hatBand?: string; bow?: string;
   /** big round earrings in this colour (off by default) */
   earrings?: string;
+  /** a pencil tucked behind the right ear in this colour (off by default) */
+  pencilEar?: string;
 };
 export type Pose = {
   expr: Expr; look?: number; armL?: Arm; armR?: Arm; armL2?: Arm; armR2?: Arm; mixL?: number; mixR?: number;
@@ -163,6 +165,7 @@ function hat(g: CanvasRenderingContext2D, R: number, o: Outfit, look: number) {
   }
   g.restore();
   if (o.glasses) { for (const s of [-1, 1]) ell(g, s * 0.36 * R + look * 6, -0.02 * R, 27, 25, null, 6); stroke(g, [[-0.36 * R + 27 + look * 6, -0.06 * R], [0.36 * R - 27 + look * 6, -0.06 * R]], 6); }
+  if (o.pencilEar) { stroke(g, [[R * 0.86, -0.18 * R], [R * 1.12, -0.72 * R]], 17, INK); stroke(g, [[R * 0.88, -0.2 * R], [R * 1.1, -0.68 * R]], 9, o.pencilEar); stroke(g, [[R * 0.86, -0.18 * R], [R * 0.9, -0.1 * R]], 9, INK); }
   if (o.moustache) {
     const k = o.bushy ? 1.45 : 1;
     g.beginPath(); g.ellipse(-18 * k, 0.26 * R, 24 * k, 11 * k, 0.25, 0, Math.PI * 2); g.ellipse(18 * k, 0.26 * R, 24 * k, 11 * k, -0.25, 0, Math.PI * 2); g.fillStyle = o.hairCol ?? '#3a2a20'; g.fill(); g.lineWidth = 5; g.strokeStyle = INK; g.stroke();
