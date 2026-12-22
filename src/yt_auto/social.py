@@ -571,6 +571,28 @@ def run(cfg: dict, nc, now: datetime | None = None, client: Zernio | None = None
 
 # ---------------------------------------------------------------- stats (report + learning)
 
+def numbers_of(post: dict) -> dict:
+    """The post's analytics: top level, else (still empty there) its first platform entry."""
+    own = [post.get("analytics"), *((p or {}).get("analytics") for p in post.get("platforms") or [])]
+    own = [a for a in own if a]
+    return next((a for a in own if views_of({"analytics": a}) is not None), own[0] if own else {})
+
+
+def video_key(url) -> str:
+    """The platform's own id in a post URL: /reel/ABC/?x=1 and /p/ABC are the same post. "" for any other URL."""
+    m = re.search(r"/(?:video|reel|reels|p)/([\w-]+)", urllib.parse.urlsplit(str(url or "")).path)
+    return m.group(1) if m else ""
+
+
+def post_keys(post: dict) -> set[str]:
+    """Every id our Crosspost state could know this analytics item by."""
+    ents = [post, *(p or {} for p in post.get("platforms") or [])]
+    keys = {post.get("latePostId"), post.get("_id")}
+    for e in ents:
+        keys |= {e.get("platformPostId"), video_key(e.get("platformPostUrl"))}
+    return {str(k) for k in keys if k}
+
+
 def views_of(post: dict) -> float | None:
     an = post.get("analytics") or {}
     for k in ("views", "plays", "videoViews", "video_views"):
@@ -600,34 +622,38 @@ def sync_stats(cfg: dict, nc, now: datetime | None = None, client: "Zernio | Non
     stats: dict[tuple[str, str], dict] = {}
     for p in platforms(cfg):
         try:
-            got = client.analytics(p, now - timedelta(days=45), now)
+            got, counted = client.analytics(p, now - timedelta(days=45), now), 0
             for post in got:
-                v = views_of(post)
+                an = numbers_of(post)
+                v = views_of({"analytics": an})
                 if v is None:
                     continue
-                an = post.get("analytics") or {}
+                counted += 1
                 rec = {"v": v}
                 for k, f in (("l", "likes"), ("c", "comments"), ("s", "shares")):
                     if an.get(f) is not None:
                         rec[k] = an[f]
-                for key in (post.get("latePostId"), post.get("_id"), post.get("platformPostUrl")):
-                    if key:
-                        stats[(p, str(key))] = rec
-            print(f"  crosspost stats: {p}: {len(got)} post(s) with analytics from Zernio", flush=True)
+                for key in post_keys(post):
+                    stats[(p, key)] = rec
+            print(f"  crosspost stats: {p}: {len(got)} post(s) from Zernio, {counted} with a view count", flush=True)
         except Exception as e:  # noqa: BLE001
             print(f"  crosspost stats: {p} analytics unavailable: {e}", flush=True)
     if not stats:
         return 0
-    n = 0
+    n = published = matched = 0
     for r in (rows if rows is not None else nc.query(["Scheduled", "Live"])):
         if not r.get(COLUMN):
             continue
         st = parse(r)
         changed = False
         for p, e in st["p"].items():
-            rec = stats.get((p, e.get("id") or "")) or stats.get((p, e.get("url") or ""))
-            if e.get("status") != "published" or rec is None:
+            if e.get("status") != "published":
                 continue
+            published += 1
+            rec = stats.get((p, e.get("id") or "")) or stats.get((p, video_key(e.get("url"))))
+            if rec is None:
+                continue
+            matched += 1
             v = rec["v"]
             for k, val in rec.items():
                 if e.get(k) != val:
@@ -641,7 +667,8 @@ def sync_stats(cfg: dict, nc, now: datetime | None = None, client: "Zernio | Non
                 r[COLUMN] = dump(st)
                 n += 1
             except Exception as e:  # noqa: BLE001
-                log.warning("crosspost stats: %s not saved: %s", r.get("Title"), e)
+                print(f"  crosspost stats: {r.get('Title')} not saved: {type(e).__name__}", flush=True)
+    print(f"  crosspost stats: {matched} of {published} published posts matched, {n} row(s) updated", flush=True)
     return n
 
 

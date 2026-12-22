@@ -369,3 +369,36 @@ def test_zernio_analytics_pages_and_stops_on_202():
     z = social.Zernio("k", opener=opener)
     got = z.analytics("tiktok", NOW - timedelta(days=2), NOW)
     assert [g["_id"] for g in got] == ["r1", "r2"] and calls == [1, 2, 3]
+
+
+def test_sync_stats_matches_the_platform_id_and_reads_nested_numbers(ccfg, fake_notion, capsys):
+    """No latePostId, another URL form, and the numbers only inside `platforms`: still our post."""
+    first = (NOW - timedelta(hours=30)).isoformat()
+    rows = [{"_id": "a", "Title": "A", "Status": "Live", social.COLUMN: json.dumps({"p": {
+        "tiktok": {"status": "published", "id": "o1", "url": "https://www.tiktok.com/@x/video/772", "first": first},
+        "instagram": {"status": "published", "id": "o2", "url": "https://www.instagram.com/reel/XYZ/", "first": first}}})}]
+
+    class Z:
+        def analytics(self, platform, since, until):
+            return {"tiktok": [{"_id": "r1", "platformPostId": "772", "analytics": {"views": None},
+                                "platforms": [{"analytics": {"views": 12, "likes": 2}}]}],
+                    "instagram": [{"_id": "r2", "platformPostUrl": "https://www.instagram.com/p/XYZ/?hl=en",
+                                   "analytics": {"views": 0}},
+                                  {"_id": "r3", "platformPostUrl": None, "analytics": {"views": 99}}]}[platform]
+    nc = fake_notion(rows)
+    assert social.sync_stats(ccfg, nc, NOW, client=Z(), rows=nc.rows) == 1
+    p = social.parse(nc.rows[0])["p"]
+    assert (p["tiktok"]["v"], p["tiktok"]["l"], p["instagram"]["v"]) == (12, 2, 0)
+    assert "2 of 2 published posts matched" in capsys.readouterr().out
+
+
+def test_a_post_without_ids_never_matches(ccfg, fake_notion):
+    rows = [{"_id": "a", "Title": "A", "Status": "Live", social.COLUMN: json.dumps({"p": {
+        "tiktok": {"status": "published"}, "instagram": {"status": "published", "url": "https://www.tiktok.com/@x"}}})}]
+
+    class Z:
+        def analytics(self, platform, since, until):
+            return [{"platformPostUrl": "", "analytics": {"views": 99}},
+                    {"platformPostUrl": "https://www.tiktok.com/@x", "analytics": {"views": 99}}]
+    nc = fake_notion(rows)
+    assert social.sync_stats(ccfg, nc, NOW, client=Z(), rows=nc.rows) == 0
