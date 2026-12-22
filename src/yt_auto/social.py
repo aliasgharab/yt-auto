@@ -640,8 +640,18 @@ def sync_stats(cfg: dict, nc, now: datetime | None = None, client: "Zernio | Non
             print(f"  crosspost stats: {p} analytics unavailable: {e}", flush=True)
     if not stats:
         return 0
+    followers: dict[str, int] = {}
+    try:
+        followers = {p: int(a["followersCount"]) for p, a in client.accounts().items() if a.get("followersCount") is not None}
+    except Exception as e:  # noqa: BLE001
+        print(f"  crosspost stats: followers unavailable: {type(e).__name__}", flush=True)
+    ensure_schema(nc)   # without it Notion saves fail with KeyError: this step has its own process (2026-12-22)
+    rows = rows if rows is not None else nc.query(["Scheduled", "Live"])
+    # The account's follower count ("f") is kept on its newest post; readers take the newest one.
+    newest = {p: max((r for r in rows if (parse(r)["p"].get(p) or {}).get("status") == "published"),
+                     key=lambda r: str(parse(r)["p"][p].get("first") or ""), default={}).get("_id") for p in followers}
     n = published = matched = 0
-    for r in (rows if rows is not None else nc.query(["Scheduled", "Live"])):
+    for r in rows:
         if not r.get(COLUMN):
             continue
         st = parse(r)
@@ -654,6 +664,8 @@ def sync_stats(cfg: dict, nc, now: datetime | None = None, client: "Zernio | Non
             if rec is None:
                 continue
             matched += 1
+            if newest.get(p) == r["_id"]:
+                rec = {**rec, "f": followers[p]}
             v = rec["v"]
             for k, val in rec.items():
                 if e.get(k) != val:
