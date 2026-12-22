@@ -5,6 +5,8 @@ Fix every problem below, then stop. Do not ask questions.
 QA FAILURES (frame_NN @ seconds into the video; video frame = seconds x 30):
 $issues
 
+$images
+
 DO
 1. Read `TOON.md` (MOTION, CAMERA, CAPTIONS, QA GATE), the Short's code and, for patterns, the reference
    Short `src/toons/$reference/`.
@@ -22,16 +24,16 @@ DO
    - visual review: a broken card, a hat-only or body-part-only frame, an empty set, a stray red ring, a camera
      inside a wall: fix the shot, not the narration.
 3. Re-check: `npx tsc --noEmit -p .` and `node scripts/toon_faces.mjs $slug` (must print OK). The face check is
-   pure maths in Node — never render anything to verify a face fix. Only for MOTION GATE failures, render ONE
-   proxy (`npx remotion render $comp out/review/proxy.mp4 --scale=0.2 --gl=$gl --log=error`) through
-   `python3 scripts/qa_motion.py out/review/proxy.mp4` (must PASS, shake gate included: roll flip p99 <= 4
-   deg/frame, 3-6 Hz jitter <= 12% — calm the camera via the kit defaults and fade culled actors with
-   `alpha`, never pop them) and update `film.json`'s qa_motion numbers.
+   pure maths in Node — never render anything to verify a face fix. For MOTION GATE failures too, fix the cause
+   in the code and check it with stills: `npx remotion render` is blocked in this session, because a proxy takes ~40 min
+   on this machine and the pipeline renders and gates the full video right after you finish. The gate's limits: hard
+   cuts <= 2 (a jump between two sets counts as one), roll flip p99 <= 4 deg/frame, 3-6 Hz jitter <= 12% (calm the
+   camera via the kit defaults; fade culled actors with `alpha`, never pop them).
+   If you touched arms, `node scripts/toon_joints.mjs $slug` shows arms that snap.
 GPU RULE: `--gl=$gl` only (CPU: llvmpipe on the CI runner, swangle elsewhere); never any other `--gl` mode.
 TIME: about $minutes minutes; fix the listed problems only. RENDERS RUN IN THE FOREGROUND: each render or
 stills command is ONE Bash call you wait for. Never `ScheduleWakeup`, `Monitor`, or poll with `pgrep`/`while`
 loops — December 2026 repairs burned 20-50 of their 60 minutes doing that. Make your first code fix within
-10 minutes (stills at the reported frames are enough to see the problem); at most one proxy render in total,
-and none at all when every failure is a face-check problem.
+10 minutes (stills at the reported frames are enough to see the problem); no proxy renders at all.
 DON'T change the narration or its timing, other Shorts or films, or render the full-size video.
 Reply with one line per fix.

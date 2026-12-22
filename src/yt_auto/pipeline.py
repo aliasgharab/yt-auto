@@ -604,13 +604,13 @@ def finish(cfg: dict, nc, row: dict, job: Path, fmt: str, deadline: float | None
     qa = _qa(cfg, job)
     repair = repairer_for(fmt, row.get("Source"))
     left = int(heal.hcfg(cfg)["repairs_per_night"])
-    while qa["verdict"] == "fail" and repair is not None and left > 0 and _time_left(deadline):
+    while qa["verdict"] == "fail" and repair is not None and left > 0 and _time_left(deadline) and not heal.gave_up_tonight(job):
         left -= 1
         kind = heal.diagnose(qa_notes=qa["notes"])
         notify.event(f"{label} failed QA ({kind}), repairing", heal.fail_lines(qa["notes"])[:400])
         job = Path(repair(cfg, job, qa["notes"]) or job)
         meta = json.loads((job / "metadata.json").read_text())
-        qa = _qa_force(cfg, job)
+        qa = _qa(cfg, job) if heal.gave_up_tonight(job) else _qa_force(cfg, job)   # gave up: its saved FAIL stands
     if row.get("Source") == "film-cut":
         _fill_film_url(nc, row, job)
         meta = json.loads((job / "metadata.json").read_text())
@@ -749,10 +749,28 @@ def _restore_job(cfg: dict, row: dict) -> Path | None:
                     shutil.copy2(job / name, dest)
             except Exception as e:  # noqa: BLE001 - re-voicing is the fallback, not a restore failure
                 log.info("no %s in the %s release (will re-voice): %s", name, fmt, e)
+        if fmt == "toon":
+            _restore_render(cfg, job, f"{fmt}-{slug}")
         return job
     except Exception as e:  # noqa: BLE001 - no release yet: rebuild from the topic instead
         log.info("could not restore %s: %s", job, e)
         return None
+
+
+def _restore_render(cfg: dict, job: Path, tag: str) -> None:
+    """The finished video with its metadata and QA verdict, all three or none, so a repair that gives up on a fresh
+    runner still has them to fall back on (toon.repair_toon). Releases before 2026-12-22 have no qa.json: none."""
+    import subprocess
+    names = ("video.mp4", "metadata.json", "qa.json")
+    try:
+        for n in reversed(names):                          # small files first: an old release fails before the 60 MB
+            subprocess.run(["gh", "release", "download", tag, "-p", n, "-D", str(job), "--clobber"], cwd=cfg["_root"],
+                           check=True, capture_output=True, timeout=600)
+        (job / "qa.json").touch()                          # qa.json only counts when it is newer than the video
+    except Exception as e:  # noqa: BLE001 - best effort: the build renders anyway
+        log.info("no reviewed render in %s to fall back on: %s", tag, e)
+        for n in names:
+            (job / n).unlink(missing_ok=True)
 
 
 def heal_one(cfg: dict, nc, row: dict, attempt: int, guidance: str, feedback: list[str],

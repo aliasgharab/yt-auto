@@ -1,6 +1,7 @@
 import ast
 import importlib.util
 import json
+import os
 from pathlib import Path
 
 import pytest
@@ -429,6 +430,7 @@ def test_qa_checks_pass(tmp_path, monkeypatch):
     monkeypatch.setattr(agents, "black_gaps", lambda v, d: [])
     monkeypatch.setattr(toon, "motion_gate", lambda cfg, v, j: {"passed": True, "fails": [], "values": {"avg moving area %": 36.8}})
     monkeypatch.setattr(toon, "faces_check", lambda cfg, slug: (True, "OK"))
+    monkeypatch.setattr(toon, "joints_check", lambda cfg, slug: (True, "OK"))
     res = []
     toon.qa_checks(_cfg(tmp_path), job, lambda sev, msg: res.append((sev, msg)), {"duration_s": 55})
     assert [m for s, m in res if s != "ok"] == []
@@ -905,3 +907,226 @@ def test_director_runs_renders_in_the_foreground_without_secrets(tmp_path, monke
     assert seen["CLAUDE_CODE_DISABLE_BACKGROUND_TASKS"] == "1"
     assert seen["BASH_DEFAULT_TIMEOUT_MS"] == seen["BASH_MAX_TIMEOUT_MS"] == "3600000"
     assert "GH_TOKEN" not in seen and "KAGGLE_KEY" not in seen
+
+
+def _scene_tree(root, slug="abc"):
+    for p, text in ((f"src/toons/{slug}/story.ts", "old"), ("src/toon/cast.ts", "kit"), ("src/Root.tsx", "root"),
+                    ("scripts/toon_sounds.py", "snd")):
+        (root / p).parent.mkdir(parents=True, exist_ok=True)
+        (root / p).write_text(text)
+
+
+def _repair_env(monkeypatch, root, session, tsc=lambda *a, **k: ""):
+    monkeypatch.setattr(toon, "film_root", lambda cfg: root)
+    monkeypatch.setattr(toon, "_claude_code", session)
+    monkeypatch.setattr(toon, "_run", tsc)
+
+
+def test_a_killed_repair_restores_the_scenes(tmp_path, monkeypatch):
+    # 2026-12-18..21: repairs died in a proxy render and left half-edited scenes plus a lost video.
+    _scene_tree(tmp_path)
+
+    def killed(*a, **k):
+        (tmp_path / "src/toons/abc/story.ts").write_text("half")
+        (tmp_path / "src/toons/abc/new.ts").write_text("x")
+        (tmp_path / "src/Root.tsx").write_text("half")
+        raise toon.DirectorTimeout("toon repair", 60)
+    _repair_env(monkeypatch, tmp_path, killed)
+    with pytest.raises(toon.DirectorTimeout):
+        toon.stage_repair({}, {"slug": "abc"}, "[fail] frame_01.jpg @ 0.0s: x")
+    assert (tmp_path / "src/toons/abc/story.ts").read_text() == "old"
+    assert not (tmp_path / "src/toons/abc/new.ts").exists()
+    assert (tmp_path / "src/Root.tsx").read_text() == "root"
+
+
+def test_a_repair_that_does_not_type_check_is_rolled_back_and_a_good_one_kept(tmp_path, monkeypatch):
+    _scene_tree(tmp_path)
+    story = tmp_path / "src/toons/abc/story.ts"
+
+    def bad_tsc(*a, **k):
+        raise RuntimeError("tsc")
+    _repair_env(monkeypatch, tmp_path, lambda *a, **k: story.write_text("new"), bad_tsc)
+    with pytest.raises(RuntimeError):
+        toon.stage_repair({}, {"slug": "abc"}, "x")
+    assert story.read_text() == "old"
+    monkeypatch.setattr(toon, "_run", lambda *a, **k: "")
+    toon.stage_repair({}, {"slug": "abc"}, "x")
+    assert story.read_text() == "new"
+
+
+def test_repair_cannot_render_and_sees_the_flagged_frames(tmp_path, monkeypatch):
+    _scene_tree(tmp_path / "film")
+    (tmp_path / "job/qa_frames").mkdir(parents=True)
+    (tmp_path / "job/qa_frames/frame_10.jpg").write_text("j")
+    seen = {}
+
+    def session(cfg, prompt, *a, **k):
+        seen.update(k, prompt=prompt)
+    _repair_env(monkeypatch, tmp_path / "film", session)
+    toon.stage_repair({}, {"slug": "abc"}, "[fail] frame_10.jpg @ 73.3s: blank", tmp_path / "job")
+    assert str(tmp_path / "job/qa_frames/frame_10.jpg") in seen["prompt"] and "$images" not in seen["prompt"]
+    assert seen["deny"] == (toon.NO_RENDER,) and seen["add_dirs"] == (tmp_path / "job/qa_frames",)
+
+
+def test_denied_tools_leave_the_allow_list(tmp_path, monkeypatch):
+    cmds = []
+
+    class Stop(Exception):
+        pass
+
+    def fake_popen(cmd, **kw):
+        cmds.append(cmd)
+        raise Stop
+    monkeypatch.setattr(toon, "film_root", lambda cfg: tmp_path)
+    monkeypatch.setattr(toon, "_director_log", lambda cfg, slug: tmp_path / "d.jsonl")
+    monkeypatch.setattr(toon.subprocess, "Popen", fake_popen)
+    with pytest.raises(Stop):
+        toon._claude_code({}, "p", 60, "toon repair", deny=(toon.NO_RENDER,), add_dirs=(tmp_path,))
+    c = cmds[0]
+    assert c.count(toon.NO_RENDER) == 1 and c[c.index(toon.NO_RENDER) - 1] == "--disallowedTools"
+    assert c[c.index("--add-dir") + 1] == str(tmp_path)
+
+
+def _finished_job(tmp_path):
+    job = tmp_path / "job"
+    job.mkdir()
+    (job / "video.mp4").write_text("old video")
+    (job / "metadata.json").write_text('{"title": "T"}')
+    (job / "qa.json").write_text('{"verdict": "fail", "notes": "n"}')
+    (job / "script.json").write_text(json.dumps(_sc()))
+    return job
+
+
+def test_a_failed_rerender_puts_the_finished_video_back(tmp_path):
+    job = _finished_job(tmp_path)
+    with pytest.raises(ValueError):
+        with toon.render_or_rollback(job):
+            assert not (job / "video.mp4").exists()
+            (job / "video.mp4").write_text("broken")
+            raise ValueError
+    assert (job / "video.mp4").read_text() == "old video" and (job / "qa.json").exists()
+    with toon.render_or_rollback(job):
+        (job / "video.mp4").write_text("new video")
+    assert (job / "video.mp4").read_text() == "new video"
+    assert not (job / "qa.json").exists() and not (job / ".prev").exists()     # a new render never keeps the old verdict
+
+
+def test_repair_toon_keeps_the_video_on_a_timeout_but_fails_loudly_on_a_bug(tmp_path, monkeypatch):
+    from yt_auto import heal
+    job = _finished_job(tmp_path)
+    notes = "[fail] frame_10.jpg @ 73.3s: blank"
+
+    def boom(exc):
+        def build(*a, **k):
+            raise exc
+        return build
+    monkeypatch.setattr(toon, "build_toon", boom(toon.DirectorTimeout("toon repair", 60)))
+    assert toon.repair_toon({}, job, notes) == job
+    assert (job / "video.mp4").read_text() == "old video"
+    assert json.loads((job / "qa.json").read_text())["verdict"] == "fail"      # never turned into a pass
+    assert heal.gave_up_tonight(job)
+    monkeypatch.setattr(toon, "build_toon", boom(toon.DirectorFailed("please run /login", transient=False)))
+    with pytest.raises(toon.DirectorFailed):
+        toon.repair_toon({}, job, notes)
+    assert (job / "video.mp4").exists()
+
+
+@pytest.mark.parametrize("dies_in", ["repair", "render"])
+def test_build_keeps_and_persists_the_failed_video_when_a_repair_runs_out_of_time(tmp_path, monkeypatch, dies_in):
+    from yt_auto import heal
+    job = _finished_job(tmp_path)
+    cfg = {"_root": tmp_path, "output_dir": "out", "film": {"dir": "film"}}
+    (job / "script.json").write_text(json.dumps(_sc(description="d")))
+    renders, persisted = [], []
+
+    def render(cfg, sc, job):
+        if dies_in == "render" and renders:
+            raise toon.DirectorTimeout("toon fallback render", 5)
+        renders.append(1)
+        (job / "raw.mp4").write_text(f"render {len(renders)}")
+        return job / "raw.mp4"
+
+    def repair(*a, **k):
+        if dies_in == "repair":
+            raise toon.DirectorTimeout("toon repair", 60)
+    timings = {"duration": 90.0, "lines": []}
+    for name, fn in {"stage_voice": lambda *a: timings, "fit_length": lambda c, sc, j, t: (sc, t), "stage_direct": lambda *a: {},
+                     "faces_check": lambda *a: (True, "OK"), "stage_sounds": lambda *a: None, "stage_render": render,
+                     "master": lambda c, raw, out: out.write_text(raw.read_text()), "speech_coverage": lambda *a: 1.0,
+                     "stage_thumbnails": lambda *a: ["t"], "stage_repair": repair, "write_srt": lambda *a, **k: None,
+                     "persist_toon": lambda c, j, sc, release_only=False: persisted.append(
+                         ((j / "video.mp4").exists() and (j / "video.mp4").read_text(), release_only))}.items():
+        monkeypatch.setattr(toon, name, fn)
+    monkeypatch.setattr(toon.subprocess, "run", lambda *a, **k: type("R", (), {"stdout": "90.0", "returncode": 0})())
+    monkeypatch.setattr(agents, "ebur128", lambda v: (-14.0, -3.0))
+    monkeypatch.setattr(agents, "qa_review", lambda c, j, force=False: (
+        (j / "qa.json").write_text('{"verdict": "fail"}'), {"verdict": "fail", "notes": "[fail] frame_10.jpg @ 73.3s: blank"})[1])
+    assert toon.build_toon(cfg, None, job) == job
+    assert persisted[-1] == ("render 1", False)                                # the finished video left the runner
+    assert json.loads((job / "qa.json").read_text())["verdict"] == "fail"      # still a fail, never auto-published
+    assert json.loads((job / "metadata.json").read_text())["duration_s"] == 90.0
+    assert heal.gave_up_tonight(job)
+
+
+def test_finish_never_rejudges_or_publishes_a_video_whose_repair_gave_up(cfg, tmp_path, monkeypatch, fake_notion):
+    # While Claude is limited the visual check only warns: re-judging the kept video would have published it.
+    job = _finished_job(tmp_path)
+    (job / "job.json").write_text('{"format": "toon"}')
+    (job / "qa.json").write_text(json.dumps({"verdict": "fail", "notes": "[fail] frame_10.jpg @ 73.3s: blank"}))
+    builds = []
+
+    def build(*a, **k):
+        builds.append(1)
+        raise toon.DirectorFailed("You've hit your limit", transient=True)
+    monkeypatch.setattr(toon, "build_toon", build)
+    monkeypatch.setattr(agents, "vision_check", lambda *a: pytest.fail("the kept video was judged again"))
+    monkeypatch.setattr(pipeline, "preview", lambda *a: pytest.fail("a failed video was uploaded"))
+    nc = fake_notion([{"Title": "T", "Status": "Idea", "Format": "toon"}])
+    res = pipeline.finish(cfg, nc, nc.rows[0], job, "toon")
+    assert res["Status"] == "Failed" and "frame_10" in nc.rows[0]["QA Notes"] and builds == [1]
+    pipeline.finish(cfg, nc, nc.rows[0], job, "toon")
+    assert builds == [1]                                                       # no second repair the same night
+
+
+def test_nested_rollbacks_do_not_share_a_folder(tmp_path):
+    job = _finished_job(tmp_path)
+    with pytest.raises(ValueError):
+        with toon.render_or_rollback(job):
+            (job / "video.mp4").write_text("second")
+            with toon.render_or_rollback(job):
+                (job / "video.mp4").write_text("third")
+            raise ValueError
+    assert (job / "video.mp4").read_text() == "old video" and not list(job.glob(".prev*"))
+
+
+def test_a_dead_build_never_overwrites_the_release_video_with_an_unreviewed_one(tmp_path, monkeypatch):
+    from yt_auto import cuts
+    job, skips = _finished_job(tmp_path), []
+    monkeypatch.setattr(cuts, "persist", lambda *a, skip=(), **k: skips.append(skip))
+    cfg = {"_root": tmp_path, "film": {"dir": "film"}}
+    toon.persist_toon(cfg, job, {"slug": "abc"}, release_only=True)            # reviewed: rides along
+    os.utime(job / "qa.json", (1, 1))                                          # a newer, unreviewed video
+    toon.persist_toon(cfg, job, {"slug": "abc"}, release_only=True)
+    assert skips == [(), ("video.mp4", "metadata.json", "qa.json")]
+
+
+def test_restore_render_is_all_or_nothing(tmp_path, monkeypatch):
+    import subprocess as sp
+    have = {"qa.json", "metadata.json", "video.mp4"}
+
+    def gh(cmd, **k):
+        name = cmd[cmd.index("-p") + 1]
+        if name not in have:
+            raise sp.CalledProcessError(1, cmd)
+        (tmp_path / name).write_text("x")
+    monkeypatch.setattr(sp, "run", gh)
+    pipeline._restore_render({"_root": tmp_path}, tmp_path, "toon-abc")
+    assert toon._reviewed(tmp_path)
+    have.discard("video.mp4")
+    pipeline._restore_render({"_root": tmp_path}, tmp_path, "toon-abc")
+    assert not list(tmp_path.iterdir())
+
+
+def test_the_claude_limit_wording_counts_as_transient():
+    assert toon.claude_failure_is_transient(1, "You've hit your limit · resets 3pm", "")
+    assert toon.claude_failure_is_transient(1, "You've hit your weekly limit", "")

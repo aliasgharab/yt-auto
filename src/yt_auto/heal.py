@@ -11,6 +11,7 @@ the retries goes back to Idea (tried again next night) instead of Failed.
 
 from __future__ import annotations
 
+import json
 import logging
 import random
 import re
@@ -19,6 +20,7 @@ import socket
 import subprocess
 import time
 import urllib.error
+from pathlib import Path
 
 from . import notify
 
@@ -117,6 +119,15 @@ def fail_lines(qa_notes: str, kind: str | None = None) -> str:
     rx = {"visual": _VISUAL_RX, "audio": _AUDIO_RX, "script": _SCRIPT_RX}.get(kind or "")
     return "\n".join(ln for ln in (qa_notes or "").splitlines()
                      if ln.startswith("[fail]") and (rx is None or rx.search(ln)))
+
+
+def gave_up_tonight(job: Path) -> bool:
+    """The last repair of this job gave up: pipeline.finish then keeps its QA fail as it stands. Judging the same video
+    again could pass it (while Claude is limited the visual check only warns), and another repair would hit the same wall."""
+    try:
+        return json.loads((Path(job) / "build.json").read_text()).get("repair") == "gave_up"
+    except (OSError, ValueError):
+        return False
 
 
 def retry(fn, tries: int = 3, base: float = 5.0, sleep=time.sleep, what: str = "call", deadline: float | None = None):

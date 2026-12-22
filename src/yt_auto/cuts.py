@@ -135,8 +135,9 @@ def persist_film(cfg: dict, job: Path, sc: dict) -> str | None:
                    "Film render, script and thumbnail variants (yt-auto).")
 
 
-def persist(cfg: dict, job: Path, paths: list[str], message: str, tag: str, title: str, notes: str) -> str | None:
-    """CI only: commit `paths` back to main and upload the job's video, script and thumbnails to release `tag`."""
+def persist(cfg: dict, job: Path, paths: list[str], message: str, tag: str, title: str, notes: str,
+            skip: tuple[str, ...] = ()) -> str | None:
+    """CI only: commit `paths` back to main and upload the job's video, script and thumbnails (minus `skip`) to release `tag`."""
     if not _on_ci():
         return None
     root = cfg["_root"]
@@ -159,9 +160,9 @@ def persist(cfg: dict, job: Path, paths: list[str], message: str, tag: str, titl
             print(f"  persist: git push failed: {e}", flush=True)
     # metadata.json (title/description/tags) rides along so an intact render that failed QA can still be
     # published from its release by ticking Approve on its Failed row (pipeline.publish, owner 2026-12-20)
-    assets = [str(job / f) for f in ("video.mp4", "metadata.json", "script.json", "job.json", "voice.wav", "narration.json", "voice-timings.json",
+    assets = [str(job / f) for f in ("video.mp4", "metadata.json", "qa.json", "script.json", "job.json", "voice.wav", "narration.json", "voice-timings.json",
                                      "voice-words.json", "thumbnail.jpg", "thumbnail_b.jpg", "thumbnail_c.jpg")
-              if (job / f).exists()]
+              if f not in skip and (job / f).exists()]
     try:
         if subprocess.run(["gh", "release", "view", tag], cwd=root, capture_output=True).returncode != 0:
             subprocess.run(["gh", "release", "create", tag, "--title", title, "--notes", notes, "--latest=false"],

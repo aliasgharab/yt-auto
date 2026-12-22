@@ -637,6 +637,17 @@ def vision_check(cfg: dict, job: Path, frames, sc: dict, timing: list) -> dict:
     return _claude(prompt, cfg, SCHEMA_QA, tools="Read", add_dirs=[fdir], cwd=fdir, timeout=600)
 
 
+def stamp_frames(issues: list[dict], frames: list[tuple[Path, float]]) -> None:
+    """Add the time to every issue's frame name: "frame_10" -> "frame_10.jpg @ 73.3s". The checker names frames with or
+    without the extension; matching only "frame_10.jpg" dropped the time, and the repair director then could not tell
+    which moment was broken (2026-12-21 faxstudio, two repairs in a row)."""
+    when = {p.stem.lower(): (p.name, t) for p, t in frames}
+    for i in issues:
+        hit = when.get(Path(str(i.get("frame") or "").strip().lower()).stem)
+        if hit:
+            i["frame"] = f"{hit[0]} @ {hit[1]:.1f}s"
+
+
 def combine_qa(checks: list[tuple[str, str]], vision: dict | None, vision_error: str | None = None) -> dict:
     det = _worst(*("pass" if s == "ok" else s for s, _ in checks))
     notes = [f"[{s}] {m}" for s, m in checks if s != "ok"]
@@ -680,10 +691,7 @@ def qa_review(cfg: dict, job: Path, force: bool = False) -> dict:
             n = 24 if longform else 8 if style == "film-cut" else 12 if fmt == "toon" else None
             frames = extract_frames(job, dur, n=n) if n else extract_frames(job, dur)
             vision = vision_check(cfg, job, frames, sc, timing)
-            when = {p.name: t for p, t in frames}
-            for i in (vision or {}).get("issues", []):
-                if i.get("frame") in when:
-                    i["frame"] = f"{i['frame']} @ {when[i['frame']]:.1f}s"
+            stamp_frames((vision or {}).get("issues", []), frames)
         except Exception as e:
             verr = f"{type(e).__name__}: {str(e)[:300]}"
     if longform or fmt == "toon":
