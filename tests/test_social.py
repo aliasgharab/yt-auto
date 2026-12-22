@@ -321,3 +321,51 @@ def test_week_lines_add_followers_from_zernio(ccfg):
                     "instagram": {"follower_count": 80, "followers_gained": 0}}[p]
     assert social.week_lines(ccfg, rows, NOW, client=Z()) == [
         "TikTok: 1 post, 1,234 views, 300 followers (+55)", "Instagram: 0 posts, 80 followers"]
+
+
+def test_sync_stats_matches_zernio_list_shape_latepostid_and_url(ccfg, fake_notion):
+    """The real list: `_id` is the analytics record, `latePostId` is our post id (2026-12-21 views were never filled)."""
+    first = (NOW - timedelta(hours=30)).isoformat()
+    rows = [{"_id": "a", "Title": "A", "Status": "Live", social.COLUMN: json.dumps({"p": {
+        "tiktok": {"status": "published", "id": "ourpost1", "first": first},
+        "instagram": {"status": "published", "id": "ourpost1", "url": "https://www.instagram.com/reel/XYZ/", "first": first}}})}]
+
+    class Z:
+        def analytics(self, platform, since, until):
+            return {"tiktok": [{"_id": "rec9", "latePostId": "ourpost1",
+                                "analytics": {"views": 3100, "likes": 210, "comments": 4, "shares": 9}}],
+                    "instagram": [{"_id": "rec8", "latePostId": None, "platformPostUrl": "https://www.instagram.com/reel/XYZ/",
+                                   "analytics": {"views": 55, "likes": 6}}]}[platform]
+    nc = fake_notion(rows)
+    assert social.sync_stats(ccfg, nc, NOW, client=Z(), rows=nc.rows) == 1
+    p = social.parse(nc.rows[0])["p"]
+    assert p["tiktok"]["v"] == 3100 and p["tiktok"]["l"] == 210 and p["tiktok"]["s"] == 9
+    assert p["instagram"]["v"] == 55 and p["instagram"]["l"] == 6
+    lines = social.week_lines(ccfg, nc.rows, NOW, client=None)
+    assert "TikTok: 1 post, 3,100 views, 210 likes" in lines
+
+
+def test_zernio_analytics_pages_and_stops_on_202():
+    import io
+    calls = []
+
+    class R(io.BytesIO):
+        def __init__(self, status, body):
+            super().__init__(json.dumps(body).encode())
+            self.status = status
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+    def opener(req, timeout=0):
+        page = int(dict(x.split("=") for x in req.full_url.split("?")[1].split("&"))["page"])
+        calls.append(page)
+        if page == 3:
+            return R(202, {"syncStatus": "pending"})
+        return R(200, {"posts": [{"_id": f"r{page}", "analytics": {"views": page}}], "pagination": {"page": page, "pages": 5}})
+    z = social.Zernio("k", opener=opener)
+    got = z.analytics("tiktok", NOW - timedelta(days=2), NOW)
+    assert [g["_id"] for g in got] == ["r1", "r2"] and calls == [1, 2, 3]

@@ -95,10 +95,11 @@ vertical videos cross-post to TikTok + Instagram as they go Live on YouTube.
   log-only, with no phone pushes.
 - **Tidy:** once a video is on every platform (or has given up), or its row is rejected, its file is deleted from
   the release.
-- **Stats:** the 6-hourly stats sweep pulls each post's views from Zernio into the Crosspost column (`v`, plus a
-  `v72` snapshot taken 72-96 h after posting). The learning loop scores TikTok and Instagram on `v72`, next to
+- **Stats:** the 6-hourly stats sweep pulls each post's views, likes, comments and shares from Zernio into the
+  Crosspost column (`v`, `l`, `c`, `s`, plus a `v72` snapshot taken 72-96 h after posting). Posts are matched on
+  Zernio's `latePostId` (our post id; the list's `_id` is the analytics record), else the post URL. The learning loop scores TikTok and Instagram on `v72`, next to
   YouTube (`learning.platform_weights`: YouTube 0.6, TikTok 0.2, Instagram 0.2).
-- **Weekly report:** one line per platform, e.g. `TikTok: 7 posts, 8,900 views, 300 followers (+55)`.
+- **Weekly report:** one line per platform, e.g. `TikTok: 7 posts, 8,900 views, 610 likes, 300 followers (+55)`.
 - **Dry run:** `uv run yt-auto crosspost --dry-run` lists what's due and prints the captions, without posting.
 
 The **Crosspost** column holds JSON like
