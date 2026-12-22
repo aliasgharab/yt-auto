@@ -409,7 +409,7 @@ def test_sync_stats_saves_through_the_real_notion_mapping_and_keeps_followers(cc
     from yt_auto import notion
     monkeypatch.setattr(notion, "PROPS", {k: v for k, v in notion.PROPS.items() if k != social.COLUMN})
     rows = [{"Title": t, "Status": "Live", social.COLUMN: json.dumps({"p": {"tiktok": {
-        "status": "published", "id": t, "first": (NOW - timedelta(hours=h)).isoformat()}}})} for t, h in (("old", 90), ("new", 20))]
+        "status": "published", "id": t, "first": (NOW - timedelta(hours=h)).isoformat()}}})} for t, h in (("old", 90), ("new", 20), ("unlisted", 1))]
 
     class Z:
         def analytics(self, platform, since, until):
@@ -421,5 +421,5 @@ def test_sync_stats_saves_through_the_real_notion_mapping_and_keeps_followers(cc
     save = nc.update_row
     nc.update_row = lambda rid, vals: (notion.to_props(vals), save(rid, vals))[1]
     assert social.sync_stats(ccfg, nc, NOW, client=Z()) == 2
-    old, new = (social.parse(r)["p"]["tiktok"] for r in nc.rows)
+    old, new = (social.parse(r)["p"]["tiktok"] for r in nc.rows[:2])
     assert old["v"] == new["v"] == 3 and new["f"] == 12 and "f" not in old
