@@ -393,10 +393,12 @@ def test_sync_stats_matches_the_platform_id_and_reads_nested_numbers(ccfg, fake_
 
 
 def test_a_post_without_ids_never_matches(ccfg, fake_notion):
-    rows = [{"_id": "a", "Title": "A", "Status": "Live", social.COLUMN: json.dumps({"p": {"tiktok": {"status": "published"}}})}]
+    rows = [{"_id": "a", "Title": "A", "Status": "Live", social.COLUMN: json.dumps({"p": {
+        "tiktok": {"status": "published"}, "instagram": {"status": "published", "url": "https://www.tiktok.com/@x"}}})}]
 
     class Z:
         def analytics(self, platform, since, until):
-            return [{"platformPostUrl": "", "analytics": {"views": 99}}]
+            return [{"platformPostUrl": "", "analytics": {"views": 99}},
+                    {"platformPostUrl": "https://www.tiktok.com/@x", "analytics": {"views": 99}}]
     nc = fake_notion(rows)
     assert social.sync_stats(ccfg, nc, NOW, client=Z(), rows=nc.rows) == 0

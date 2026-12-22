@@ -579,8 +579,9 @@ def numbers_of(post: dict) -> dict:
 
 
 def video_key(url) -> str:
-    """The platform's own id at the end of a post URL: /reel/ABC/?x=1 and /p/ABC are the same post."""
-    return urllib.parse.urlsplit(str(url or "")).path.rstrip("/").rpartition("/")[2]
+    """The platform's own id in a post URL: /reel/ABC/?x=1 and /p/ABC are the same post. "" for any other URL."""
+    m = re.search(r"/(?:video|reel|reels|p)/([\w-]+)", urllib.parse.urlsplit(str(url or "")).path)
+    return m.group(1) if m else ""
 
 
 def post_keys(post: dict) -> set[str]:

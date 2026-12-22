@@ -447,11 +447,13 @@ def ensure_schema(nc) -> None:
         nc.ensure_props(SCHEMA)
 
 
-def _sync_social(cfg: dict, nc, now: datetime, rows: list[dict], summary: dict) -> None:
-    """TikTok / Instagram views (Zernio) for the weekly report, the desktop card and the learning loop's 72 h scores."""
+def _sync_social(cfg: dict, nc, now: datetime, summary: dict) -> None:
+    """TikTok / Instagram views (Zernio) for the weekly report, the desktop card and the learning loop's 72 h scores.
+    Does not reuse the sweep's rows: they are minutes old, and saving a stale Crosspost cell could undo a post that a
+    publish run just recorded (and post it twice). sync_stats reads the rows again right before it writes."""
     try:
         from . import social
-        summary["social"] = social.sync_stats(cfg, nc, now, rows=rows)
+        summary["social"] = social.sync_stats(cfg, nc, now)
     except Exception as e:  # noqa: BLE001
         log.warning("crosspost stats sync failed: %s", e)
 
@@ -469,7 +471,7 @@ def sweep(cfg: dict, nc, yt, now: datetime | None = None, due_only: bool = False
         last = max((_aware(r.get("Stats Updated")) for r in rows if r.get("Stats Updated")), default=None)
         stale = last is None or now - last >= timedelta(hours=a["sweep_hours"])
         if not stale and not any_due(rows, now):
-            _sync_social(cfg, nc, now, rows, summary)   # TikTok/Instagram counts stay fresh between sweeps
+            _sync_social(cfg, nc, now, summary)   # TikTok/Instagram counts stay fresh between sweeps
             return summary
         rows = [r for r in rows if (age_hours(r, now) or 0) <= a["active_days"] * 24]
     summary["ran"] = True
@@ -579,5 +581,5 @@ def sweep(cfg: dict, nc, yt, now: datetime | None = None, due_only: bool = False
             nc.replace_page_text(new)
     except Exception as e:   # the board is a convenience; never fail the sweep over it
         log.warning("could not update the What Works scoreboard: %s", e)
-    _sync_social(cfg, nc, now, rows, summary)
+    _sync_social(cfg, nc, now, summary)
     return summary
