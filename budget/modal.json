@@ -26,9 +26,16 @@
    "job": "voice",
    "slug": "enigmarule",
    "app_id": "ap-N8yrMXfv7StXFhKMGRGziw",
-   "cost": 0.125
+   "cost": 0.1392
+  },
+  {
+   "ts": 1797952144.9099436,
+   "job": "voice",
+   "slug": "eniactubes",
+   "app_id": "ap-hPjxMJulx3up5K1sCYRTAP",
+   "cost": 0.1236
   }
  ],
  "alerted": {},
- "status": "Modal (2026-12): $0.71 used of $9.50 cap, 2 video(s), avg $0.28/video (est $0.15-0.25), on pace for $1.01; $0.00 billed"
+ "status": "Modal (2026-12): $0.83 used of $9.50 cap, 3 video(s), avg $0.23/video (est $0.15-0.25), on pace for $1.18; $0.00 billed"
 }
