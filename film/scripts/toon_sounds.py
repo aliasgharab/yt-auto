@@ -1276,6 +1276,119 @@ def enigmarule():
     return mix * 0.9
 
 
+def eniactubes():
+    """ENIAC's tubes: a light ukulele-and-glock bed in G at 104 bpm, a low electric hum under the night hall, ticking
+    during the stopwatch, a mood shift (minor) on "No. That's the twist", bright again at the glass room. SFX from cues()."""
+    cue, lines = cues('eniactubes')
+    F = lambda fr: fr / FPS  # noqa: E731
+    end = lines[-1]['endFrame'] + 26
+    total = end / FPS + 0.3
+    twist, glassr, finale = F(cue(12, 'no')), F(cue(16, 'you')), F(lines[20]['startFrame'])
+    music = bed(total, 104, ['G', 'Em', 'C', 'D'], quiet=[(F(cue(0, 'nobody')), F(cue(0, 'nobody')) + 0.5)],
+                bright_from=glassr, sections=[(F(cue(8, 'not')), ['Em', 'C', 'G', 'D']),          # the long night: gentler
+                                              (twist, ['Em', 'Bm', 'C', 'D']),                    # the twist: a doubtful minor
+                                              (glassr, ['C', 'G', 'Am', 'D']),                    # "You see,": curious, bright
+                                              (finale, ['G', 'D', 'Em', 'C'])])                   # the quiet orange room
+    fx = np.zeros_like(music)
+    hit_ = lambda fr, sig, v: add(fx, sig, F(fr), v)  # noqa: E731
+    # the electric hum of the lit tubes (night hall + finale)
+    t = secs(total)
+    hum = (np.sin(2 * np.pi * 110 * t) + 0.5 * np.sin(2 * np.pi * 220 * t) + 0.2 * np.sin(2 * np.pi * 330 * t)) * 0.03
+    gate = np.clip((t - F(cue(8, 'not'))) / 1.5, 0, 1) * np.clip((F(cue(11, 'wait')) - t) / 0.5, 0, 1) + np.clip((t - finale) / 1.0, 0, 1)
+    fx += hum * np.clip(gate, 0, 1)
+    # hook: the hand reaches, the guard clanks
+    add(fx, whoosh(0.5), 0.0, 0.35)
+    hit_(cue(0, 'nobody') - 1, hit(), 0.8)
+    hit_(cue(0, 'nobody') + 2, glock(1318.5, 0.5), 0.22)
+    hit_(cue(0, 'survived') - 6, whoosh(0.3), 0.4)
+    # the rows light up, one blip each
+    for k in range(8):
+        hit_(cue(1, 'ENIAC') + 6 + k * 7, coin(1500 + k * 90), 0.14)
+    add(fx, whoosh(0.5, up=False), F(lines[1]['startFrame']) - 0.1, 0.45)                 # pull-back reveal
+    hit_(cue(1, 'lightbulb'), chime(), 0.35)
+    for fr in (cue(2, 'skeptics') + 12, cue(2, 'skeptics') + 22, cue(2, 'not') + 26):     # giggles: three descending toots
+        hit_(fr, pizz(880, 0.2), 0.3)
+    hit_(cue(2, 'chandelier') - 12, whoosh(0.4, up=False), 0.35)
+    hit_(cue(2, 'chandelier'), glock(2093, 0.9), 0.3)                                     # the chandelier tinkles
+    for k in range(5):
+        hit_(cue(2, 'chandelier') + 2 + k * 3, glock(1568 + k * 200, 0.4), 0.1)
+    for k in range(4):
+        hit_(cue(3, 'another') + 8 + k * 4, boing(0.2, 400 - k * 30, 280), 0.18)          # the cackle
+    hit_(cue(3, 'crate') - 2, step(), 0.5)
+    hit_(cue(3, 'spare'), chime(), 0.22)
+    hit_(cue(4, 'stopwatch') - 2, click(), 0.5)
+    hit_(cue(4, 'give'), click(), 0.9)                                                     # the stopwatch starts
+    hit_(cue(4, 'smirks'), pizz(196, 0.5), 0.45)
+    for fr in range(cue(8, 'not'), cue(9, 'frowning') + 20, 30):                           # a clock ticks
+        hit_(fr, click(), 0.25 if (fr // 30) % 2 else 0.18)
+    add(fx, whoosh(0.35), F(lines[5]['startFrame']) - 0.1, 0.35)
+    hit_(cue(5, 'out'), hit(), 0.8)                                                        # the bulb pops
+    hit_(cue(5, 'out') + 1, whistle(0.2, 3200), 0.12)
+    hit_(cue(5, 'out') + 4, boing(0.4, 300, 180), 0.25)
+    add(fx, whoosh(0.4), F(lines[6]['startFrame']) - 0.2, 0.5)                             # foreground wipe
+    hit_(cue(6, 'shut'), boing(0.5, 220, 70), 0.3)                                         # the racks wind down
+    hit_(cue(6, 'opposite') - 4, click(), 0.8)                                             # the guard slides
+    hit_(cue(6, 'opposite'), chime(), 0.35)
+    hit_(cue(7, 'thing'), glock(1046.5, 0.7), 0.3)                                         # the tag is hung
+    hit_(cue(7, 'thing') + 4, step(), 0.4)
+    hit_(cue(7, 'never'), pizz(262, 0.4), 0.4)
+    add(fx, whoosh(1.0, up=False), F(cue(8, 'not')) - 0.2, 0.4)                            # lights fade out
+    hit_(cue(8, 'orange'), glock(1568, 1.0), 0.18)
+    hit_(cue(9, 'pass'), chime(), 0.5)                                                     # ten minutes
+    hit_(cue(9, 'doubter'), pizz(196, 0.4), 0.35)
+    add(fx, whoosh(0.4), F(lines[10]['startFrame']) - 0.3, 0.55)                           # whip to the clock
+    for k in range(6):
+        hit_(cue(10, 'hour') + k * 7, click(), 0.3)
+    hit_(cue(10, 'then'), boing(0.5, 150, 220), 0.25)                                      # the yawn
+    add(fx, whoosh(0.45), F(lines[11]['startFrame']) - 0.2, 0.45)
+    hit_(cue(11, 'wait'), glock(1318.5, 0.5), 0.3)
+    hit_(cue(11, 'wear'), pizz(220, 0.5), 0.4)
+    hit_(cue(12, 'no'), pizz(196, 0.6), 0.55)
+    hit_(cue(12, 'twist'), glock(1046.5, 0.8), 0.3)
+    hit_(cue(12, 'switching') + 2, click(), 0.9)                                           # the switch is flicked
+    hit_(cue(12, 'on'), hit(), 0.8)                                                        # pop
+    hit_(cue(12, 'on') + 1, whistle(0.2, 3400), 0.1)
+    hit_(cue(13, 'one'), boing(0.4, 260, 150), 0.3)
+    hit_(cue(14, 'technicians'), step(), 0.4)
+    for k in range(4):
+        hit_(cue(14, 'technicians') + 18 + k * 9, step(), 0.25)                            # climbing the ladder
+    hit_(cue(14, 'swapped'), click(), 0.9)
+    hit_(cue(14, 'swapped') + 3, chime(), 0.4)
+    for k in range(6):
+        hit_(cue(14, 'going') - 2 + k * 4, shaker(0.05) * 3, 0.25)                         # applause
+    hit_(cue(15, 'beats'), whoosh(0.2, up=False), 0.3)
+    hit_(cue(15, 'beats') + 14, hit(), 0.8)                                                # stopwatch cracks
+    hit_(cue(15, 'beats') + 15, glock(2637, 0.4), 0.2)
+    add(fx, whoosh(0.5, up=False), F(cue(15, 'nearly')) + 0.2, 0.6)                        # the dive into the glass
+    hit_(cue(16, 'you'), chime(), 0.55)                                                    # the red ring
+    hit_(cue(16, 'see') + 4, pizz(392, 0.4), 0.3)
+    hit_(cue(16, 'brittle'), glock(2093, 0.7), 0.2)
+    hit_(cue(17, 'switching'), whoosh(0.4), 0.5)
+    hit_(cue(17, 'switching') + 3, boing(0.4, 500, 300), 0.3)                              # heat blasts
+    hit_(cue(17, 'pouring') - 4, whoosh(0.4, up=False), 0.3)                               # the kettle pours
+    for k in range(10):
+        hit_(cue(17, 'pouring') + 4 + k * 3, coin(900 + 40 * k), 0.07)
+    hit_(cue(17, 'glass') + 2, hit(), 0.7)                                                 # crack
+    hit_(cue(17, 'glass') + 3, glock(3136, 0.4), 0.25)
+    hit_(cue(17, 'glass') + 2, whistle(0.12, 3800), 0.1)
+    for k in range(8):
+        hit_(cue(18, '17000') + 4 + k * 9, click(), 0.55)                                  # filaments snap, one by one
+        hit_(cue(18, '17000') + 5 + k * 9, glock(1568 + k * 160, 0.3), 0.14)
+    hit_(cue(18, 'cracks'), hit(), 0.6)
+    hit_(cue(19, 'cold'), pizz(196, 0.5), 0.35)
+    hit_(cue(19, 'warm'), glock(1046.5, 0.9), 0.28)
+    hit_(cue(19, 'glow'), chime(), 0.35)
+    add(fx, whoosh(0.5, up=False), F(lines[20]['startFrame']) - 0.1, 0.4)
+    hit_(cue(20, 'room'), glock(784, 1.4), 0.25)
+    for k in range(5):
+        hit_(cue(20, 'glows') + k * 12, glock([523.25, 659.25, 783.99, 987.77, 1046.5][k], 1.0), 0.1)
+    hit_(cue(20, 'breathing'), chime(), 0.3)
+    mix = music * 0.5 + fx
+    mix = mix[: int(total * SR)]
+    mix /= np.max(np.abs(mix)) + 1e-9
+    return mix * 0.9
+
+
 def save(name, x):
     os.makedirs(OUT, exist_ok=True)
     y = (np.clip(x, -1, 1) * 32767).astype(np.int16)

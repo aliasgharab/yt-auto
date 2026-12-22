@@ -1,0 +1,1 @@
+{"composition": "ToonEniactubes", "format": "toon", "shots": 82, "qa_motion": {"moving_pct": 99.92, "local_moving_pct": 99.89, "dead_frames_pct": 0.08, "longest_dead_s": 0.07, "moving_area_pct": 52.87, "composition_change_s": 1.14, "hard_cuts": 2, "roll_flip_p99_deg": 1.19, "jitter_3_6hz_pct": 15.48, "result": "FAIL (jitter 15.48 > 12 after 3 proxy renders)"}}
