@@ -1,0 +1,1 @@
+{"composition": "ToonMove37", "format": "toon", "shots": 78, "qa_motion": {"result": "PASS", "moving_pct": 98.90, "local_moving_pct": 98.72, "dead_frames_pct": 1.10, "longest_dead_s": 0.50, "moving_area_pct": 38.65, "composition_change_s": 1.18, "hard_cuts": 2, "roll_flip_p99": 0.65, "shake_px": 0.12, "worst_2s_shake_px": 0.64}}

@@ -1,6 +1,7 @@
 import {Composition, Folder} from 'remotion';
 import {ToonPurifierfree, ToonPurifierfree_DURATION} from './toons/purifierfree/Short';
 import {ToonPhreak, PHREAK_DURATION} from './toons/phreak/Phreak';
+import {ToonMove37, ToonMove37_DURATION} from './toons/move37/Short';
 import {ToonWormrule, ToonWormrule_DURATION} from './toons/wormrule/Short';
 import {ToonEniactubes, ToonEniactubes_DURATION} from './toons/eniactubes/Short';
 import {ToonEnigmarule, ToonEnigmarule_DURATION} from './toons/enigmarule/Short';
@@ -72,6 +73,7 @@ export const RemotionRoot: React.FC = () => {
         <Composition id="ToonEnigmarule" component={ToonEnigmarule} defaultProps={{thumb: false}} durationInFrames={ToonEnigmarule_DURATION} fps={30} width={1080} height={1920} />
         <Composition id="ToonEniactubes" component={ToonEniactubes} defaultProps={{thumb: false}} durationInFrames={ToonEniactubes_DURATION} fps={30} width={1080} height={1920} />
         <Composition id="ToonWormrule" component={ToonWormrule} defaultProps={{thumb: false}} durationInFrames={ToonWormrule_DURATION} fps={30} width={1080} height={1920} />
+        <Composition id="ToonMove37" component={ToonMove37} defaultProps={{thumb: false}} durationInFrames={ToonMove37_DURATION} fps={30} width={1080} height={1920} />
         {/* TOONS (yt-auto's toon builder adds new <Composition> lines above this marker) */}
       </Folder>
       <Folder name="Style-tests">

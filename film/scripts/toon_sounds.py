@@ -1513,6 +1513,111 @@ def wormrule():
     return mix * 0.9
 
 
+def move37():
+    """AlphaGo's move 37: a calm D-major pluck bed at 104 bpm (a hushed tournament hall), doubt in the corridor, curious
+    minor-ish shelves in the simulation, a bright turn at "Because it is not wrong", and a warm ending."""
+    cue, lines = cues('move37')
+    F = lambda fr: fr / FPS  # noqa: E731
+    LS = lambda i: lines[i]['startFrame']  # noqa: E731
+    end = lines[-1]['endFrame'] + 24
+    total = end / FPS + 0.3
+    music = bed(total, 104, ['D', 'Bm', 'G', 'A'], quiet=[(F(cue(7, 'leaves')), F(LS(8)))], bright_from=F(LS(11)),
+                sections=[(F(cue(7, 'about')), ['Bm', 'Em', 'Bm', 'A']),          # the corridor: doubt
+                          (F(LS(9)), ['D', 'G', 'Bm', 'A']),
+                          (F(LS(11)), ['G', 'D', 'A', 'D']),                       # the twist: bright
+                          (F(cue(13, 'see')), ['Em', 'A', 'F#m', 'Bm']),          # "You see,": curious
+                          (F(LS(14)), ['D', 'A', 'G', 'D']),                       # the driver: jaunty
+                          (F(LS(17)), ['G', 'A', 'D', 'D'])])                      # the ending
+    fx = np.zeros_like(music)
+    hit_ = lambda fr, sig, v: add(fx, sig, F(fr), v)  # noqa: E731
+    wh = lambda fr, d=0.35, v=0.4, up=True: add(fx, whoosh(d, up), max(0, F(fr) - 0.1), v)  # noqa: E731
+    # L0 hook: the stone clicks onto the board, pens drop, camera flashes
+    wh(2, 0.4, 0.35)
+    hit_(cue(0, 'stone') + 2, click(), 0.8)
+    hit_(cue(0, 'stone') + 3, glock(1318.5, 0.5), 0.3)
+    for k in range(3):
+        hit_(46 + k * 4 + 14, step(), 0.2)
+    hit_(cue(0, 'blunder'), pizz(146.8, 0.5), 0.45)
+    hit_(cue(0, 'wins'), chime(), 0.4)
+    # L1-L3
+    wh(150, 0.5, 0.4, up=False)
+    hit_(cue(1, 'lee'), glock(1174.7, 0.6), 0.25)
+    hit_(cue(1, 'alphago'), pizz(220, 0.5), 0.4)
+    for i in range(8):
+        hit_(cue(2, 'then') + i * 3, click(), 0.28)                           # portraits flip
+    hit_(cue(2, 'winning'), chime(), 0.3)
+    for i in range(6):
+        hit_(cue(3, 'cameras') + i * 5, click(), 0.2)                         # camera shutters and swivels
+    wh(cue(3, 'cameras') - 2, 0.4, 0.3)
+    # L4 Move 37
+    hit_(cue(4, 'move'), glock(1568, 0.7), 0.3)
+    wh(cue(4, 'drops') - 2, 0.35, 0.35, up=False)
+    hit_(cue(4, 'stone') - 2, click(), 0.85)
+    hit_(cue(4, 'fifth'), pizz(196, 0.5), 0.35)
+    # L5-L6 mockery
+    hit_(cue(5, 'wince'), boing(0.5, 220, 140), 0.3)
+    hit_(cue(5, 'typo'), click(), 0.4)
+    hit_(cue(5, 'sneezed'), boing(0.4, 600, 200), 0.35)
+    hit_(cue(5, 'keyboard'), thud(), 0.5)
+    hit_(cue(6, 'beginner'), boing(0.5, 300, 520), 0.4)
+    for i in range(4):
+        hit_(cue(6, 'very') + i * 6, blip(), 0.14)
+    # L7-L9 the walk out, the empty chair, the return
+    for fr in range(cue(7, 'leaves'), cue(7, 'about'), 7):
+        hit_(fr, step(), 0.26)
+    wh(cue(7, 'about') - 6, 0.5, 0.5)
+    for i in range(8):
+        hit_(cue(8, 'clock') + i * 6, click(), 0.2)                           # the clock ticks
+    wh(LS(8) - 4, 0.5, 0.4, up=False)
+    for fr in range(LS(9), cue(9, 'sits'), 7):
+        hit_(fr, step(), 0.24)
+    hit_(cue(9, 'sits'), thud(), 0.3)
+    hit_(cue(9, 'cat'), pizz(130.8, 0.8), 0.3)
+    # L10-L11 the doubt, then the reveal
+    hit_(cue(10, 'wait'), pizz(110, 0.5), 0.5)
+    hit_(cue(11, 'because'), chime(), 0.45)
+    for k in range(7):
+        hit_(cue(11, 'ties') - 6 + k * 4, glock([659.25, 783.99, 987.77, 880.0][k % 4], 0.5), 0.14)
+    hit_(cue(11, 'wins'), glock(1174.7, 0.8), 0.3)
+    # L12 the odds
+    wh(LS(12) - 4, 0.4, 0.5)
+    hit_(cue(12, 'rated'), glock(1568, 0.6), 0.3)
+    hit_(cue(12, '1') - 2, register(), 0.4)
+    # L13 the dive and the simulations
+    add(fx, whoosh(0.8, up=False), F(cue(13, 'see')) - 0.5, 0.8)
+    hit_(cue(13, 'see') + 4, chime(), 0.5)
+    for k in range(22):
+        fr = cue(13, 'learned') + k * 7
+        hit_(fr, glock([523.25, 659.25, 783.99, 987.77][k % 4], 0.35), 0.1)
+    for k in range(8):
+        hit_(cue(13, 'simulating') + k * 4, blip(), 0.1)
+    hit_(cue(13, 'favoring'), glock(1760, 0.7), 0.3)
+    # L14-L15 the driver
+    wh(LS(14) - 6, 0.55, 0.55)
+    hit_(cue(14, 'skips'), boing(0.5, 200, 340), 0.3)
+    wh(cue(14, 'testing'), 0.5, 0.35)
+    hit_(cue(14, 'street'), glock(1318.5, 0.5), 0.25)
+    for k in range(5):
+        hit_(cue(15, 'habit') + k * 9, boing(0.25, 330, 300), 0.22)           # honks
+    hit_(cue(15, 'wins'), register(), 0.45)
+    hit_(cue(15, 'wins') + 3, chime(), 0.4)
+    # L16 the series, the slap
+    wh(LS(16) - 6, 0.5, 0.5)
+    for k in range(5):
+        hit_(cue(16, 'loses') + k * 6, click(), 0.3)
+    hit_(cue(16, 'surprises') + 1, hit(), 0.85)
+    hit_(cue(16, 'surprises') + 3, boing(0.5, 220, 120), 0.3)
+    # L17 the ending
+    hit_(LS(17), glock(1568, 0.8), 0.3)
+    wh(cue(17, 'bends') - 8, 0.8, 0.5, up=False)
+    hit_(cue(17, 'bends'), boing(1.0, 140, 70), 0.5)
+    hit_(cue(17, 'around') + 4, chime(), 0.45)
+    mix = music * 0.5 + fx
+    mix = mix[: int(total * SR)]
+    mix /= np.max(np.abs(mix)) + 1e-9
+    return mix * 0.9
+
+
 def save(name, x):
     os.makedirs(OUT, exist_ok=True)
     y = (np.clip(x, -1, 1) * 32767).astype(np.int16)
