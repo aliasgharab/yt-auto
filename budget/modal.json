@@ -33,9 +33,16 @@
    "job": "voice",
    "slug": "eniactubes",
    "app_id": "ap-hPjxMJulx3up5K1sCYRTAP",
-   "cost": 0.1236
+   "cost": 0.134
+  },
+  {
+   "ts": 1798010513.9753907,
+   "job": "voice",
+   "slug": "wormrule",
+   "app_id": "ap-dD5mLzzVW3wkd8SdD2GZai",
+   "cost": 0.0954
   }
  ],
  "alerted": {},
- "status": "Modal (2026-12): $0.83 used of $9.50 cap, 3 video(s), avg $0.23/video (est $0.15-0.25), on pace for $1.18; $0.00 billed"
+ "status": "Modal (2026-12): $0.92 used of $9.50 cap, 4 video(s), avg $0.20/video (est $0.15-0.25), on pace for $1.23; $0.00 billed"
 }
