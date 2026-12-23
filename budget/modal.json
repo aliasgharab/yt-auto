@@ -40,9 +40,16 @@
    "job": "voice",
    "slug": "wormrule",
    "app_id": "ap-dD5mLzzVW3wkd8SdD2GZai",
-   "cost": 0.0954
+   "cost": 0.1041
+  },
+  {
+   "ts": 1798017864.6846747,
+   "job": "voice",
+   "slug": "move37",
+   "app_id": "ap-EX7LWkj5DnUyoStQSnqez8",
+   "cost": 0.0922
   }
  ],
  "alerted": {},
- "status": "Modal (2026-12): $0.92 used of $9.50 cap, 4 video(s), avg $0.20/video (est $0.15-0.25), on pace for $1.23; $0.00 billed"
+ "status": "Modal (2026-12): $1.04 used of $9.50 cap, 5 video(s), avg $0.18/video (est $0.15-0.25), on pace for $1.40; $0.00 billed"
 }
