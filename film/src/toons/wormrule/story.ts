@@ -229,7 +229,7 @@ const SHOTS: Shot[] = [
   raw(B.if9 - 4, n(1.5, 1.8, -1.9), n(0.2, 1.7, -4.3), 38, {roll: 2, move: 10}),
   raw(B.leave - 6, n(-3.0, 1.0, 0.0), n(-0.5, 0.5, -3.0), 46, {roll: -3, move: 10, drift: {orbit: 12}}),
   raw(B.but10 - 2, n(2.4, 1.3, 0.8), n(-0.9, 0.7, -2.4), 44, {roll: 2, move: 11}),
-  raw(B.lie - 6, n(1.7, 1.6, -2.2), n(0.2, 1.6, -4.3), 36, {roll: -2, move: 10, drift: {orbit: -10}}),
+  raw(B.lie - 6, n(1.0, 1.3, 1.6), n(-0.6, 1.2, -2.6), 50, {roll: -2, move: 10, drift: {orbit: -10}}),
   raw(B.in7 - 8, n(1.3, 0.9, 0.5), n(-0.1, 0.35, -0.9), 36, {roll: 3, move: 10, drift: {orbit: 10}}),
   raw(B.copies10 - 4, n(2.8, 1.4, 1.3), n(-0.3, 0.55, -1.4), 46, {roll: -2, move: 10}),
   raw(B.anyway - 4, n(3.0, 2.8, 3.3), n(0.0, 0.5, -1.5), 54, {roll: 2, move: 10}),
