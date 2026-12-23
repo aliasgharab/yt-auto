@@ -36,27 +36,39 @@ def _load_qa_motion():
     return mod
 
 
-def test_shake_gate_jitter_share():
+def test_shake_gate_measures_strength():
     import numpy as np
 
     qa = _load_qa_motion()
-    f = np.arange(1800, dtype=np.float64)
-    shaky = 0.006 * (np.sin(f * 0.71) * 0.6 + np.sin(f * 1.37) * 0.4)   # the old kit hand noise (3.4 + 6.5 Hz)
-    calm = 0.0022 * (np.sin(f * 0.23) * 0.65 + np.sin(f * 0.41) * 0.35)  # the calmed defaults (1.1 + 2.0 Hz)
-    assert qa.jitter_share(shaky) > 12.0      # over the gate: would fail
-    assert qa.jitter_share(calm) < 1.0        # no 3-6 Hz energy in the new sway
-    assert qa.jitter_share(np.zeros(10)) == 0.0   # too short to judge: no false fail
-    whip = np.full(1800, 0.3)                 # a train of legitimate 12-frame whips, no noise
-    for s in range(0, 1800, 66):
-        t = np.arange(12)
-        whip[s:s + 12] += 6 * np.sin(np.pi * t / 11) ** 2
-    assert qa.jitter_share(whip) < 1.0        # whips are masked out: no false fail
-    assert qa.jitter_share(whip + 0.15 * (np.sin(f * 0.71) * 0.6 + np.sin(f * 1.37) * 0.4)) > 12.0  # old noise in the holds still fails
-    burst = np.full(1800, 0.3)                # two 2 s holds with strong 4.5 Hz shake at a few px
-    t = np.arange(60)
-    for s in (200, 900):
-        burst[s:s + 60] = 3 + 1.5 * np.sin(2 * np.pi * 4.5 * t / 30)
-    assert qa.jitter_share(burst) > 12.0      # long masked runs are kept, not interpolated away
+    n, f, zero = 1800, np.arange(1800, dtype=np.float64), np.zeros(1800)
+    k = qa.W / 1080
+    noise = np.sin(f * 0.71) * 0.6 + np.sin(f * 1.37) * 0.4      # the old kit's hand noise (3.4 + 6.5 Hz)
+
+    def speed(px):                                              # px at 1080 wide -> measured px/frame
+        return np.diff(px, prepend=px[0]) * k
+
+    def typical(tx, ty=zero, rot=zero):
+        return float(np.median(qa.shake(tx, ty, rot)))
+
+    def worst(tx, ty=zero, rot=zero):
+        return qa.worst_stretch(qa.shake(tx, ty, rot))
+
+    hard = {name: t for name, _, t in qa.HARD}
+    lim, lim2 = hard["camera shake px/frame"], hard["worst 2 s shake px/frame"]
+    assert qa.SHAKE <= set(hard)
+    assert typical(speed(10 * noise)) > lim                      # steady vibration fails, along any direction
+    assert typical(speed(7 * noise), speed(7 * noise)) > lim
+    assert typical(speed(7 * noise), -speed(7 * noise)) > lim
+    assert typical(zero, rot=np.degrees(speed(10 * noise) / (qa.W / 2))) > lim
+    assert typical(speed(1 * noise)) < 0.3 * lim                 # the same noise, faint: strength decides, not share
+    moves = np.zeros(n)                                          # eased one-way moves of 300 px in 10 frames, plus cuts
+    for i, s in enumerate(range(20, n - 30, 45)):
+        moves[s:s + 10] += (1 if i % 2 else -1) * 60 * np.sin(np.pi * np.arange(10) / 9) ** 2 * k
+        moves[s + 25] += 400 * k
+    assert typical(moves) == 0.0 and worst(moves) < 0.1 * lim2
+    burst = np.where((f >= 900) & (f < 990), 25 * np.sin(2 * np.pi * 4 * f / 30), 0)
+    assert typical(speed(burst)) < lim and worst(speed(burst)) > lim2      # 3 s of hard shake in a calm video
+    assert not qa.shake(np.ones(10), np.ones(10), np.ones(10)).any()       # too short to judge: no false fail
 
 
 def test_advisory_qa_helpers():
@@ -1274,6 +1286,26 @@ def test_waiting_videos_take_turns_with_other_failed_rows(cfg, monkeypatch, fake
     nc = fake_notion([_unseen_row(Title="held", Alerts="wait:2, qa:unseen"), _unseen_row(Title="other", Alerts="qa:visual, heal:1")])
     pipeline.heal_pass(cfg, nc, "", [])
     assert seen == ["other"]
+
+
+@pytest.mark.parametrize("verdict,status", [("pass", "Needs Approval"), ("fail", "Failed")])
+def test_recheck_pass_judges_a_finished_video_and_never_repairs(cfg, monkeypatch, fake_notion, no_push, verdict, status):
+    _unseen_job(cfg, monkeypatch, lambda *a: {"verdict": verdict, "summary": "x", "issues": [] if verdict == "pass" else [
+        {"severity": "fail", "problem": "blank wall", "frame": "frame_02.jpg"}]})    # a repair would pytest.fail
+    monkeypatch.setattr(pipeline, "preview", lambda *a: {"note": "n", "video_id": ""})
+    nc = fake_notion([_unseen_row(), _unseen_row(Title="other", Alerts="qa:visual", Job="")])
+    done = pipeline.recheck_pass(cfg, nc)
+    assert done == {nc.rows[0]["_id"]} and nc.rows[0]["Status"] == status
+    assert nc.rows[1]["Status"] == "Failed" and (status != "Failed" or pipeline._last_kind(nc.rows[0]) == "visual")
+    assert "heal:" not in nc.rows[0]["Alerts"]
+
+
+def test_recheck_pass_counts_one_waiting_night(cfg, monkeypatch, fake_notion, no_push):
+    _unseen_job(cfg, monkeypatch, _limited)
+    nc = fake_notion([_unseen_row()])
+    done = pipeline.recheck_pass(cfg, nc)
+    assert "wait:1" in nc.rows[0]["Alerts"] and pipeline._last_kind(nc.rows[0]) == "unseen"
+    assert pipeline.heal_pass(cfg, nc, "", [], exclude=done) == []          # not judged twice in one night
 
 
 def test_release_files_tells_missing_from_unknown(monkeypatch):

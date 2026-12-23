@@ -844,6 +844,45 @@ def _row_verdict_wins(row: dict, job: Path) -> None:
         os.utime(qa, ns=(stat.st_atime_ns, stat.st_mtime_ns))      # a stale review stays stale
 
 
+def _recheck(cfg: dict, nc, row: dict, job: Path, fmt: str, deadline: float | None) -> dict:
+    """The full QA again on a finished video, then finish(): publish, repair (time allowing) or wait on."""
+    from . import heal
+    from .toon import timing_files
+    if not (job / "job.json").exists():     # without it QA takes the toon for a duo Short, which only warns
+        (job / "job.json").write_text(json.dumps({"format": "toon", "style": "toon"}))
+    timing_files(cfg, job)
+    qa = _qa_force(cfg, job)     # writes the new verdict; finish() reads it
+    if heal.diagnose(qa_notes=qa["notes"]) != "unseen":
+        _save_verdict(cfg, job)
+    return finish(cfg, nc, row, job, fmt, deadline=deadline)
+
+
+def recheck_pass(cfg: dict, nc, limit: int = 3) -> set[str]:
+    """Start of the night: finished videos that only need a check (qa:unseen) get it before the new build, which would
+    leave no time for it. Minutes each and never a repair or a build (deadline 0): a video that fails becomes a normal
+    Failed row. Returns the row ids checked."""
+    done: set[str] = set()
+    try:
+        rows = [r for r in nc.query("Failed") if _healable(cfg, r) and _last_kind(r) == "unseen" and not r.get("Approve")]
+    except Exception as e:  # noqa: BLE001
+        log.warning("recheck pass skipped: %s", e)
+        return done
+    rows.sort(key=lambda r: (_count(r, "wait"), str(r.get("_created") or "")))
+    for r in rows[:limit]:
+        try:
+            job = _restore_job(cfg, r)
+            if _held_video(cfg, r, job) != "ready":
+                continue                                # the heal pass decides: wait or rebuild
+            res = _recheck(cfg, nc, r, job, (r.get("Format") or default_format(cfg)).lower(), deadline=0)
+            done.add(r["_id"])
+            if res.get("Status") == "Failed" and _last_kind(res) == "unseen":
+                _still_waiting(nc, res, _count(r, "heal"))
+            log.info("recheck %r -> %s", r.get("Title"), res.get("Status"))
+        except Exception as e:  # noqa: BLE001 - never costs the night its new build
+            log.warning("recheck of %r failed: %s", r.get("Title"), e)
+    return done
+
+
 def heal_one(cfg: dict, nc, row: dict, attempt: int, guidance: str, feedback: list[str],
              past=None, recent=None, deadline: float | None = None) -> dict:
     """One healing attempt for a Failed row. Strategy by what went wrong (heal.diagnose):
@@ -865,15 +904,8 @@ def heal_one(cfg: dict, nc, row: dict, attempt: int, guidance: str, feedback: li
         if state == "wait":
             return {**row, "Status": "Failed"}      # heal_pass counts it as one more waiting night
         if state == "ready":
-            from .toon import timing_files
             try:
-                if not (job / "job.json").exists():     # without it QA takes the toon for a duo Short, which only warns
-                    (job / "job.json").write_text(json.dumps({"format": "toon", "style": "toon"}))
-                timing_files(cfg, job)
-                qa = _qa_force(cfg, job)     # writes the new verdict; finish() reads it and publishes, repairs or waits on
-                if heal.diagnose(qa_notes=qa["notes"]) != "unseen":
-                    _save_verdict(cfg, job)
-                return finish(cfg, nc, row, job, fmt, deadline=deadline)
+                return _recheck(cfg, nc, row, job, fmt, deadline)
             except Exception as e:  # noqa: BLE001
                 return _build_failed(cfg, nc, row, e, LABELS.get(fmt, "Video"), row.get("Title"), job)
         kind = "timeout"                     # the finished video is gone: rebuild it from the cached stages
@@ -1220,7 +1252,8 @@ def _nightly_publish(cfg: dict, nc) -> None:
 
 
 def nightly(cfg: dict, nc, count: int | None = None, build=None) -> list[dict]:
-    """Build the new video first (one/day is the contract: it must not lose its night to a heal), then heal
+    """Re-check finished videos that only wait for a check (minutes), build the new video (one/day is the
+    contract: it must not lose its night to a heal), then heal
     Failed rows with whatever CI time is left, then publish. Heal-first was the old order, but one poison
     row's repair loop ate whole nights on 2026-12-17..19 and the new build got the leftovers."""
     import time as _time
@@ -1257,8 +1290,10 @@ def nightly(cfg: dict, nc, count: int | None = None, build=None) -> list[dict]:
                 notify.alert("yt-auto: Claude budget nearly used up",
                              f"{bused:,} of {bcap:,} pipeline tokens in rolling 7d ({bused * 100 // bcap}%); builds may stop within days",
                              tags=["battery_low"])
+    checked = recheck_pass(cfg, nc) if build is None else set()
+
     def heal_now(dl: float = deadline, exclude: set[str] | None = None) -> list[dict]:
-        return heal_pass(cfg, nc, guidance, feedback, past, recent, dl, exclude) if build is None else []
+        return heal_pass(cfg, nc, guidance, feedback, past, recent, dl, checked | (exclude or set())) if build is None else []
 
     if count is None and not build_day(cfg):
         log.info("nightly: not a build day (publish.build_days); healing + publishing only")
