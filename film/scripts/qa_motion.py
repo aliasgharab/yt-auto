@@ -34,7 +34,7 @@ HARD = [("anything moving %", ">=", 95), ("local (non-camera) moving %", ">=", 9
         ("longest dead stretch s", "<=", 0.7), ("avg moving area %", ">=", 30),
         ("composition change every s", "<=", 2.2), ("hard cuts", "<=", 2),
         # Shake gate: how STRONG the vibration is (see shake()), in px/frame at 1080 wide. Seven toons of Dec 17-22
-        # measured 0.2-0.9 typical and 1.5-3.4 in the worst 2 s; with a steady 8 px hand shake added, 1.6-2.3 typical.
+        # measured 0.3-1.0 typical and 1.8-4.1 in the worst 2 s; with a steady 8 px hand shake added, 2.0-3.0 typical.
         ("roll flip p99 deg/frame", "<=", 4.0), ("camera shake px/frame", "<=", 1.2),
         ("worst 2 s shake px/frame", "<=", 4.5)]
 SHAKE = {"roll flip p99 deg/frame", "camera shake px/frame", "worst 2 s shake px/frame"}
@@ -111,7 +111,7 @@ def composition_events(src: str) -> list[str]:
 
 def shake(tx: np.ndarray, ty: np.ndarray, rot: np.ndarray) -> np.ndarray:
     """Vibration strength per frame, in px/frame at 1080 wide. A vibrating camera swings back and forth: its signed
-    speed is +, -, + at steps of half a period (3-5 frames = 3-5 Hz). The smallest of the three swings is the score, so a
+    speed is +, -, + at steps of half a period (2-5 frames = 3-7.5 Hz). The smallest of the three swings is the score, so a
     one-way move, a whip or a cut scores ~0 however fast it is, and a calm camera scores low. (The share of 3-6 Hz energy
     used before went UP as the camera got calmer: enigmarule failed at 18% with its sway and kicks turned off.)"""
     n = len(tx)
@@ -122,7 +122,7 @@ def shake(tx: np.ndarray, ty: np.ndarray, rot: np.ndarray) -> np.ndarray:
     roll = np.radians(np.asarray(rot, np.float64)) * W / 2      # what a roll moves at the left/right edge
     for v in (tx, ty, (tx + ty) / 2 ** 0.5, (tx - ty) / 2 ** 0.5, roll):
         v = v * 1080 / W
-        for lag in (3, 4, 5):
+        for lag in (2, 3, 4, 5):
             a, b, c = v[:-2 * lag], v[lag:-lag], v[2 * lag:]
             m = np.maximum(np.minimum(np.minimum(a, -b), c), np.minimum(np.minimum(-a, b), -c)).clip(0)
             for o in (0, lag, 2 * lag):

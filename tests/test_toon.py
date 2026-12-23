@@ -66,6 +66,8 @@ def test_shake_gate_measures_strength():
         moves[s:s + 10] += (1 if i % 2 else -1) * 60 * np.sin(np.pi * np.arange(10) / 9) ** 2 * k
         moves[s + 25] += 400 * k
     assert typical(moves) == 0.0 and worst(moves) < 0.1 * lim2
+    for hz in (3, 4, 5, 6, 7, 7.5, 8):                           # no blind spot in the band
+        assert typical(20 * k * np.sin(2 * np.pi * hz * f / 30 + 0.4)) > lim, hz
     burst = np.where((f >= 900) & (f < 990), 25 * np.sin(2 * np.pi * 4 * f / 30), 0)
     assert typical(speed(burst)) < lim and worst(speed(burst)) > lim2      # 3 s of hard shake in a calm video
     assert not qa.shake(np.ones(10), np.ones(10), np.ones(10)).any()       # too short to judge: no false fail
@@ -1298,6 +1300,17 @@ def test_recheck_pass_judges_a_finished_video_and_never_repairs(cfg, monkeypatch
     assert done == {nc.rows[0]["_id"]} and nc.rows[0]["Status"] == status
     assert nc.rows[1]["Status"] == "Failed" and (status != "Failed" or pipeline._last_kind(nc.rows[0]) == "visual")
     assert "heal:" not in nc.rows[0]["Alerts"]
+
+
+def test_recheck_pass_never_strands_a_row_when_the_upload_fails(cfg, monkeypatch, fake_notion, no_push):
+    _unseen_job(cfg, monkeypatch, lambda *a: {"verdict": "pass", "issues": [], "summary": "ok"})
+
+    def quota(*a):
+        raise RuntimeError("quotaExceeded")
+    monkeypatch.setattr(pipeline, "preview", quota)
+    nc = fake_notion([_unseen_row()])
+    assert pipeline.recheck_pass(cfg, nc) == {nc.rows[0]["_id"]}
+    assert nc.rows[0]["Status"] == "Failed" and pipeline._last_kind(nc.rows[0]) != "unseen"
 
 
 def test_recheck_pass_counts_one_waiting_night(cfg, monkeypatch, fake_notion, no_push):

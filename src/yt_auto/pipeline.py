@@ -873,8 +873,13 @@ def recheck_pass(cfg: dict, nc, limit: int = 3) -> set[str]:
             job = _restore_job(cfg, r)
             if _held_video(cfg, r, job) != "ready":
                 continue                                # the heal pass decides: wait or rebuild
-            res = _recheck(cfg, nc, r, job, (r.get("Format") or default_format(cfg)).lower(), deadline=0)
             done.add(r["_id"])
+            fmt = (r.get("Format") or default_format(cfg)).lower()
+            try:
+                res = _recheck(cfg, nc, r, job, fmt, deadline=0)
+            except Exception as e:  # noqa: BLE001 - e.g. the upload hit its quota: never leave the row in Rendered
+                _build_failed(cfg, nc, r, e, LABELS.get(fmt, "Video"), r.get("Title"), job)
+                continue
             if res.get("Status") == "Failed" and _last_kind(res) == "unseen":
                 _still_waiting(nc, res, _count(r, "heal"))
             log.info("recheck %r -> %s", r.get("Title"), res.get("Status"))
