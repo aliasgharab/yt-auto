@@ -1,0 +1,141 @@
+{
+ "duration": 65.5,
+ "lines": [
+  {
+   "text": "The early internet had one rule: trust your neighbors. One student's program took that very seriously.",
+   "start": 0.0,
+   "end": 5.55,
+   "startFrame": 0,
+   "endFrame": 166,
+   "take": 0
+  },
+  {
+   "text": "He logs in to an MIT computer from Cornell, so nobody traces it back to him.",
+   "start": 5.62,
+   "end": 9.88,
+   "startFrame": 169,
+   "endFrame": 296,
+   "take": 6
+  },
+  {
+   "text": "Robert Morris, twenty-three, releases a tiny program.",
+   "start": 9.95,
+   "end": 13.28,
+   "startFrame": 298,
+   "endFrame": 398,
+   "take": 1
+  },
+  {
+   "text": "It slips in through a mail program's secret debug door.",
+   "start": 13.35,
+   "end": 16.41,
+   "startFrame": 400,
+   "endFrame": 492,
+   "take": 0
+  },
+  {
+   "text": "\"A worm? Does it at least bring snacks?\"",
+   "start": 16.48,
+   "end": 18.84,
+   "startFrame": 494,
+   "endFrame": 565,
+   "take": 1
+  },
+  {
+   "text": "\"One tiny program? It'll fizzle by lunch.\"",
+   "start": 18.91,
+   "end": 21.54,
+   "startFrame": 567,
+   "endFrame": 646,
+   "take": 1
+  },
+  {
+   "text": "Then night falls. About six thousand computers start crawling.",
+   "start": 21.61,
+   "end": 25.04,
+   "startFrame": 648,
+   "endFrame": 751,
+   "take": 1
+  },
+  {
+   "text": "Fans scream. Screens freeze. Phones ring in every university office.",
+   "start": 25.11,
+   "end": 29.47,
+   "startFrame": 753,
+   "endFrame": 884,
+   "take": 1
+  },
+  {
+   "text": "Wait, why won't it stop after one copy per machine?",
+   "start": 29.54,
+   "end": 32.55,
+   "startFrame": 886,
+   "endFrame": 976,
+   "take": 1
+  },
+  {
+   "text": "You see, the worm asks each computer, \"Already infected?\" If yes, it should leave.",
+   "start": 32.62,
+   "end": 37.37,
+   "startFrame": 979,
+   "endFrame": 1121,
+   "take": 1
+  },
+  {
+   "text": "But a smart admin could lie and answer yes. So one time in seven, it copies itself anyway.",
+   "start": 37.44,
+   "end": 42.58,
+   "startFrame": 1123,
+   "endFrame": 1277,
+   "take": 1
+  },
+  {
+   "text": "That's like a kid who hears \"no dessert\" and sneaks a cookie one night in seven.",
+   "start": 42.65,
+   "end": 46.59,
+   "startFrame": 1280,
+   "endFrame": 1398,
+   "take": 1
+  },
+  {
+   "text": "Each machine drowns in copies, like a mailbox jammed with flyers.",
+   "start": 46.66,
+   "end": 50.4,
+   "startFrame": 1400,
+   "endFrame": 1512,
+   "take": 2
+  },
+  {
+   "text": "He says he meant it to be harmless.",
+   "start": 50.47,
+   "end": 52.39,
+   "startFrame": 1514,
+   "endFrame": 1572,
+   "take": 1
+  },
+  {
+   "text": "A court gives him three years' probation, four hundred service hours, and a ten thousand dollar fine.",
+   "start": 52.46,
+   "end": 57.79,
+   "startFrame": 1574,
+   "endFrame": 1734,
+   "take": 2
+  },
+  {
+   "text": "Years later, MIT hires him as a professor.",
+   "start": 57.86,
+   "end": 60.39,
+   "startFrame": 1736,
+   "endFrame": 1812,
+   "take": 2
+  },
+  {
+   "text": "Every door marked TRUST creaks open, and a thousand identical worms wriggle in.",
+   "start": 60.46,
+   "end": 65.43,
+   "startFrame": 1814,
+   "endFrame": 1963,
+   "take": 1
+  }
+ ]
+}

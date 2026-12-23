@@ -1,0 +1,88 @@
+{
+  "voice": {
+    "ref": "tools/voice/refs/storyteller.wav",
+    "exaggeration": 0.72,
+    "cfg_weight": 0.32
+  },
+  "captions": {
+    "merge": {
+      "twenty-three": "23",
+      "six thousand": "~6000",
+      "one time in seven": "1 in 7",
+      "three years'": "3 years",
+      "four hundred": "400",
+      "ten thousand dollar": "$10,000",
+      "a thousand": "1000"
+    }
+  },
+  "lines": [
+    {
+      "text": "The early internet had one rule: trust your neighbors. One student's program took that very seriously.",
+      "pause": 0.07
+    },
+    {
+      "text": "He logs in to an MIT computer from Cornell, so nobody traces it back to him.",
+      "pause": 0.07
+    },
+    {
+      "text": "Robert Morris, twenty-three, releases a tiny program.",
+      "pause": 0.07
+    },
+    {
+      "text": "It slips in through a mail program's secret debug door.",
+      "pause": 0.07
+    },
+    {
+      "text": "\"A worm? Does it at least bring snacks?\"",
+      "pause": 0.07
+    },
+    {
+      "text": "\"One tiny program? It'll fizzle by lunch.\"",
+      "pause": 0.07
+    },
+    {
+      "text": "Then night falls. About six thousand computers start crawling.",
+      "pause": 0.07
+    },
+    {
+      "text": "Fans scream. Screens freeze. Phones ring in every university office.",
+      "pause": 0.07
+    },
+    {
+      "text": "Wait, why won't it stop after one copy per machine?",
+      "pause": 0.07
+    },
+    {
+      "text": "You see, the worm asks each computer, \"Already infected?\" If yes, it should leave.",
+      "pause": 0.07
+    },
+    {
+      "text": "But a smart admin could lie and answer yes. So one time in seven, it copies itself anyway.",
+      "pause": 0.07
+    },
+    {
+      "text": "That's like a kid who hears \"no dessert\" and sneaks a cookie one night in seven.",
+      "pause": 0.07
+    },
+    {
+      "text": "Each machine drowns in copies, like a mailbox jammed with flyers.",
+      "pause": 0.07
+    },
+    {
+      "text": "He says he meant it to be harmless.",
+      "pause": 0.07
+    },
+    {
+      "text": "A court gives him three years' probation, four hundred service hours, and a ten thousand dollar fine.",
+      "pause": 0.07
+    },
+    {
+      "text": "Years later, MIT hires him as a professor.",
+      "pause": 0.07
+    },
+    {
+      "text": "Every door marked TRUST creaks open, and a thousand identical worms wriggle in.",
+      "pause": 0.07
+    }
+  ]
+}
