@@ -1389,6 +1389,130 @@ def eniactubes():
     return mix * 0.9
 
 
+def wormrule():
+    """The Morris worm: a bright, bouncy G-major pluck bed at 124 bpm; the lamps turn (minor) at night, curious in "You see,",
+    sober in the courtroom, ironic and bright for the professor, then a low ominous pulse for the TRUST door."""
+    cue, lines = cues('wormrule')
+    F = lambda fr: fr / FPS  # noqa: E731
+    end = lines[-1]['endFrame'] + 22
+    total = end / FPS + 0.3
+    night, wait, you = F(cue(6, 'then') - 4), F(lines[8]['startFrame']), F(lines[9]['startFrame'])
+    kitchen, court, prof, door = F(lines[11]['startFrame'] - 8), F(lines[13]['startFrame']), F(cue(15, 'years')), F(lines[16]['startFrame'] - 4)
+    music = bed(total, 124, ['G', 'Em', 'C', 'D'], quiet=[(F(cue(13, 'harmless')), F(cue(14, 'a')) + 0.25)],
+                bright_from=prof, sections=[(night, ['Em', 'C', 'Am', 'D']), (wait, ['Am', 'F', 'Dm', 'E7']), (you, ['C', 'D', 'Bm', 'Em']),
+                                            (kitchen, ['G', 'C', 'D', 'G']), (court, ['Am', 'F', 'Am', 'E7']), (prof, ['G', 'D', 'Em', 'C']),
+                                            (door, ['Em', 'Am', 'Em', 'E7'])])
+    fx = np.zeros_like(music)
+    hit_ = lambda fr, sig, v: add(fx, sig, F(fr), v)  # noqa: E731
+    wh = lambda fr, d, v=0.4, up=True: add(fx, whoosh(d, up), max(0, F(fr) - 0.1), v)  # noqa: E731
+    # hook: the door pushes open, the computers wave it in
+    wh(0, 0.5, 0.45)
+    hit_(2, boing(0.5, 200, 120), 0.3)
+    for fr in (cue(0, 'trust'), cue(0, 'your'), cue(0, 'neighbors')):
+        hit_(fr, glock(1318.5 + (fr % 3) * 200, 0.4), 0.2)
+    wh(cue(0, 'one', 1) - 6, 0.35, 0.35)
+    hit_(cue(0, 'seriously'), pizz(196, 0.5), 0.5)
+    # the lab: typing, the MIT chime, Enter, the drop
+    wh(lines[1]['startFrame'] - 10, 0.5, 0.5, False)
+    for fr in range(lines[1]['startFrame'] + 8, cue(2, 'releases') - 14, 9):
+        hit_(fr, click(), 0.25 + 0.1 * rng.random())
+    hit_(cue(1, 'mit'), chime(), 0.35)
+    hit_(cue(1, 'nobody'), glock(783.99, 0.5), 0.2)
+    hit_(cue(2, 'releases') - 2, click(), 0.9)
+    hit_(cue(2, 'releases') + 3, whistle(0.25, 1400), 0.12)                # the worm slides out of the screen
+    hit_(cue(2, 'releases') + 14, thud(160), 0.45)                          # lands on the desk
+    for fr in range(cue(2, 'releases') + 20, cue(3, 'slips') + 6, 8):
+        hit_(fr, step(), 0.18)
+    wh(cue(3, 'slips') - 3, 0.35, 0.3)
+    hit_(cue(3, 'mail') + 14, click(), 0.6)                                 # the hatch opens
+    hit_(cue(3, 'secret') - 2, boing(0.4, 260, 140), 0.3)                    # the squeeze
+    hit_(cue(3, 'debug'), glock(1568, 0.5), 0.25)
+    # the mockery: a hard cut, a laugh of plucks, a yawn
+    hit_(lines[4]['startFrame'], pizz(392, 0.5), 0.55)
+    for k in range(5):
+        hit_(cue(4, 'worm') + k * 4, pizz(523.25 + 60 * (k % 2), 0.2), 0.25)
+    hit_(cue(4, 'snacks'), glock(1046.5, 0.6), 0.25)
+    hit_(lines[5]['startFrame'] + 6, boing(0.8, 140, 80), 0.3)               # the yawn
+    hit_(cue(5, 'fizzle'), pizz(329.6, 0.4), 0.35)
+    # night: lamps turn red one by one
+    wh(cue(6, 'then') - 4, 0.8, 0.5)
+    for k in range(26):
+        hit_(cue(6, 'then') + 4 + k * 3, click(), 0.14 + 0.01 * k)
+    hit_(cue(6, '6000'), chime(), 0.3)
+    hit_(cue(6, 'crawling'), pizz(130.8, 0.6), 0.5)
+    # chaos: fans, frozen screens, ringing phones
+    wh(cue(7, 'fans') - 3, 0.5, 0.55)
+    hit_(cue(7, 'scream'), whistle(0.6, 900), 0.12)
+    hit_(cue(7, 'freeze'), hit(), 0.55)
+    for fr in range(cue(7, 'phones'), cue(7, 'office') + 6, 9):
+        hit_(fr, glock(2093 if (fr // 9) % 2 else 2637, 0.25), 0.14)
+    wh(cue(7, 'phones') - 4, 0.35, 0.35)
+    # wait: the dive
+    hit_(cue(8, 'wait'), boing(0.5, 300, 160), 0.3)
+    hit_(cue(8, 'copy') - 4, siren(0.5), 0.1)
+    wh(cue(8, 'copy') + 8, 0.7, 0.8, False)
+    hit_(cue(9, 'see'), chime(), 0.45)                                      # the red ring
+    for fr in range(cue(9, 'asks') + 6, cue(9, 'asks') + 34, 8):
+        hit_(fr, click(), 0.55)                                              # knock knock
+    hit_(cue(9, 'already') - 2, glock(1568, 0.5), 0.3)                       # the speech tag pops
+    hit_(cue(9, 'yes'), register(), 0.4)                                     # the door answers YES
+    hit_(cue(9, 'leave'), boing(0.4, 220, 140), 0.25)
+    for k in range(8):
+        hit_(cue(9, 'you') + 20 + k * 11, glock([523.25, 659.25, 783.99, 880.0][k % 4], 0.35), 0.08)
+    hit_(cue(10, 'but'), pizz(246.9, 0.4), 0.4)
+    hit_(cue(10, 'lie'), boing(0.7, 360, 200), 0.35)                         # the fake YES wobbles
+    hit_(cue(10, '1in7') - 4, ratchet(9, 0.04), 0.5)                         # the die rolls
+    hit_(cue(10, '1in7') + 14, thud(130), 0.55)
+    hit_(cue(10, '1in7') + 16, chime(), 0.4)
+    for k in range(4):
+        hit_(cue(10, 'copies') + k * 6, pizz(659.25 + 80 * k, 0.25), 0.3)
+    # the kitchen analogy
+    wh(lines[11]['startFrame'] - 10, 0.5, 0.5)
+    hit_(cue(11, 'no'), pizz(196, 0.5), 0.35)
+    hit_(cue(11, 'dessert'), glock(784, 0.5), 0.2)
+    for fr in range(cue(11, 'dessert') + 8, cue(11, 'cookie') - 2, 7):
+        hit_(fr, step(), 0.15)
+    hit_(cue(11, 'sneaks') + 4, click(), 0.5)
+    hit_(cue(11, 'cookie'), chime(), 0.4)
+    hit_(cue(11, 'night') - 2, glock(2349, 0.4), 0.2)
+    # the machine drowns in copies
+    wh(lines[12]['startFrame'] - 8, 0.5, 0.45)
+    hit_(cue(12, 'drowns') - 2, hit(), 0.7)
+    for k in range(10):
+        hit_(cue(12, 'drowns') + k * 4, boing(0.2, 400 + 30 * k, 250), 0.15)
+    for k in range(8):
+        hit_(cue(12, 'mailbox') + 4 + k * 5, shaker(0.1), 0.25)
+    # the court: a hard cut, a deadpan sting, the gavel
+    hit_(lines[13]['startFrame'], pizz(147, 0.6), 0.5)
+    hit_(cue(13, 'meant'), glock(659.25, 0.4), 0.15)
+    wh(lines[14]['startFrame'] - 4, 0.4, 0.35)
+    for fr in (cue(14, '3years'), cue(14, '400'), cue(14, '$10000')):
+        hit_(fr, pizz(196, 0.3), 0.35)
+    hit_(cue(14, 'fine'), hit(), 0.9)                                        # the gavel
+    hit_(cue(14, 'fine') + 1, click(), 0.9)
+    hit_(cue(14, 'fine') + 4, boing(0.5, 100, 60), 0.3)
+    # the classroom
+    wh(lines[15]['startFrame'] - 10, 0.5, 0.5)
+    for k in range(16):
+        add(fx, shaker(0.05), F(cue(15, 'years') + k * 4) + rng.uniform(0, 0.03), 0.4)       # claps
+    hit_(cue(15, 'hires'), chime(), 0.35)
+    hit_(cue(15, 'professor'), glock(1568, 0.7), 0.3)
+    # the TRUST door
+    wh(lines[16]['startFrame'] - 10, 0.6, 0.55)
+    hit_(cue(16, 'marked'), pizz(110, 0.7), 0.5)
+    hit_(cue(16, 'creaks'), boing(1.0, 120, 70), 0.45)                       # the door creaks
+    for k in range(20):
+        hit_(cue(16, '1000') + k * 3, step(), 0.15)                          # worms patter in
+    hit_(cue(16, '1000'), hit(), 0.6)
+    hit_(cue(16, 'identical'), pizz(130.8, 0.7), 0.5)
+    hit_(cue(16, 'wriggle'), boing(0.6, 250, 120), 0.25)
+    hit_(cue(16, 'in'), pizz(98, 1.0), 0.6)
+    mix = music * 0.5 + fx
+    mix = mix[: int(total * SR)]
+    mix /= np.max(np.abs(mix)) + 1e-9
+    return mix * 0.9
+
+
 def save(name, x):
     os.makedirs(OUT, exist_ok=True)
     y = (np.clip(x, -1, 1) * 32767).astype(np.int16)
