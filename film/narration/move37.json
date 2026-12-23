@@ -1,0 +1,91 @@
+{
+  "voice": {
+    "ref": "tools/voice/refs/storyteller.wav",
+    "exaggeration": 0.72,
+    "cfg_weight": 0.32
+  },
+  "captions": {
+    "merge": {
+      "twenty sixteen": "2016",
+      "twenty-five hundred": "2500",
+      "thirty-seven": "37",
+      "fifteen minutes": "15 min",
+      "one in ten thousand": "1 in 10,000",
+      "four games to one": "4-1"
+    }
+  },
+  "lines": [
+    {
+      "text": "A machine sets one stone on a board, and every expert calls it a blunder. Then it wins.",
+      "pause": 0.07
+    },
+    {
+      "text": "Seoul, March twenty sixteen. Lee Sedol, a Go legend, faces a computer called AlphaGo.",
+      "pause": 0.07
+    },
+    {
+      "text": "Humans have owned this game for twenty-five hundred years. Then a program started winning.",
+      "pause": 0.07
+    },
+    {
+      "text": "He already lost game one. Now it is game two, and cameras fill the room.",
+      "pause": 0.07
+    },
+    {
+      "text": "Move thirty-seven. The machine drops a black stone on the fifth line, far from the fighting.",
+      "pause": 0.07
+    },
+    {
+      "text": "Commentators wince. A typo, they figure. Maybe the computer sneezed on the keyboard.",
+      "pause": 0.07
+    },
+    {
+      "text": "Others joke it looks like a beginner's move, from a very expensive beginner.",
+      "pause": 0.07
+    },
+    {
+      "text": "Lee stares at the stone. Then he leaves the room for about fifteen minutes.",
+      "pause": 0.07
+    },
+    {
+      "text": "Fifteen minutes away from the board. His chair sits empty while the clock keeps ticking.",
+      "pause": 0.07
+    },
+    {
+      "text": "He returns, sits, and studies the board. The stone is still there, calm as a cat on a sofa.",
+      "pause": 0.07
+    },
+    {
+      "text": "Wait, why would a machine play a move that looks so wrong?",
+      "pause": 0.07
+    },
+    {
+      "text": "Because it is not wrong at all. Many moves later, that lonely stone quietly ties the fight together, and the machine wins game two.",
+      "pause": 0.07
+    },
+    {
+      "text": "Later, the team explains. Its program rated a human playing that move at one in ten thousand.",
+      "pause": 0.07
+    },
+    {
+      "text": "You see, it learned from millions of human games. But it picks each move by simulating many games and favoring what wins most.",
+      "pause": 0.07
+    },
+    {
+      "text": "It is a driver who skips the famous highway after testing every back street.",
+      "pause": 0.07
+    },
+    {
+      "text": "Human habit says play it safe. The simulations say that stone wins.",
+      "pause": 0.07
+    },
+    {
+      "text": "Lee still loses the series, four games to one. But in game four, he surprises the machine too.",
+      "pause": 0.07
+    },
+    {
+      "text": "One black stone sits on the fifth line, and the whole board bends around it.",
+      "pause": 0.07
+    }
+  ]
+}

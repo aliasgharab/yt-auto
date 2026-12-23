@@ -1,0 +1,149 @@
+{
+ "duration": 87.66,
+ "lines": [
+  {
+   "text": "A machine sets one stone on a board, and every expert calls it a blunder. Then it wins.",
+   "start": 0.0,
+   "end": 5.06,
+   "startFrame": 0,
+   "endFrame": 152,
+   "take": 0
+  },
+  {
+   "text": "Seoul, March twenty sixteen. Lee Sedol, a Go legend, faces a computer called AlphaGo.",
+   "start": 5.13,
+   "end": 10.62,
+   "startFrame": 154,
+   "endFrame": 319,
+   "take": 0
+  },
+  {
+   "text": "Humans have owned this game for twenty-five hundred years. Then a program started winning.",
+   "start": 10.69,
+   "end": 15.66,
+   "startFrame": 321,
+   "endFrame": 470,
+   "take": 2
+  },
+  {
+   "text": "He already lost game one. Now it is game two, and cameras fill the room.",
+   "start": 15.73,
+   "end": 20.05,
+   "startFrame": 472,
+   "endFrame": 602,
+   "take": 0
+  },
+  {
+   "text": "Move thirty-seven. The machine drops a black stone on the fifth line, far from the fighting.",
+   "start": 20.12,
+   "end": 24.74,
+   "startFrame": 604,
+   "endFrame": 742,
+   "take": 2
+  },
+  {
+   "text": "Commentators wince. A typo, they figure. Maybe the computer sneezed on the keyboard.",
+   "start": 24.81,
+   "end": 29.59,
+   "startFrame": 744,
+   "endFrame": 888,
+   "take": 2
+  },
+  {
+   "text": "Others joke it looks like a beginner's move, from a very expensive beginner.",
+   "start": 29.66,
+   "end": 33.25,
+   "startFrame": 890,
+   "endFrame": 998,
+   "take": 2
+  },
+  {
+   "text": "Lee stares at the stone. Then he leaves the room for about fifteen minutes.",
+   "start": 33.32,
+   "end": 37.03,
+   "startFrame": 1000,
+   "endFrame": 1111,
+   "take": 1
+  },
+  {
+   "text": "Fifteen minutes away from the board. His chair sits empty while the clock keeps ticking.",
+   "start": 37.1,
+   "end": 41.43,
+   "startFrame": 1113,
+   "endFrame": 1243,
+   "take": 0
+  },
+  {
+   "text": "He returns, sits, and studies the board. The stone is still there, calm as a cat on a sofa.",
+   "start": 41.5,
+   "end": 46.69,
+   "startFrame": 1245,
+   "endFrame": 1401,
+   "take": 2
+  },
+  {
+   "text": "Wait, why would a machine play a move that looks so wrong?",
+   "start": 46.76,
+   "end": 49.71,
+   "startFrame": 1403,
+   "endFrame": 1491,
+   "take": 0
+  },
+  {
+   "text": "Because it is not wrong at all. Many moves later, that lonely stone quietly ties the fight together, and the machine wins game two.",
+   "start": 49.78,
+   "end": 57.24,
+   "startFrame": 1493,
+   "endFrame": 1717,
+   "take": 1
+  },
+  {
+   "text": "Later, the team explains. Its program rated a human playing that move at one in ten thousand.",
+   "start": 57.31,
+   "end": 62.43,
+   "startFrame": 1719,
+   "endFrame": 1873,
+   "take": 2
+  },
+  {
+   "text": "You see, it learned from millions of human games. But it picks each move by simulating many games and favoring what wins most.",
+   "start": 62.5,
+   "end": 69.51,
+   "startFrame": 1875,
+   "endFrame": 2085,
+   "take": 1
+  },
+  {
+   "text": "It is a driver who skips the famous highway after testing every back street.",
+   "start": 69.58,
+   "end": 73.59,
+   "startFrame": 2087,
+   "endFrame": 2208,
+   "take": 0
+  },
+  {
+   "text": "Human habit says play it safe. The simulations say that stone wins.",
+   "start": 73.66,
+   "end": 77.97,
+   "startFrame": 2210,
+   "endFrame": 2339,
+   "take": 2
+  },
+  {
+   "text": "Lee still loses the series, four games to one. But in game four, he surprises the machine too.",
+   "start": 78.04,
+   "end": 83.74,
+   "startFrame": 2341,
+   "endFrame": 2512,
+   "take": 1
+  },
+  {
+   "text": "One black stone sits on the fifth line, and the whole board bends around it.",
+   "start": 83.81,
+   "end": 87.59,
+   "startFrame": 2514,
+   "endFrame": 2628,
+   "take": 2
+  }
+ ]
+}
