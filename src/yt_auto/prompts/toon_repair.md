@@ -27,7 +27,7 @@ DO
    pure maths in Node — never render anything to verify a face fix. For MOTION GATE failures too, fix the cause
    in the code and check it with stills: `npx remotion render` is blocked in this session, because a proxy takes ~40 min
    on this machine and the pipeline renders and gates the full video right after you finish. The gate's limits: hard
-   cuts <= 2 (a jump between two sets counts as one), roll flip p99 <= 4 deg/frame, 3-6 Hz jitter <= 12% (calm the
+   cuts <= 2 (a jump between two sets counts as one), roll flip p99 <= 4 deg/frame, camera shake <= 1.2 px/frame and <= 4.5 in the worst 2 s (calm the
    camera via the kit defaults; fade culled actors with `alpha`, never pop them).
    If you touched arms, `node scripts/toon_joints.mjs $slug` shows arms that snap.
 GPU RULE: `--gl=$gl` only (CPU: llvmpipe on the CI runner, swangle elsewhere); never any other `--gl` mode.

@@ -172,8 +172,8 @@ Every noun and verb in the narration gets a visual. 3+ characters on screen in a
 - Render a low-res proxy of the WHOLE Short (`--scale=0.25`) and run `python3 scripts/qa_motion.py
   <proxy.mp4>`. It must PASS: anything moving ≥ 95%, local motion ≥ 91%, dead frames ≤ 4.5%, longest dead
   stretch ≤ 0.7 s, moving area ≥ 30%, composition change ≤ 2.2 s, hard cuts ≤ 2, **shake gate**: roll flip
-  p99 ≤ 4°/frame and camera jitter in the 3-6 Hz band ≤ 12%, measured on the holds with whip/cut spans
-  masked out (the Dec 17/18/20 renders measured 15-19% masked, 5.1-8.3°). If it fails on shake, calm the
+  p99 ≤ 4°/frame and camera shake (back-and-forth vibration, px/frame at 1080 wide) ≤ 1.2 typical and
+  ≤ 4.5 in the worst 2 s. One-way moves, whips and cuts do not count, however fast. If it fails on shake, calm the
   camera; otherwise add story
   actions, reactors, background life and parallax. Never just add camera wiggle.
 - Joint check: `node scripts/toon_joints.mjs <slug>` prints OK (no arm jumps between poses in one frame).
