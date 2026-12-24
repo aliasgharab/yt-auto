@@ -211,7 +211,7 @@ const SHOTS: Shot[] = [
   // ---- hall: the clerk walks in (camera tracks her head, see camAt), then the mockery
   {f: LS(8), ...aim(hd(HF(-1.5, -0.9), 'clerk'), {X: 560, Y: 860, R: 150, fov: 44, az: 6, el: 3, roll: -2}), move: 8, drift: {roll: 2}},
   {f: LS(9) - 3, ...aim(H_MOCK_H, {X: 520, Y: 850, R: 200, fov: 42, az: 10, el: 3, roll: 3}), move: 10, drift: {roll: -2}},
-  {f: B.grandma - 3, ...aim(MID(H_MOCK_H, H_CLK_H), {X: 540, Y: 860, R: 70, r: 0.25, fov: 52, az: 4, el: 5, roll: -2}), move: 12, drift: {roll: 2}},
+  {f: B.grandma - 3, ...aim(H_MOCK_H, {X: 330, Y: 900, R: 110, fov: 52, az: 14, el: 4, roll: -2}), move: 16, ease: 'smooth', drift: {roll: 2}},
   {f: B.eighties - 3, ...aim(H_MOCK_H, {X: 620, Y: 830, R: 235, fov: 40, az: -14, el: 2, roll: 2}), move: 10, drift: {roll: -2}},
   {f: LS(10), ...obj(JACK, 1.9, {az: 14, el: 4, fov: 40, roll: 3}), move: 9, drift: {roll: -2}},
   {f: B.jack - 6, ...aim(H_CLK_H, {X: 470, Y: 840, R: 195, fov: 40, az: 12, el: 2, roll: -2}), move: 10, drift: {roll: 2}},
@@ -237,7 +237,7 @@ const SHOTS: Shot[] = [
   {f: B.appears - 3, ...obj([MQ[0], 3.0, MQ[2] + 0.5], 13.5, {az: -8, el: -4, fov: 50, roll: -2}), move: 14, drift: {roll: 2}},
   {f: B.few - 4, ...aim(MID(H_ST1, H_ST2), {X: 540, Y: 860, R: 100, r: 0.25, fov: 50, az: 0, el: 4, roll: 2}), move: 11, drift: {roll: -2}},
   // ---- "You see,": the ring on the fax, then the x-ray dive through the wall
-  {f: LS(18), ...obj([RING_P[0], RING_P[1] - 0.1, RING_P[2]], 4.2, {az: 8, el: 8, fov: 46, roll: -3}), move: 8, drift: {pos: [0.05, 0, -0.1], roll: 2}},
+  {f: LS(18), ...obj([RING_P[0], RING_P[1] - 0.1, RING_P[2]], 4.2, {az: 8, el: 8, fov: 46, roll: -3}), move: 8, cut: true, drift: {pos: [0.05, 0, -0.1], roll: 2}},
   {f: DIVE0 - 3, free: true, ...obj([HL[0] + 3.2, 1.2, -2.9], 1.3, {az: 0, el: 0, fov: 44, roll: 0}), move: 7, ease: 'smooth'},
   {f: DIVE0 + 4, free: true, pos: [HL[0] + 3.2, 1.2, -2.6], look: [HL[0] + 3.0, 1.3, -7], fov: 50, roll: 0, move: 6, ease: 'smooth'},
   {f: DIVE0 + 10, free: true, ...obj([HL[0] + 0.5, 1.6, -9.2], 5.0, {az: -26, el: 8, fov: 54, roll: -4}), move: 14, ease: 'out', drift: {roll: 3}},
@@ -245,7 +245,7 @@ const SHOTS: Shot[] = [
   {f: B.erasing - 4, ...obj([HL[0] + 2.5, 0.8, -9.8], 1.9, {az: 12, el: 8, fov: 38, roll: 3}), move: 10, drift: {roll: -2}},
   {f: B.finds - 6, ...obj([HL[0] + 2.8, 1.1, -8.4], 5.0, {az: 14, el: 10, fov: 50, roll: -2}), move: 11, drift: {roll: 2}},
   // ---- the analogy: a paper lantern in the dark office (its own set)
-  {f: LANT0, ...obj(LANTERN, 1.9, {az: -12, el: 6, fov: 40, roll: -3}), move: 9, drift: {roll: 2}},
+  {f: LANT0, ...obj([LANTERN[0], 1.45, LANTERN[2]], 1.1, {az: -12, el: 4, fov: 36, roll: -3}), move: 9, cut: true, drift: {roll: 2}},
   {f: B.lantern - 6, ...aim(hd(OF(-3.9, 0.6), 's1'), {X: 540, Y: 860, R: 170, fov: 42, az: -38, el: 3, roll: 2}), move: 10, drift: {roll: -2}},
   {f: B.boring - 6, ...obj([-3.0, 1.2, 1.65], 4.8, {az: 22, el: 6, fov: 46, roll: -3}), move: 12, drift: {roll: 2}},
   {f: B.works - 8, ...obj([FAXO_P[0], 1.25, FAXO_P[2]], 2.6, {az: 6, el: 6, fov: 40, roll: 2}), move: 10, drift: {roll: -2}},
@@ -258,7 +258,7 @@ const SHOTS: Shot[] = [
   {f: LS(21), ...aim(hd(HF(2.4, -0.8), 'clerk'), {X: 500, Y: 850, R: 195, fov: 40, az: -22, el: 3, roll: 3}), move: 10, drift: {orbit: 12, roll: -3}},
   {f: B.couldnt - 4, ...aim(hd(HF(-1.0, 0.0), 'mocker'), {X: 560, Y: 850, R: 210, fov: 40, az: 8, el: 2, roll: -2}), move: 10, drift: {roll: 2}},
   {f: B.sheet - 4, ...aim(H_CLK_H, {X: 470, Y: 830, R: 225, fov: 40, az: 8, el: 4, roll: 2}), move: 10, drift: {roll: -2}},
-  {f: LS(22), ...obj([FAXO_P[0], 1.1, FAXO_P[2]], 6.3, {az: 14, el: 6, fov: 46, roll: -3}), move: 8, drift: {roll: 2}},
+  {f: LS(22), ...obj([FAXO_P[0], 1.2, FAXO_P[2]], 3.4, {az: 14, el: 6, fov: 46, roll: -3}), move: 8, drift: {roll: 2}},
   {f: B.hums - 6, ...obj([FAXO_P[0], 1.2, FAXO_P[2] + 0.4], 2.9, {az: 8, el: 8, fov: 40, roll: 2}), move: 11, drift: {roll: -2}},
   {f: B.slides - 8, ...obj([FAXO_P[0], 1.15, FAXO_P[2] + 0.4], 2.2, {az: 4, el: 12, fov: 38, roll: 0}), move: 10, drift: {pos: [0, 0, 0], roll: 0}},
 ];
@@ -304,7 +304,14 @@ const clerkWalk = (f: number): {p: V3; w: number} => {
   const t = E.smooth(ramp(f, LS(8) + 2, LS(9) - 8)); const seg = Math.hypot(P_CLERK_H[0] - P_CLERK_H0[0], P_CLERK_H[2] - P_CLERK_H0[2]);
   return {p: lerp3(P_CLERK_H0, P_CLERK_H, t), w: f > LS(8) + 2 && f < LS(9) - 8 ? walk(f, LS(8), 2.2, 0.55, t * seg).phase : -1};
 };
+// every jump between two sets is hidden in a short dip to white (ramps over ~14 frames, so it reads as a dissolve, not a hard cut)
+const SWAPS = [LS(1), LS(5), LS(8), CUT_MARQ, LS(18), XRAY0, LS(19), LS(20), LS(21), LS(22)];
+const dip = (f: number): number => SWAPS.reduce((m, s) => Math.max(m, f < s ? E.smooth(ramp(f, s - 7, s)) : 1 - E.smooth(ramp(f, s, s + 7))), 0) * 0.8;
 export function camAt(f: number): Cam {
+  const c = camAt0(f), fl = dip(f);
+  return fl > 0.004 ? {...c, flash: fl} : c;
+}
+function camAt0(f: number): Cam {
   const base = camFromKeys(KEYS, f, {kicks: KICKS, creep: 0});
   if (f >= FOLLOW0 - 8 && f < FOLLOW1 + 8) {
     const p = clerkWalk(f).p, h = headAt(p, 'clerk'), a = aim(h, {X: 560, Y: 860, R: 150, fov: 44, az: 8 + 0.1 * (f - FOLLOW0), el: 3, roll: -2 + 3 * Math.sin((f - FOLLOW0) * 0.05)});
@@ -440,7 +447,8 @@ function updateWorld(f: number) {
   // ---- fax machines (visible in their own set only), the ring
   show(w.faxC.g, sec === 'closet'); show(w.faxH.g, sec === 'hall' || sec === 'xray' || sec === 'marq' && false);
   show(w.faxO.g, f >= LANT0 && sec !== 'xray'); show(w.faxX.g, sec === 'xray');
-  show(w.lantern, f >= LANT0 && sec === 'night');
+  show(w.lantern, f >= LANT0 && sec === 'night' && f < LS(22));
+  w.faxSign.visible = sec !== 'night';
   {
     const carry = f < LS(9) - 6, p = clerkWalk(f).p;
     const hand: V3 = [p[0] + 0.35, 0.85 + 0.03 * Math.sin(f * 0.5), p[2] + 0.4];
@@ -569,10 +577,10 @@ function actors(f: number, sec: Section): Actor[] {
     }
   } else if (sec === 'night') {
     const lan = f < LS(22);
-    const clerkP = lan ? OF(-1.2, 0.7) : P_FINAL_CLERK;
+    const clerkP = lan ? OF(-0.6, 0.8) : P_FINAL_CLERK;
     out.push(A('clerk', clerkP, {expr: lan ? 'smile' : 'smug', armL: 'hold', armR: lan ? 'point' : 'hold', look: -0.6}, f, 1));
     out.push(A('s1', OF(-3.9, 0.6), {expr: f < B.boring ? 'smile' : 'smug', armL: 'hold', armR: 'hold', look: 0.6, lean: 3 * Math.sin(f * 0.1)}, f, 2));
-    out.push(A('s2', OF(-2.6, 0.5), {expr: 'smile', armL: 'hold', armR: lan ? 'up' : 'hang', look: 0.4, lean: 2 * Math.sin(f * 0.13)}, f, 3));
+    out.push(A('s2', OF(-1.6, 0.4), {expr: 'smile', armL: 'hold', armR: lan ? 'up' : 'hang', look: 0.4, lean: 2 * Math.sin(f * 0.13)}, f, 3));
     out.push(A('mocker', lan ? OF(-4.6, 1.4) : P_FINAL_MOCK, {expr: lan ? 'bored' : 'deadpan', armL: 'hang', armR: 'hang', lean: 8 + 2 * Math.sin(f * 0.1), look: 0.5, headTilt: 8}, f, 4));
     out.push(A('clicker', OF(-0.1, 1.3), {expr: 'smile', armL: 'hang', armR: 'hold', look: -0.6}, f, 5));
   }

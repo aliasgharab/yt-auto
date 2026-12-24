@@ -21,7 +21,7 @@ export type World = {
   sheet: THREE.Group; faxC: Fax; faxH: Fax; faxO: Fax; faxX: Fax; ring: THREE.Mesh; news: THREE.Mesh[]; plate: THREE.Mesh;
   worm: THREE.Mesh[]; disks: THREE.Mesh[]; diskOn: THREE.Material; diskOff: THREE.Material; netCurves: THREE.CatmullRomCurve3[]; phoneCurve: THREE.CatmullRomCurve3; phonePulse: THREE.Mesh[];
   bulbs: THREE.Mesh[]; bulbOn: THREE.Material; bulbOff: THREE.Material; marqueeFace: THREE.Mesh; marqLit: THREE.Material; marqDark: THREE.Material;
-  calA: THREE.Group; calB: THREE.Group; lantern: THREE.Group; halo: THREE.Mesh; fl: THREE.Mesh[]; fans: THREE.Mesh[]; cooler: THREE.Mesh;
+  calA: THREE.Group; calB: THREE.Group; lantern: THREE.Group; faxSign: THREE.Object3D; halo: THREE.Mesh; fl: THREE.Mesh[]; fans: THREE.Mesh[]; cooler: THREE.Mesh;
   boards: THREE.Mesh[]; hallLamps: THREE.Mesh[]; pens: THREE.Mesh[]; clock: THREE.Group; plants: THREE.Group[];
 };
 
@@ -130,7 +130,7 @@ export function buildWorld(e: ToonEngine): World {
   const oosSign = board(oo, 'OUT OF ORDER', -0.55 + 0, 1.18, -3.06, 0.5, 0.2, {bg: '#fff5b0', fg: '#2a2030', border: '#d96a4a'}); oosSign.rotation.z = 0.08; oosSign.scale.setScalar(1);
   oosSign.position.set(-5.5 + 2 * 2.2, 1.3, -3.18); oosSign.userData.oos = true;
   // the FAX HERE hand-drawn paper sign on a desk (in the hall too)
-  const faxHere = board(oo, 'FAX HERE', -3.4, 1.12, 1.95, 0.7, 0.3, {bg: '#fffdf2', fg: '#2a2030', border: '#2a2030', aged: false}); faxHere.rotation.x = -0.35;
+  const faxHere = board(oo, 'FAX HERE', -3.4, 1.12, 1.95, 0.7, 0.3, {bg: '#fffdf2', fg: '#2a2030', border: '#2a2030', aged: false}); faxHere.rotation.x = -0.35; const faxSign: THREE.Object3D = faxHere;
 
   // ---------- FX pools used everywhere ----------
   const papers: THREE.Mesh[] = []; for (let i = 0; i < 16; i++) papers.push(e.add(new THREE.PlaneGeometry(0.3, 0.4), M.paper, 0, -50, 0, S, false));
@@ -290,6 +290,6 @@ export function buildWorld(e: ToonEngine): World {
   const calA = calend('16'), calB = calend('17'); calA.position.set(-5.6, 2.4, -2.0); calB.position.copy(calA.position); calA.scale.setScalar(1.5); calB.scale.setScalar(1.5);
   void cooler; void coolerBubble; void fans;
   return {screens, mats, cursors, farScreen, laptop, laptopTex, laptopCtx: lg, papers, dust, mugs, folders, hands, bag, sheet, faxC, faxH, faxO, faxX, ring, news, plate,
-    worm, disks, diskOn, diskOff, netCurves, phoneCurve, phonePulse, bulbs, bulbOn, bulbOff, marqueeFace, marqLit, marqDark, calA, calB, lantern, halo, fl, fans, cooler: coolerBubble,
+    worm, disks, diskOn, diskOff, netCurves, phoneCurve, phonePulse, bulbs, bulbOn, bulbOff, marqueeFace, marqLit, marqDark, calA, calB, lantern, faxSign, halo, fl, fans, cooler: coolerBubble,
     boards, hallLamps, pens, clock, plants};
 }
