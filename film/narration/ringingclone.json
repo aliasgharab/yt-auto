@@ -1,0 +1,104 @@
+{
+  "voice": {
+    "ref": "tools/voice/refs/storyteller.wav",
+    "exaggeration": 0.72,
+    "cfg_weight": 0.32
+  },
+  "captions": {
+    "merge": {
+      "two years": "2 years",
+      "two-oh-two": "202",
+      "thousands": "1000s"
+    }
+  },
+  "lines": [
+    {
+      "text": "The hacker's one rule: never let your phone talk. His phone talked all night, even asleep.",
+      "pause": 0.07
+    },
+    {
+      "text": "Kevin Mitnick has dodged the FBI for over two years.",
+      "pause": 0.07
+    },
+    {
+      "text": "He steals software, and he clones other people's cell phone accounts so nobody can trace his calls.",
+      "pause": 0.07
+    },
+    {
+      "text": "On Christmas Day, he breaks into an expert's computers in San Diego.",
+      "pause": 0.07
+    },
+    {
+      "text": "The voicemail giggles: \"My technique is better than yours.\"",
+      "pause": 0.07
+    },
+    {
+      "text": "That expert, Shimomura, does not laugh. He flies east with a bag of radio gear.",
+      "pause": 0.07
+    },
+    {
+      "text": "Weeks of logs point to Raleigh, North Carolina. But he dials in by cell phone.",
+      "pause": 0.07
+    },
+    {
+      "text": "A cell call has no street address. Just a signal floating over a whole city.",
+      "pause": 0.07
+    },
+    {
+      "text": "Then a phone company tech finds the tower. It covers thousands of apartments.",
+      "pause": 0.07
+    },
+    {
+      "text": "The logs show it chirping at every hour. He never switches it off.",
+      "pause": 0.07
+    },
+    {
+      "text": "Then one night, they cruise the streets with a radio antenna poking out the window.",
+      "pause": 0.07
+    },
+    {
+      "text": "Then another problem: nobody is on a call. The phone just sits there, silent.",
+      "pause": 0.07
+    },
+    {
+      "text": "Wait, how do you hear a phone that's just sitting there?",
+      "pause": 0.07
+    },
+    {
+      "text": "Block by block, the beeps get faster, like a metal detector over a pirate chest.",
+      "pause": 0.07
+    },
+    {
+      "text": "Then the needle swings hard toward one building. Second floor. Apartment two-oh-two.",
+      "pause": 0.07
+    },
+    {
+      "text": "The FBI knocks. Inside, he sits beside a pile of cloned phones.",
+      "pause": 0.07
+    },
+    {
+      "text": "The man who left no trail was caught by the phone he used to hide.",
+      "pause": 0.07
+    },
+    {
+      "text": "You see, a switched-on cell phone is never quiet.",
+      "pause": 0.07
+    },
+    {
+      "text": "Every few minutes it shouts its ID to the tower, like a kid yelling Marco in a pool.",
+      "pause": 0.07
+    },
+    {
+      "text": "And an antenna can turn toward the loudest shout, getting louder with each step.",
+      "pause": 0.07
+    },
+    {
+      "text": "Cloning his account hid his name. It never hid where the signal started.",
+      "pause": 0.07
+    },
+    {
+      "text": "On the table, his phone is still shouting into the dark.",
+      "pause": 0.07
+    }
+  ]
+}

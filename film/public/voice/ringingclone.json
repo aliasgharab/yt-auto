@@ -1,0 +1,181 @@
+{
+ "duration": 86.82,
+ "lines": [
+  {
+   "text": "The hacker's one rule: never let your phone talk. His phone talked all night, even asleep.",
+   "start": 0.0,
+   "end": 4.68,
+   "startFrame": 0,
+   "endFrame": 140,
+   "take": 1
+  },
+  {
+   "text": "Kevin Mitnick has dodged the FBI for over two years.",
+   "start": 4.75,
+   "end": 7.95,
+   "startFrame": 142,
+   "endFrame": 238,
+   "take": 2
+  },
+  {
+   "text": "He steals software, and he clones other people's cell phone accounts so nobody can trace his calls.",
+   "start": 8.02,
+   "end": 13.1,
+   "startFrame": 241,
+   "endFrame": 393,
+   "take": 2
+  },
+  {
+   "text": "On Christmas Day, he breaks into an expert's computers in San Diego.",
+   "start": 13.17,
+   "end": 16.91,
+   "startFrame": 395,
+   "endFrame": 507,
+   "take": 1
+  },
+  {
+   "text": "The voicemail giggles: \"My technique is better than yours.\"",
+   "start": 16.98,
+   "end": 19.89,
+   "startFrame": 509,
+   "endFrame": 597,
+   "take": 1
+  },
+  {
+   "text": "That expert, Shimomura, does not laugh. He flies east with a bag of radio gear.",
+   "start": 19.96,
+   "end": 24.63,
+   "startFrame": 599,
+   "endFrame": 739,
+   "take": 0
+  },
+  {
+   "text": "Weeks of logs point to Raleigh, North Carolina. But he dials in by cell phone.",
+   "start": 24.7,
+   "end": 28.88,
+   "startFrame": 741,
+   "endFrame": 866,
+   "take": 0
+  },
+  {
+   "text": "A cell call has no street address. Just a signal floating over a whole city.",
+   "start": 28.95,
+   "end": 33.15,
+   "startFrame": 869,
+   "endFrame": 995,
+   "take": 1
+  },
+  {
+   "text": "Then a phone company tech finds the tower. It covers thousands of apartments.",
+   "start": 33.22,
+   "end": 37.42,
+   "startFrame": 997,
+   "endFrame": 1123,
+   "take": 0
+  },
+  {
+   "text": "The logs show it chirping at every hour. He never switches it off.",
+   "start": 37.49,
+   "end": 40.89,
+   "startFrame": 1125,
+   "endFrame": 1227,
+   "take": 1
+  },
+  {
+   "text": "Then one night, they cruise the streets with a radio antenna poking out the window.",
+   "start": 40.96,
+   "end": 44.87,
+   "startFrame": 1229,
+   "endFrame": 1346,
+   "take": 0
+  },
+  {
+   "text": "Then another problem: nobody is on a call. The phone just sits there, silent.",
+   "start": 44.94,
+   "end": 49.0,
+   "startFrame": 1348,
+   "endFrame": 1470,
+   "take": 2
+  },
+  {
+   "text": "Wait, how do you hear a phone that's just sitting there?",
+   "start": 49.07,
+   "end": 51.56,
+   "startFrame": 1472,
+   "endFrame": 1547,
+   "take": 2
+  },
+  {
+   "text": "Block by block, the beeps get faster, like a metal detector over a pirate chest.",
+   "start": 51.63,
+   "end": 55.91,
+   "startFrame": 1549,
+   "endFrame": 1677,
+   "take": 2
+  },
+  {
+   "text": "Then the needle swings hard toward one building. Second floor. Apartment two-oh-two.",
+   "start": 55.98,
+   "end": 60.25,
+   "startFrame": 1679,
+   "endFrame": 1808,
+   "take": 5
+  },
+  {
+   "text": "The FBI knocks. Inside, he sits beside a pile of cloned phones.",
+   "start": 60.32,
+   "end": 64.4,
+   "startFrame": 1810,
+   "endFrame": 1932,
+   "take": 2
+  },
+  {
+   "text": "The man who left no trail was caught by the phone he used to hide.",
+   "start": 64.47,
+   "end": 67.89,
+   "startFrame": 1934,
+   "endFrame": 2037,
+   "take": 2
+  },
+  {
+   "text": "You see, a switched-on cell phone is never quiet.",
+   "start": 67.96,
+   "end": 71.13,
+   "startFrame": 2039,
+   "endFrame": 2134,
+   "take": 1
+  },
+  {
+   "text": "Every few minutes it shouts its ID to the tower, like a kid yelling Marco in a pool.",
+   "start": 71.2,
+   "end": 75.86,
+   "startFrame": 2136,
+   "endFrame": 2276,
+   "take": 1
+  },
+  {
+   "text": "And an antenna can turn toward the loudest shout, getting louder with each step.",
+   "start": 75.93,
+   "end": 80.02,
+   "startFrame": 2278,
+   "endFrame": 2401,
+   "take": 0
+  },
+  {
+   "text": "Cloning his account hid his name. It never hid where the signal started.",
+   "start": 80.09,
+   "end": 83.89,
+   "startFrame": 2403,
+   "endFrame": 2517,
+   "take": 0
+  },
+  {
+   "text": "On the table, his phone is still shouting into the dark.",
+   "start": 83.96,
+   "end": 86.75,
+   "startFrame": 2519,
+   "endFrame": 2602,
+   "take": 2
+  }
+ ]
+}
