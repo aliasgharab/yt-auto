@@ -432,6 +432,46 @@ def test_qa_checks_fail_on_motion_faces_and_loudness(tmp_path, monkeypatch):
     assert ("ok", "1 checked source(s) credited") in res and ("ok", "Whisper heard 97% of the narration") in res
 
 
+def test_hard_cuts_are_located_and_get_their_own_advice(tmp_path, monkeypatch):
+    np = pytest.importorskip("numpy")
+    qa = _load_qa_motion()
+    dark, light = np.full((64, 36, 3), 20, np.uint8), np.full((64, 36, 3), 220, np.uint8)
+    fade = [(dark + (light.astype(int) - dark) * k // 14).astype(np.uint8) for k in range(1, 14)]
+    video = np.stack([dark] * 40 + [light] * 40 + fade[::-1] + [dark] * 40)
+    monkeypatch.setattr(qa.subprocess, "run", lambda *a, **k: type("R", (), {"stdout": video.tobytes()}))
+    ev = qa.composition_events("x")
+    assert [f for kind, f in ev if kind == "cut"] == [40]      # the first frame of the new set; the fade is no cut
+
+    advice = toon.cut_advice([84, 467])
+    assert "2.8s (frame 84), 15.6s (frame 467)" in advice
+    job = tmp_path / "job"
+    job.mkdir()
+    (job / "video.mp4").write_bytes(b"x")
+    monkeypatch.setattr(agents, "ebur_loudness", lambda v: (-14.0, -3.4, 1.6))
+    monkeypatch.setattr(toon, "colour_stats", lambda v: None)
+    monkeypatch.setattr(agents, "black_gaps", lambda v, d: [])
+    monkeypatch.setattr(toon, "motion_gate", lambda cfg, v, j: {"passed": False, "fails": ["hard cuts"],
+                                                                "values": {"hard cuts": 4}, "cut_frames": [84, 467]})
+    res = []
+    toon.qa_checks(_cfg(tmp_path), job, lambda sev, msg: res.append((sev, msg)), {"duration_s": 55})
+    gate = next(m for _, m in res if m.startswith("motion gate FAIL"))
+    assert "frame 467" in gate and "story actions" not in gate
+    assert heal.fail_lines(f"[fail] {gate}", "visual")
+
+
+def test_repair_makes_the_missing_music_bed_first(tmp_path, monkeypatch):
+    film = tmp_path / "film"
+    _scene_tree(film)
+    order = []
+    _repair_env(monkeypatch, film, lambda *a, **k: order.append("session"))
+    monkeypatch.setattr(toon, "stage_sounds", lambda cfg, slug: order.append(f"sounds {slug}"))
+    toon.stage_repair({}, {"slug": "abc"}, "x")
+    (film / "public/sfx").mkdir(parents=True, exist_ok=True)
+    (film / "public/sfx/abc_bed.wav").write_text("w")
+    toon.stage_repair({}, {"slug": "abc"}, "x")
+    assert order == ["sounds abc", "session", "session"]
+
+
 def test_qa_checks_pass(tmp_path, monkeypatch):
     job = tmp_path / "job"
     job.mkdir()
@@ -538,7 +578,7 @@ def test_story_fix_rewrites_then_passes(monkeypatch):
     monkeypatch.setattr(toon, "story_check", lambda cfg, sc, topic="": next(verdicts))
     monkeypatch.setattr(toon, "precheck_script", lambda cfg, sc: [])
     fb = []
-    monkeypatch.setattr(toon, "write_script", lambda cfg, topic, past, g, f, lev: fb.append(f[-1]) or _sc(slug="other"))
+    monkeypatch.setattr(toon, "write_script", lambda cfg, topic, past, g, f, lev, **k: fb.append(f[-1]) or _sc(slug="other"))
     out = toon.gate_script({}, _sc(), "t", [], "", [], {})
     assert out["slug"] == "rolldown" and out["story_check"]["verdict"] == "pass"
     assert "STORY RULE: reads like an explainer" in fb[0]
@@ -549,7 +589,7 @@ def test_minor_story_issues_left_after_rewrites_do_not_block_the_build(monkeypat
     monkeypatch.setattr(toon, "story_check", lambda cfg, sc, topic="": {"verdict": "fix", "reason": "small detail", "issues": ["x"]})
     monkeypatch.setattr(toon, "precheck_script", lambda cfg, sc: [])
     calls = []
-    monkeypatch.setattr(toon, "write_script", lambda *a: calls.append(1) or _sc())
+    monkeypatch.setattr(toon, "write_script", lambda *a, **k: calls.append(1) or _sc())
     out = toon.gate_script({}, _sc(), "t", [], "", [], {}, rewrites=2)
     assert len(calls) == 2                                                    # it still tries to fix them first
     assert out["story_check"] == {"verdict": "fix", "reason": "small detail", "issues": ["x"]}
@@ -598,7 +638,7 @@ def test_fit_length_rewrites_twice_then_gives_up(tmp_path, monkeypatch):
     (scenes / "film.json").write_text("{}")   # stale scenes from the old lines: a rewrite must drop them
     sc = _sc(lines=[{"text": " ".join(["w"] * 232)}])
     durations = iter([88.0, 71.0, 70.0])   # rewrite 1 lands (88), rewrite 2 misses (71), rewrite 3 still misses (70)
-    monkeypatch.setattr(toon, "write_script", lambda *a: _sc(slug="x"))
+    monkeypatch.setattr(toon, "write_script", lambda *a, **k: _sc(slug="x"))
     monkeypatch.setattr(toon, "gate_script", lambda cfg, s, *a, **k: s)
     monkeypatch.setattr(toon, "check_sources", lambda s: s)
     monkeypatch.setattr(toon, "describe", lambda s: "d")
@@ -610,6 +650,27 @@ def test_fit_length_rewrites_twice_then_gives_up(tmp_path, monkeypatch):
     with pytest.raises(RuntimeError, match="even after a rewrite"):
         toon.fit_length(cfg, sc, job, {"duration": 72.2, "lines": []})
     assert toon.fit_length(cfg, sc, job, {"duration": 90.0, "lines": []})[1]["duration"] == 90.0
+
+
+def test_a_length_rewrite_keeps_its_word_budget_through_the_story_check(tmp_path, monkeypatch):
+    job = tmp_path / "job"
+    job.mkdir()
+    cfg = {"_root": tmp_path, "film": {"dir": "film"}}
+    asked, verdicts = [], iter(["fix", "pass"])
+
+    def write(cfg, topic, past, guidance="", feedback=None, levers=None, words=None):
+        asked.append((words, any("LENGTH:" in f for f in feedback)))
+        return _sc(slug="x")
+    monkeypatch.setattr(toon, "write_script", write)
+    monkeypatch.setattr(toon, "story_check", lambda *a: {"verdict": next(verdicts), "reason": "r", "issues": ["i"]})
+    monkeypatch.setattr(toon, "precheck_script", lambda *a: [])
+    monkeypatch.setattr(toon, "check_sources", lambda s: s)
+    monkeypatch.setattr(toon, "describe", lambda s: "d")
+    monkeypatch.setattr(toon, "stage_voice", lambda *a: {"duration": 88.0, "lines": []})
+    sc = _sc(lines=[{"text": " ".join(["w"] * 289)}])
+    toon.fit_length(cfg, sc, job, {"duration": 98.0, "lines": []})
+    want = toon.word_target(289, 98.0, want_s=88.5)
+    assert asked == [((want - 5, want + 5), True)] * 2      # the length rewrite and the story-check rewrite after it
 
 
 def test_fit_length_honours_the_s60_arm(tmp_path):
@@ -1147,6 +1208,10 @@ def test_restore_render_is_all_or_nothing(tmp_path, monkeypatch):
 def test_the_claude_limit_wording_counts_as_transient():
     assert toon.claude_failure_is_transient(1, "You've hit your limit · resets 3pm", "")
     assert toon.claude_failure_is_transient(1, "You've hit your weekly limit", "")
+    spend = "You've hit your org's monthly spend limit \u00b7 ask your admin to raise it"      # 2026-12-21: was taken for a bug
+    assert toon.claude_failure_is_transient(1, spend, "") and heal.is_transient(RuntimeError(spend))
+    from yt_auto import helper
+    assert helper._LIMIT_RE.search(spend)
 
 
 def test_finish_does_not_rejudge_a_toon_its_build_just_failed(cfg, tmp_path, monkeypatch, fake_notion):

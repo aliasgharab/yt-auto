@@ -30,7 +30,7 @@ TRANSIENT_RX = re.compile(
     r"timed? ?out|timeout|temporar(y|ily)|connection (reset|refused|aborted|error)|remotedisconnected|"
     r"incompleteread|broken pipe|network is unreachable|name resolution|name or service not known|"
     r"max retries exceeded|too many requests|rate.?limit|\b(429|500|502|503|504|529)\b|overloaded|"
-    r"service unavailable|bad gateway|internal server error|usage limit|try again|"
+    r"service unavailable|bad gateway|internal server error|usage limit|hit your [^.·\n]{0,40}limit|try again|"
     r"huggingface|hf_hub|hub\.huggingface|cas-bridge|xethub|ssl(error|: )|eof occurred",
     re.I)
 

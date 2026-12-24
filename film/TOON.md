@@ -174,7 +174,7 @@ Every noun and verb in the narration gets a visual. 3+ characters on screen in a
   stretch ≤ 0.7 s, moving area ≥ 30%, composition change ≤ 2.2 s, hard cuts ≤ 2, **shake gate**: roll flip
   p99 ≤ 4°/frame and camera shake (back-and-forth vibration, px/frame at 1080 wide) ≤ 1.2 typical and
   ≤ 4.5 in the worst 2 s. One-way moves, whips and cuts do not count, however fast. If it fails on shake, calm the
-  camera; otherwise add story
+  camera; on hard cuts, cover the set changes at the frames it prints; otherwise add story
   actions, reactors, background life and parallax. Never just add camera wiggle.
 - Joint check: `node scripts/toon_joints.mjs <slug>` prints OK (no arm jumps between poses in one frame).
 - Face check: `node scripts/toon_faces.mjs <slug>` prints OK (no caption over a face, no accidental edge

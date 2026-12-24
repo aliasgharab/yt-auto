@@ -16,6 +16,10 @@ DO
    unchanged). Typical fixes:
    - MOTION GATE FAIL: add story actions, reactors, background life and foreground parallax where it is weakest,
      and make drifts orbit their subject; a long dead stretch needs an action inside it. Never just camera wiggle.
+   - HARD CUTS: the failure lists the frames. A cut is a set change where ONE frame makes over half of the colour change,
+     with or without `cut: true`. Keep the best 2 and cover each other listed one: a moving dissolve, whip or foreground
+     wipe (TOON.md, CAMERA). White `flash` dips are not a cover: TOON.md allows at most 1 per Short, for a literal light.
+     Never add a `cut: true` without a cover.
    - FACE CHECK: re-frame with the kit's `aim()` from `src/toon/motion.ts` (it clamps X/Y/R into the safe
      area: 72 px sides, 180 px top, face bottom above the caption band at y=1240, R ≤ 300 px) so faces sit
      above y ~1150 in close-ups (captions live at y ~1250-1350), no face cut by a frame edge, no face wider
@@ -27,7 +31,7 @@ DO
    pure maths in Node — never render anything to verify a face fix. For MOTION GATE failures too, fix the cause
    in the code and check it with stills: `npx remotion render` is blocked in this session, because a proxy takes ~40 min
    on this machine and the pipeline renders and gates the full video right after you finish. The gate's limits: hard
-   cuts <= 2 (a jump between two sets counts as one), roll flip p99 <= 4 deg/frame, camera shake <= 1.2 px/frame and <= 4.5 in the worst 2 s (calm the
+   cuts <= 2 (an uncovered jump between two sets counts as one), roll flip p99 <= 4 deg/frame, camera shake <= 1.2 px/frame and <= 4.5 in the worst 2 s (calm the
    camera via the kit defaults; fade culled actors with `alpha`, never pop them).
    If you touched arms, `node scripts/toon_joints.mjs $slug` shows arms that snap.
 GPU RULE: `--gl=$gl` only (CPU: llvmpipe on the CI runner, swangle elsewhere); never any other `--gl` mode.

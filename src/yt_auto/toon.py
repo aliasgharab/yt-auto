@@ -211,6 +211,12 @@ def motion_summary(res: dict) -> str:
     return ", ".join(f"{k} {v[k]:.1f}" for k in keys if k in v)
 
 
+def cut_advice(frames: list[int]) -> str:
+    """Where the hard cuts are and how to lose them: without the frames, repairs guessed and added cuts (2026-12-24)."""
+    at = "the cuts are at " + ", ".join(f"{f / 30:.1f}s (frame {f})" for f in frames) + ": " if frames else ""
+    return at + "keep at most 2, cover the other set changes with a transition from TOON.md, add no new `cut: true`"
+
+
 # Advisory measurements (2026-12-17 research: report, never fail a build on these alone -- they are
 # reference-channel ranges, and duration/pace stay governed by the length arm, not by Rick's numbers).
 def title_flags(title: str) -> list[str]:
@@ -406,10 +412,10 @@ def story_qa(cfg: dict, sc: dict) -> list[tuple[str, str]]:
 
 
 def write_script(cfg: dict, topic: str | None, past: list[str], guidance: str = "", feedback: list[str] | None = None,
-                 levers: dict | None = None) -> dict:
+                 levers: dict | None = None, words: tuple[int, int] | None = None) -> dict:
     from .agents import load_prompt
     from .film import _claude_json
-    lo, hi = word_range(cfg, levers)
+    lo, hi = words or word_range(cfg, levers)
     prompt = load_prompt(
         "toon_writer", niche=" ".join(cfg["channel"]["niche"].split()),
         topic=topic or "(pick one yourself from the niche: a true story with a person, a trick and a twist, not in PAST TITLES)",
@@ -507,7 +513,7 @@ class DirectorFailed(RuntimeError):
         self.transient = transient
 
 
-CLAUDE_TRANSIENT_RX = re.compile(r"usage limit|limit reached|hit your [\w -]{0,20}limit|rate.?limit|overloaded|\b(429|500|502|503|504|529)\b|"
+CLAUDE_TRANSIENT_RX = re.compile(r"usage limit|limit reached|hit your [^.·\n]{0,40}limit|rate.?limit|overloaded|\b(429|500|502|503|504|529)\b|"
                                  r"api error|connection (error|reset|refused)|network|timed? ?out|econnreset|etimedout|"
                                  r"socket hang up|fetch failed|service unavailable|internal server error", re.I)
 
@@ -794,6 +800,8 @@ def stage_repair(cfg: dict, sc: dict, issues: str, job: Path | None = None) -> N
     mins = director_minutes(cfg, 60)
     if mins < 15:
         raise DirectorTimeout("toon repair", mins, "not enough of the CI job left to start it tonight")
+    if not (root / "public/sfx" / f"{sc['slug']}_bed.wav").exists():   # not in git: on a fresh runner every still crashed
+        stage_sounds(cfg, sc["slug"])
     if job:
         _note(job, repair="started")
     fdir = (Path(job) / "qa_frames").resolve() if job else None
@@ -1017,7 +1025,8 @@ def qa_checks(cfg: dict, job: Path, add, facts: dict) -> None:
         fails = set(gate.get("fails", []))
         advice = "; ".join(p for p, on in (
             ("calm the camera there (kit roll/kick/hand defaults — never add wiggle)", bool(fails & shake)),
-            ("add story actions, reactors, background life and parallax there", bool(fails - shake))) if on)
+            (cut_advice(gate.get("cut_frames") or []), "hard cuts" in fails),
+            ("add story actions, reactors, background life and parallax there", bool(fails - shake - {"hard cuts"}))) if on)
         add("fail", "motion gate FAIL: " + ", ".join(f"{k} {v.get(k, 0):.2f}" for k in gate.get("fails", []))
             + f" ({advice})")
     if sc.get("slug"):
@@ -1166,7 +1175,8 @@ def _script(cfg: dict, topic, past, recent, guidance, feedback, levers) -> dict:
     return sc
 
 
-def gate_script(cfg: dict, sc: dict, topic, past, guidance, fb, levers, rewrites: int = 2) -> dict:
+def gate_script(cfg: dict, sc: dict, topic, past, guidance, fb, levers, rewrites: int = 2,
+                words: tuple[int, int] | None = None) -> dict:
     """The story rules (hard: reject closes the row; fix rewrites, and minor issues still left after `rewrites` are
     accepted and recorded in sc["story_check"], owner 2026-12-20) plus the factual script check (rewrites; QA's
     script check has the last word)."""
@@ -1185,7 +1195,7 @@ def gate_script(cfg: dict, sc: dict, topic, past, guidance, fb, levers, rewrites
         print(f"  script checks found {len(issues)} problem(s), rewriting: {issues}", flush=True)
         slug = sc["slug"]
         sc = write_script(cfg, sc["subject"], past, guidance, fb + [
-            f"SCRIPT CHECK (fix these, keep the same story and subject {sc['subject']!r}): " + " | ".join(issues)], levers)
+            f"SCRIPT CHECK (fix these, keep the same story and subject {sc['subject']!r}): " + " | ".join(issues)], levers, words=words)
         sc["slug"] = slug
     if story["verdict"] != "pass":   # "fix" only: minor slips don't block the video, they're noted for the owner
         print(f"  story check: minor issues left after {rewrites} rewrites, accepting: {story.get('reason', '')}", flush=True)
@@ -1211,12 +1221,14 @@ def fit_length(cfg: dict, sc: dict, job: Path, timings: dict) -> tuple[dict, dic
         words = sum(len(ln["text"].split()) for ln in sc["lines"])
         want = word_target(words, d, want_s=(lo + hi) / 2)
         print(f"  narration is {d:.1f} s ({words} words), outside {lo:.0f}-{hi:.0f} s: rewriting to ~{want} words", flush=True)
-        new = write_script(cfg, sc["subject"], [], "", [
+        budget = (want - 5, want + 5)   # every rewrite below keeps it: with the arm's normal budget in the prompt, the story
+        fb = [                          # check's rewrite undid the cut (2026-12-22 venonapile: 98 -> 95 -> 105 s)
             f"LENGTH: the voiced narration of your last draft ran {d:.0f} seconds at {words} words "
             f"({words / max(d, 1):.1f} words/second). Keep the same story, hook and twist but write "
-            f"{want - 5}-{want + 5} words in total (it must voice to {lo:.0f}-{hi:.0f} seconds)."],
-            sc.get("levers") or {})
-        new = gate_script(cfg, {**new, "slug": sc["slug"]}, sc.get("topic"), [], "", [], sc.get("levers") or {}, rewrites=1)
+            f"{want - 5}-{want + 5} words in total (it must voice to {lo:.0f}-{hi:.0f} seconds)."]
+        new = write_script(cfg, sc["subject"], [], "", fb, sc.get("levers") or {}, words=budget)
+        new = gate_script(cfg, {**new, "slug": sc["slug"]}, sc.get("topic"), [], "", fb, sc.get("levers") or {}, rewrites=1,
+                          words=budget)
         new["slug"], new["levers"], new["topic"] = sc["slug"], sc.get("levers"), sc.get("topic", "")
         new["sources"] = check_sources(new.get("sources") or []) or sc.get("sources") or []
         new["description"] = describe(new)

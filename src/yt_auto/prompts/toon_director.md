@@ -77,7 +77,8 @@ DO
    `python3 scripts/qa_motion.py out/review/proxy.mp4`. It must PASS, including the shake gate (roll flip
    p99 <= 4 deg/frame, camera shake <= 1.2 px/frame, worst 2 s <= 4.5): keep the kit camera defaults calm (slow sway, gentle
    roll drift, damped kick wobbles), and fade actors out at frame edges/caption band with `alpha` — never
-   remove one in a single frame. If it fails, add story actions,
+   remove one in a single frame. Hard cuts <= 2: cover every other set change with a transition (TOON.md, CAMERA); the
+   gate prints the frames of the cuts it counted. If it fails on motion, add story actions,
    reactors, background life and parallax where the numbers are weakest (never just camera wiggle),
    then re-render the proxy and re-check. At most $proxies proxy renders in total: if the gate still fails after
    the last one, go to step 9 anyway and record its numbers (the pipeline's QA sends real problems back to you).

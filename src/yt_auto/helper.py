@@ -114,7 +114,7 @@ def _call_one(oc: str, model: str, prompt: str, schema: dict, task: str, timeout
     return obj
 
 
-_LIMIT_RE = re.compile(r"usage.?limit|rate.?limit|\b429\b|limit reached|out of (extra )?usage", re.I)
+_LIMIT_RE = re.compile(r"usage.?limit|hit your [^.·\n]{0,40}limit|rate.?limit|\b429\b|limit reached|out of (extra )?usage", re.I)
 _LIMIT_ALERTED: set[str] = set()   # once per process (= once per CI run) per outcome
 
 
