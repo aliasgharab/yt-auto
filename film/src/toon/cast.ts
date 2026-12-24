@@ -22,6 +22,8 @@ export type Outfit = {
   earrings?: string;
   /** a pencil tucked behind the right ear in this colour (off by default) */
   pencilEar?: string;
+  /** a long ponytail behind the head, dark aviator shades, lettering on the chest, a swim ring round the waist (all off by default) */
+  ponytail?: string; shades?: string; letters?: string; lettersCol?: string; swimRing?: string;
 };
 export type Pose = {
   expr: Expr; look?: number; armL?: Arm; armR?: Arm; armL2?: Arm; armR2?: Arm; mixL?: number; mixR?: number;
@@ -32,7 +34,7 @@ export type Pose = {
 };
 
 type Pt = [number, number];
-export type Prop = 'whistle' | 'phone' | 'coin' | 'brochure' | 'brochureOpen' | 'cup' | 'calc' | 'envelope' | 'ticket' | 'fan' | 'check' | 'mug' | 'loupe' | 'pizza' | 'coupon' | 'page' | 'bag' | 'mic';
+export type Prop = 'whistle' | 'phone' | 'coin' | 'brochure' | 'brochureOpen' | 'cup' | 'calc' | 'envelope' | 'ticket' | 'fan' | 'check' | 'mug' | 'loupe' | 'pizza' | 'coupon' | 'page' | 'bag' | 'mic' | 'antenna' | 'headset' | 'duffel' | 'suitcase' | 'cellphone';
 const D2R = Math.PI / 180;
 
 // Elbow and hand of every arm pose, relative to the shoulder (x = outward, away from the body; y down). The elbow is
@@ -164,6 +166,15 @@ function hat(g: CanvasRenderingContext2D, R: number, o: Outfit, look: number) {
     g.beginPath(); g.ellipse(18, -0.52 * R, R * 0.9, R * 0.12, 0.02, 0, Math.PI); g.fillStyle = c; g.fill(); g.lineWidth = 8; g.stroke();
   }
   g.restore();
+  if (o.ponytail) { g.beginPath(); g.moveTo(R * 0.7, -R * 0.55); g.quadraticCurveTo(R * 1.9, -R * 0.3, R * 1.5, R * 1.1); g.quadraticCurveTo(R * 1.25, R * 0.3, R * 0.8, -R * 0.1); g.closePath(); g.fillStyle = o.ponytail; g.fill(); g.lineWidth = 7; g.strokeStyle = INK; g.stroke(); ell(g, R * 0.78, -R * 0.42, 14, 14, '#d9d6cf', 5); }
+  if (o.shades) {
+    for (const s of [-1, 1]) {
+      const cx2 = s * 0.36 * R + look * 6, cy2 = -0.04 * R;
+      g.beginPath(); g.moveTo(cx2 - 36, cy2 - 22); g.lineTo(cx2 + 36, cy2 - 22); g.quadraticCurveTo(cx2 + 32, cy2 + 40, cx2, cy2 + 36); g.quadraticCurveTo(cx2 - 32, cy2 + 40, cx2 - 36, cy2 - 22);
+      g.fillStyle = o.shades; g.fill(); g.lineWidth = 6; g.strokeStyle = INK; g.stroke();
+    }
+    stroke(g, [[-0.36 * R + 36 + look * 6, -0.06 * R - 18], [0.36 * R - 36 + look * 6, -0.06 * R - 18]], 6);
+  }
   if (o.glasses) { for (const s of [-1, 1]) ell(g, s * 0.36 * R + look * 6, -0.02 * R, 27, 25, null, 6); stroke(g, [[-0.36 * R + 27 + look * 6, -0.06 * R], [0.36 * R - 27 + look * 6, -0.06 * R]], 6); }
   if (o.pencilEar) { stroke(g, [[R * 0.86, -0.18 * R], [R * 1.12, -0.72 * R]], 17, INK); stroke(g, [[R * 0.88, -0.2 * R], [R * 1.1, -0.68 * R]], 9, o.pencilEar); stroke(g, [[R * 0.86, -0.18 * R], [R * 0.9, -0.1 * R]], 9, INK); }
   if (o.moustache) {
@@ -248,6 +259,24 @@ function prop(g: CanvasRenderingContext2D, kind: Prop, hand: Pt) {
     } else if (kind === 'check') {                                // a big prize cheque
       g.rotate(-0.08); g.translate(0, -36); card(170, 74, '#f3fbef', 6); stroke(g, [[-70, 14], [40, 14]], 4, '#6a6a7a');
       g.fillStyle = '#2f8a5a'; g.font = '30px "Lilita One"'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('$$$', 52, -12);
+    } else if (kind === 'antenna') {                              // a radio direction-finding antenna: a rod with crossbars, held up
+      g.rotate(0.12); stroke(g, [[0, 30], [0, -190]], 12); stroke(g, [[0, 30], [0, -190]], 5, '#c9ccd2');
+      for (const [y, w] of [[-190, 34], [-150, 46], [-110, 58], [-70, 46]] as [number, number][]) { stroke(g, [[-w, y], [w, y]], 10); stroke(g, [[-w, y], [w, y]], 4, '#c9ccd2'); }
+      ell(g, 0, 28, 14, 14, '#4a4856', 5);
+    } else if (kind === 'headset') {                              // headphones held up in one hand
+      g.translate(0, -30); g.beginPath(); g.arc(0, 0, 36, Math.PI, 0); g.lineWidth = 16; g.strokeStyle = INK; g.stroke(); g.lineWidth = 8; g.strokeStyle = '#4a4856'; g.stroke();
+      for (const s of [-1, 1]) { rrect(g, s * 36 - 13, -4, 26, 44, 10); g.fillStyle = '#4a4856'; g.fill(); g.lineWidth = 6; g.strokeStyle = INK; g.stroke(); }
+    } else if (kind === 'duffel') {                               // a duffel bag with antennas poking out
+      g.translate(0, 8); rrect(g, -62, -8, 124, 70, 28); g.fillStyle = '#3f4a5a'; g.fill(); g.lineWidth = 7; g.strokeStyle = INK; g.stroke();
+      rrect(g, -58, 10, 116, 12, 4); g.fillStyle = '#d9d6cf'; g.fill(); stroke(g, [[-30, -8], [-18, -34], [18, -34], [30, -8]], 8);
+      stroke(g, [[-36, -2], [-46, -62]], 7); stroke(g, [[-30, -2], [-30, -78]], 7); ell(g, -30, -80, 7, 7, '#d9d6cf', 4);
+    } else if (kind === 'suitcase') {                             // a hard suitcase
+      g.translate(0, 20); rrect(g, -44, -4, 88, 66, 8); g.fillStyle = '#7a5a3a'; g.fill(); g.lineWidth = 7; g.strokeStyle = INK; g.stroke();
+      stroke(g, [[-18, -4], [-18, -22], [18, -22], [18, -4]], 7); for (const x of [-26, 26]) stroke(g, [[x, 6], [x, 54]], 4, '#d9b66a');
+    } else if (kind === 'cellphone') {                            // a brick cell phone with a glowing screen and a stubby antenna
+      g.rotate(0.1); g.translate(0, -52); rrect(g, -20, -62, 40, 124, 10); g.fillStyle = '#d9d6cf'; g.fill(); g.lineWidth = 6; g.strokeStyle = INK; g.stroke();
+      stroke(g, [[-8, -62], [-8, -92]], 8); rrect(g, -13, -50, 26, 30, 4); g.fillStyle = '#ffe98a'; g.fill(); g.stroke();
+      for (let r2 = 0; r2 < 3; r2++) for (let c2 = 0; c2 < 3; c2++) ell(g, -10 + c2 * 10, -8 + r2 * 12, 3.5, 3.5, INK);
     }
     g.restore();
   }
@@ -294,6 +323,8 @@ export function drawToon(g: CanvasRenderingContext2D, o: Outfit, p: Pose) {
   }
   rrect(g, cx - tw / 2, shY - 30, tw, hipY - shY + 62, 64); g.lineWidth = 11; g.strokeStyle = INK; g.stroke();
   stroke(g, [[cx - 22, shY - 22], [cx, shY - 2], [cx + 22, shY - 22]], 6);              // collar
+  if (o.letters) { g.fillStyle = o.lettersCol ?? '#ffd23a'; g.font = '44px "Lilita One"'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(o.letters, cx, shY + 52); }
+  if (o.swimRing) { g.beginPath(); g.ellipse(cx, hipY - 40, 118, 34, 0, 0, Math.PI * 2); g.lineWidth = 34; g.strokeStyle = INK; g.stroke(); g.lineWidth = 22; g.strokeStyle = o.swimRing; g.stroke(); g.beginPath(); g.ellipse(cx, hipY - 40, 118, 34, 0, 0.2, 1.2); g.lineWidth = 8; g.strokeStyle = '#ffffff'; g.stroke(); }
   if (o.lanyard) {                                                // a lanyard with an ID badge
     for (const s of [-1, 1]) { stroke(g, [[cx + s * 34, shY - 20], [cx + s * 4, shY + 92]], 10); stroke(g, [[cx + s * 34, shY - 20], [cx + s * 4, shY + 92]], 5, o.lanyard); }
     rrect(g, cx - 24, shY + 88, 48, 62, 6); g.fillStyle = '#ffffff'; g.fill(); g.lineWidth = 5; g.strokeStyle = INK; g.stroke();

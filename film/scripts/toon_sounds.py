@@ -1618,6 +1618,141 @@ def move37():
     return mix * 0.9
 
 
+def ringingclone():
+    """Mitnick, the cell phone that never stopped chirping, and Shimomura's antenna: a light D-major bed that
+    turns minor on the needle and brightens when he is caught; hits cued from the word timings."""
+    cue, lines = cues('ringingclone')
+    F = lambda fr: fr / FPS  # noqa: E731
+    end = lines[-1]['endFrame'] + 20
+    total = end / FPS + 0.3
+    ch = lambda i: F(lines[i]['startFrame'])  # noqa: E731
+    music = bed(total, 118, ['D', 'Bm', 'G', 'A'], quiet=[(F(cue(15, 'knocks') + 4), F(cue(15, 'inside')))],
+                bright_from=F(cue(16, 'man')),
+                sections=[(ch(9), ['Bm', 'G', 'D', 'A']),                       # the phone chirps all night: wry
+                          (ch(14), ['Bm', 'F#m', 'G', 'A']),                    # the needle swings: minor tension
+                          (F(cue(16, 'man')), ['D', 'A', 'Bm', 'G']),           # caught: bright
+                          (ch(19), ['G', 'A', 'D', 'Bm'])])                     # the antenna: curious
+    fx = np.zeros_like(music)
+    hit_ = lambda fr, sig, v: add(fx, sig, F(fr), v)  # noqa: E731
+    wh = lambda fr, d=0.4, v=0.4, up=True: add(fx, whoosh(d, up), F(fr) - 0.1, v)  # noqa: E731
+    # hook: the phone chirps (short toots), the light dots stream out of the window
+    for fr in (3, 21, 39, 57, 75, 93, 111):
+        hit_(fr, blip(1200, 1800, 0.1), 0.3)
+    hit_(cue(0, 'rule'), glock(1568, 0.5), 0.25)
+    hit_(cue(0, 'never'), pizz(293.7, 0.4), 0.4)
+    wh(cue(0, 'his') - 6, 0.35)
+    wh(cue(0, 'night') - 6, 0.45)
+    for k in range(3):
+        hit_(cue(0, 'asleep') + k * 20, boing(0.4, 160, 110), 0.18)               # snores
+    # the FBI walks past
+    wh(140, 0.4, 0.5)
+    hit_(cue(1, 'mitnick'), glock(1318.5, 0.5), 0.3)
+    for fr in range(150, 205, 9):
+        hit_(fr, step(), 0.25)
+    hit_(cue(1, 'over') - 2, pizz(196, 0.4), 0.4)
+    hit_(226, boing(0.5, 300, 180), 0.25)
+    # he clones phones
+    wh(238, 0.4, 0.5)
+    for k in range(8):
+        hit_(cue(2, 'clones') + k * 14, click(), 0.45)
+        hit_(cue(2, 'clones') + k * 14 + 3, glock(1046.5 * (1 + 0.06 * k), 0.4), 0.14)
+    hit_(cue(2, 'nobody'), pizz(220, 0.5), 0.4)
+    # the lab
+    wh(388, 0.6, 0.6)
+    hit_(cue(3, 'christmas'), glock(2093, 0.8), 0.3)
+    hit_(cue(3, 'breaks') - 2, siren(), 0.12)
+    for k in range(7):
+        hit_(cue(3, 'breaks') + k * 8, blip(700 + 80 * k, 1500, 0.1), 0.2)
+    hit_(cue(3, 'san'), chime(), 0.35)
+    for k in range(5):                                                             # the voicemail giggles
+        hit_(cue(4, 'giggles') + k * 11, blip(900 + 60 * (k % 2), 1300, 0.08), 0.28)
+    hit_(cue(4, 'technique'), pizz(329.6, 0.5), 0.4)
+    hit_(cue(5, 'expert'), pizz(196, 0.5), 0.35)
+    hit_(cue(5, 'laugh') + 6, pizz(146.8, 0.5), 0.35)
+    wh(cue(5, 'flies') - 6, 1.2, 0.55)                                              # the plane
+    hit_(cue(5, 'bag'), click(), 0.5)
+    for fr in range(cue(5, 'radio'), cue(5, 'gear') + 14, 8):
+        hit_(fr, step(), 0.22)
+    # the map
+    hit_(cue(6, 'raleigh') + 6, thud(110), 0.7)
+    hit_(cue(6, 'raleigh') + 8, glock(1568, 0.6), 0.3)
+    hit_(cue(6, 'north') - 1, boing(0.4, 260, 170), 0.2)
+    wh(cue(6, 'but') - 4, 0.4, 0.4)
+    # the cell call: signal over the city
+    wh(cue(7, 'cell') - 8, 0.5, 0.5, False)
+    hit_(cue(7, 'signal'), chime(), 0.3)
+    for k in range(6):
+        hit_(cue(7, 'floating') + k * 9, blip(500, 1100, 0.2), 0.16)
+    hit_(cue(7, 'city'), boing(0.4, 240, 160), 0.2)                                # tech shrugs
+    wh(cue(8, 'then') - 4, 0.4, 0.45)
+    hit_(cue(8, 'tower'), glock(1318.5, 0.7), 0.3)
+    hit_(cue(8, 'covers'), chime(), 0.35)
+    hit_(cue(8, 'apartments'), siren(), 0.1)
+    # the printout, the snore
+    wh(1121, 0.5, 0.55)
+    for k in range(6):
+        hit_(cue(9, 'chirping') + k * 11, ratchet(4, 0.04), 0.2)
+    hit_(cue(9, 'never'), pizz(220, 0.5), 0.4)
+    # the van
+    wh(1226, 0.6, 0.5)
+    for fr in range(1238, 1340, 14):
+        hit_(fr, thud(70), 0.25)
+    hit_(cue(10, 'antenna'), glock(1568, 0.6), 0.25)
+    # the dial goes quiet, then the beeps
+    wh(1344, 0.4, 0.4)
+    hit_(cue(11, 'nobody'), pizz(196, 0.5), 0.35)
+    hit_(cue(11, 'silent'), boing(0.5, 200, 120), 0.3)
+    hit_(cue(12, 'wait'), glock(1760, 0.5), 0.25)
+    t = cue(13, 'block') + 6
+    while t < cue(14, 'then') - 6:
+        hit_(t, blip(1500, 1700, 0.07), 0.3)
+        t += max(5, int(26 - 21 * (t - cue(13, 'block')) / (cue(14, 'then') - cue(13, 'block'))))
+    # the needle swings, the knock
+    hit_(cue(14, 'needle'), boing(0.6, 200, 420), 0.4)
+    wh(cue(14, 'toward') - 4, 0.5, 0.5)
+    hit_(cue(14, 'apartment'), glock(1568, 0.6), 0.3)
+    for k in range(3):
+        hit_(cue(15, 'knocks') + [0, 8, 16][k], thud(140), 0.7)
+    hit_(cue(15, 'knocks') + 22, boing(0.5, 150, 320), 0.3)                         # door swings
+    hit_(cue(15, 'knocks') + 24, thud(100), 0.4)                                    # pizza drops
+    wh(cue(15, 'inside') - 6, 0.4, 0.5)
+    hit_(cue(16, 'man'), glock(1046.5, 0.8), 0.3)
+    hit_(cue(16, 'caught'), pizz(261.6, 0.6), 0.45)
+    hit_(cue(16, 'hide') + 2, boing(0.8, 240, 90), 0.4)
+    # You see,
+    hit_(cue(17, 'you') + 4, chime(), 0.55)
+    wh(2060, 0.8, 0.7, False)
+    for k in range(10):
+        hit_(2078 + k * 5, blip(900, 1700, 0.12), 0.18)
+    hit_(cue(17, 'never'), glock(1318.5, 0.6), 0.25)
+    # the pool
+    wh(2133, 0.5, 0.55)
+    hit_(cue(18, 'shouts'), blip(900, 1900, 0.2), 0.45)
+    hit_(cue(18, 'id'), glock(1760, 0.5), 0.3)
+    hit_(cue(18, 'tower') - 2, chime(), 0.3)
+    hit_(cue(18, 'marco') - 2, whistle(0.3, 1900), 0.18)
+    hit_(cue(18, 'marco') + 2, boing(0.4, 300, 600), 0.3)
+    for k in range(5):
+        hit_(cue(18, 'pool') + k * 6, shaker(), 0.2)                                # splashes
+    t = cue(19, 'turn')
+    while t < cue(19, 'step') + 8:
+        hit_(t, blip(1100, 1500, 0.07), 0.28)
+        t += max(5, int(22 - 17 * (t - cue(19, 'turn')) / (cue(19, 'step') - cue(19, 'turn'))))
+    # the name peels, the signal runs home, the end
+    wh(2398, 0.45, 0.5)
+    hit_(cue(20, 'name'), boing(0.4, 500, 250), 0.3)
+    wh(cue(20, 'where') - 6, 0.7, 0.5, False)
+    hit_(cue(20, 'started'), chime(), 0.4)
+    for k in range(8):
+        hit_(cue(21, 'on') + k * 12, blip(1300, 1700, 0.09), 0.22)
+    hit_(cue(21, 'shouting'), glock(1568, 0.8), 0.3)
+    hit_(cue(21, 'dark'), pizz(146.8, 0.9), 0.4)
+    mix = music * 0.5 + fx
+    mix = mix[: int(total * SR)]
+    mix /= np.max(np.abs(mix)) + 1e-9
+    return mix * 0.9
+
+
 def save(name, x):
     os.makedirs(OUT, exist_ok=True)
     y = (np.clip(x, -1, 1) * 32767).astype(np.int16)
