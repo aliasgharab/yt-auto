@@ -38,6 +38,7 @@ HARD = [("anything moving %", ">=", 95), ("local (non-camera) moving %", ">=", 9
         ("roll flip p99 deg/frame", "<=", 4.0), ("camera shake px/frame", "<=", 1.2),
         ("worst 2 s shake px/frame", "<=", 4.5)]
 SHAKE = {"roll flip p99 deg/frame", "camera shake px/frame", "worst 2 s shake px/frame"}
+CUTS = "hard cuts"
 ADVISORY = [("camera roll frames %", ">=", 25), ("pull-back frames %", ">=", 14),
             ("camera hard-stop landings", "<=", 2)]   # >=0.15 fw/s to <0.05 fw/s in one frame (the skill pack's HARD-STOP)
 
@@ -85,9 +86,9 @@ def measure(src: str) -> dict:
             {"glob": glob, "scale": scale, "rot": rot, "moving": moving, "tx": tx, "ty": ty}.items()}
 
 
-def composition_events(src: str) -> list[str]:
-    """Composition changes from colour-histogram jumps over 8 frames: 'cut' (one-frame jump) or 'soft'
-    (dissolve, whip, fast move)."""
+def composition_events(src: str) -> list[tuple[str, int]]:
+    """Composition changes from colour-histogram jumps over 8 frames: ('cut' = one-frame jump or 'soft' = dissolve,
+    whip, fast move; the first frame after its biggest jump)."""
     raw = subprocess.run(["ffmpeg", "-v", "error", "-i", src, "-vf", "scale=36:64:flags=area", "-pix_fmt", "rgb24",
                           "-f", "rawvideo", "-"], capture_output=True, check=True).stdout
     V = np.frombuffer(raw, np.uint8).reshape(-1, 64, 36, 3).astype(np.float32)
@@ -102,7 +103,7 @@ def composition_events(src: str) -> list[str]:
             while j < len(d8) and d8[j] > 0.9:
                 j += 1
             seg = d1[i:j + 8]
-            ev.append("cut" if seg.max() / max(seg.sum(), 1e-6) > 0.5 else "soft")
+            ev.append(("cut" if seg.max() / max(seg.sum(), 1e-6) > 0.5 else "soft", i + int(seg.argmax()) + 1))
             i = j + 8
         else:
             i += 1
@@ -148,6 +149,7 @@ def evaluate(src: str) -> dict:
         run = run + 1 if x else 0
         longest = max(longest, run)
     ev = composition_events(src)
+    cuts = [f for kind, f in ev if kind == "cut"]
     vib = shake(m["tx"], m["ty"], m["rot"])
     fw_s = cam * FPS / W   # mean px/frame at W wide -> frame-widths per second
     hard_stops = int(((fw_s[1:] < 0.05) & (fw_s[:-1] >= 0.15)).sum()) if len(fw_s) > 1 else 0
@@ -158,7 +160,7 @@ def evaluate(src: str) -> dict:
         "longest dead stretch s": longest / FPS,
         "avg moving area %": 100 * float(loc.mean()) if len(loc) else 0.0,
         "composition change every s": (n / FPS) / max(len(ev), 1),
-        "hard cuts": float(ev.count("cut")),
+        "hard cuts": float(len(cuts)),
         "camera roll frames %": 100 * float(np.mean(np.abs(m["rot"]) > 0.03)),
         "pull-back frames %": 100 * float(np.mean(m["scale"] < 0.9992)),
         "camera hard-stop landings": float(hard_stops),
@@ -169,7 +171,8 @@ def evaluate(src: str) -> dict:
     ok = lambda v, op, t: v >= t if op == ">=" else v <= t  # noqa: E731
     fails = [name for name, op, t in HARD if not ok(values[name], op, t)]
     low = [name for name, op, t in ADVISORY if not ok(values[name], op, t)]
-    return {"values": values, "fails": fails, "advisory_low": low, "passed": not fails, "seconds": n / FPS}
+    return {"values": values, "fails": fails, "advisory_low": low, "passed": not fails, "seconds": n / FPS,
+            "cut_frames": cuts}
 
 
 def main(argv: list[str]) -> int:
@@ -188,7 +191,9 @@ def main(argv: list[str]) -> int:
         parts = []
         if set(r["fails"]) & SHAKE:
             parts.append("shake — calm the camera (kit roll/kick/hand defaults)")
-        if set(r["fails"]) - SHAKE:
+        if CUTS in r["fails"]:
+            parts.append(f"hard cuts at frames {r['cut_frames']} — cover those set changes (TOON.md transition toolkit)")
+        if set(r["fails"]) - SHAKE - {CUTS}:
             parts.append("add story actions, reactors, background life and parallax")
         result = f"{len(r['fails'])} FAIL(S): " + "; ".join(parts) + ", then re-check (never just more camera wiggle)"
     print("\nRESULT:", result)
