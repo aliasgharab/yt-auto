@@ -47,9 +47,16 @@
    "job": "voice",
    "slug": "move37",
    "app_id": "ap-EX7LWkj5DnUyoStQSnqez8",
-   "cost": 0.0922
+   "cost": 0.1
+  },
+  {
+   "ts": 1798096707.0790977,
+   "job": "voice",
+   "slug": "ringingclone",
+   "app_id": "ap-7ypKk8yYzl9qYXDZsxJVji",
+   "cost": 0.1289
   }
  ],
  "alerted": {},
- "status": "Modal (2026-12): $1.04 used of $9.50 cap, 5 video(s), avg $0.18/video (est $0.15-0.25), on pace for $1.40; $0.00 billed"
+ "status": "Modal (2026-12): $1.15 used of $9.50 cap, 6 video(s), avg $0.17/video (est $0.15-0.25), on pace for $1.48; $0.00 billed"
 }
