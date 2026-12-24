@@ -24,7 +24,7 @@
     "@types/web": "0.0.166",
     "eslint": "9.39.5",
     "prettier": "3.10.3",
-    "typescript": "7.0.2"
+    "typescript": "7.1.2"
   },
   "scripts": {
     "dev": "remotion studio",
