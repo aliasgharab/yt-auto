@@ -54,9 +54,16 @@
    "job": "voice",
    "slug": "ringingclone",
    "app_id": "ap-7ypKk8yYzl9qYXDZsxJVji",
-   "cost": 0.1289
+   "cost": 0.1337
+  },
+  {
+   "ts": 1798182906.3680623,
+   "job": "voice",
+   "slug": "oldradar",
+   "app_id": "ap-VaPRTMHXURtO8lQJeYB01w",
+   "cost": 0.1031
   }
  ],
  "alerted": {},
- "status": "Modal (2026-12): $1.15 used of $9.50 cap, 6 video(s), avg $0.17/video (est $0.15-0.25), on pace for $1.48; $0.00 billed"
+ "status": "Modal (2026-12): $1.26 used of $9.50 cap, 7 video(s), avg $0.16/video (est $0.15-0.25), on pace for $1.56; $0.00 billed"
 }
