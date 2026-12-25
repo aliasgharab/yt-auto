@@ -1,0 +1,84 @@
+{
+  "voice": {
+    "ref": "tools/voice/refs/storyteller.wav",
+    "exaggeration": 0.72,
+    "cfg_weight": 0.32
+  },
+  "captions": {
+    "merge": {
+      "nineteen-sixties": "1960s",
+      "two missiles": "2",
+      "one finds": "1 hit"
+    }
+  },
+  "lines": [
+    {
+      "text": "The stealth jet had one rule: never fly the same road twice.",
+      "pause": 0.07
+    },
+    {
+      "text": "Night after night, it flew the same road.",
+      "pause": 0.07
+    },
+    {
+      "text": "You see, Colonel Zoltan Dani commands a missile battery built in the nineteen-sixties.",
+      "pause": 0.07
+    },
+    {
+      "text": "\"Nice museum, colonel,\" a visitor laughs. \"Does it come with a horse?\"",
+      "pause": 0.07
+    },
+    {
+      "text": "Dani stays calm. He just watches the sky.",
+      "pause": 0.07
+    },
+    {
+      "text": "Weeks of nights. Same corridor. Same hour.",
+      "pause": 0.07
+    },
+    {
+      "text": "Between nights, his crew drags the battery to a new field.",
+      "pause": 0.07
+    },
+    {
+      "text": "Then one night, a faint blip crawls across the old radar.",
+      "pause": 0.07
+    },
+    {
+      "text": "Everyone said radar could not see it.",
+      "pause": 0.07
+    },
+    {
+      "text": "Wait, how do you shoot a ghost?",
+      "pause": 0.07
+    },
+    {
+      "text": "The crew flicks on the targeting radar for seconds. Then they fire.",
+      "pause": 0.07
+    },
+    {
+      "text": "Two missiles leave the launcher. One finds the jet.",
+      "pause": 0.07
+    },
+    {
+      "text": "The pilot ejects into a dark field.",
+      "pause": 0.07
+    },
+    {
+      "text": "You see, stealth angles bounce short radar waves away.",
+      "pause": 0.07
+    },
+    {
+      "text": "Long waves are fatter. Like bass through a wall: treble stays out, the thump walks in.",
+      "pause": 0.07
+    },
+    {
+      "text": "And a repeated road tells the crew exactly where to listen.",
+      "pause": 0.07
+    },
+    {
+      "text": "The invisible jet drops out of the night, right on the same old road.",
+      "pause": 0.07
+    }
+  ]
+}

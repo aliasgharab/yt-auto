@@ -1,0 +1,141 @@
+{
+ "duration": 53.9,
+ "lines": [
+  {
+   "text": "The stealth jet had one rule: never fly the same road twice.",
+   "start": 0.0,
+   "end": 3.37,
+   "startFrame": 0,
+   "endFrame": 101,
+   "take": 1
+  },
+  {
+   "text": "Night after night, it flew the same road.",
+   "start": 3.44,
+   "end": 5.77,
+   "startFrame": 103,
+   "endFrame": 173,
+   "take": 1
+  },
+  {
+   "text": "You see, Colonel Zoltan Dani commands a missile battery built in the nineteen-sixties.",
+   "start": 5.84,
+   "end": 10.26,
+   "startFrame": 175,
+   "endFrame": 308,
+   "take": 6
+  },
+  {
+   "text": "\"Nice museum, colonel,\" a visitor laughs. \"Does it come with a horse?\"",
+   "start": 10.33,
+   "end": 13.98,
+   "startFrame": 310,
+   "endFrame": 419,
+   "take": 2
+  },
+  {
+   "text": "Dani stays calm. He just watches the sky.",
+   "start": 14.05,
+   "end": 16.55,
+   "startFrame": 422,
+   "endFrame": 496,
+   "take": 5
+  },
+  {
+   "text": "Weeks of nights. Same corridor. Same hour.",
+   "start": 16.62,
+   "end": 19.83,
+   "startFrame": 499,
+   "endFrame": 595,
+   "take": 1
+  },
+  {
+   "text": "Between nights, his crew drags the battery to a new field.",
+   "start": 19.9,
+   "end": 22.9,
+   "startFrame": 597,
+   "endFrame": 687,
+   "take": 2
+  },
+  {
+   "text": "Then one night, a faint blip crawls across the old radar.",
+   "start": 22.97,
+   "end": 26.34,
+   "startFrame": 689,
+   "endFrame": 790,
+   "take": 1
+  },
+  {
+   "text": "Everyone said radar could not see it.",
+   "start": 26.41,
+   "end": 28.31,
+   "startFrame": 792,
+   "endFrame": 849,
+   "take": 2
+  },
+  {
+   "text": "Wait, how do you shoot a ghost?",
+   "start": 28.38,
+   "end": 29.98,
+   "startFrame": 851,
+   "endFrame": 899,
+   "take": 1
+  },
+  {
+   "text": "The crew flicks on the targeting radar for seconds. Then they fire.",
+   "start": 30.05,
+   "end": 33.76,
+   "startFrame": 902,
+   "endFrame": 1013,
+   "take": 2
+  },
+  {
+   "text": "Two missiles leave the launcher. One finds the jet.",
+   "start": 33.83,
+   "end": 36.64,
+   "startFrame": 1015,
+   "endFrame": 1099,
+   "take": 1
+  },
+  {
+   "text": "The pilot ejects into a dark field.",
+   "start": 36.71,
+   "end": 38.9,
+   "startFrame": 1101,
+   "endFrame": 1167,
+   "take": 1
+  },
+  {
+   "text": "You see, stealth angles bounce short radar waves away.",
+   "start": 38.97,
+   "end": 41.82,
+   "startFrame": 1169,
+   "endFrame": 1255,
+   "take": 1
+  },
+  {
+   "text": "Long waves are fatter. Like bass through a wall: treble stays out, the thump walks in.",
+   "start": 41.89,
+   "end": 46.74,
+   "startFrame": 1257,
+   "endFrame": 1402,
+   "take": 7
+  },
+  {
+   "text": "And a repeated road tells the crew exactly where to listen.",
+   "start": 46.81,
+   "end": 50.03,
+   "startFrame": 1404,
+   "endFrame": 1501,
+   "take": 1
+  },
+  {
+   "text": "The invisible jet drops out of the night, right on the same old road.",
+   "start": 50.1,
+   "end": 53.83,
+   "startFrame": 1503,
+   "endFrame": 1615,
+   "take": 1
+  }
+ ]
+}
