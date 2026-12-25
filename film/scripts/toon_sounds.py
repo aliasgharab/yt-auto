@@ -1868,6 +1868,138 @@ def oldradar():
     return mix * 0.9
 
 
+def venonapile():
+    """Venona: a light 104 bpm ukulele-ish pluck bed in G (sparse), a curious turn on "You see,", minor for the 1942 printing run,
+    then a bright D-major lift for Gardner's breakthrough. SFX: press thumps, typewriter ticks, laughs-as-boings, pencil scratches,
+    page whooshes, the key pop, door creaks, the coins, and the last dry ping."""
+    cue, lines = cues('venonapile')
+    F = lambda fr: fr / FPS  # noqa: E731
+    end = lines[-1]['endFrame'] + 26
+    total = end / FPS + 0.3
+    you, twist, gard = F(lines[11]['startFrame']), F(lines[15]['startFrame']), F(lines[18]['startFrame'])
+    music = bed(total, 104, ['G', 'Em', 'C', 'D'], quiet=[(F(cue(10, 'wait')), F(cue(11, 'you')))], bright_from=gard,
+                sections=[(you, ['C', 'Am', 'G', 'D']),                     # "You see,": curious
+                          (twist, ['Am', 'F', 'Dm', 'E7']),                  # the printing run: minor
+                          (gard, ['D', 'Bm', 'G', 'A'])])                    # Gardner: bright
+    fx = np.zeros_like(music)
+    hit_ = lambda fr, sig, v: add(fx, sig, F(fr), v)  # noqa: E731
+    # hook: the press thumps, two pages slap out
+    for k in range(0, 136, 15):
+        hit_(k, step(), 0.35)
+    hit_(cue(0, 'then') - 3, whoosh(0.35), 0.4)
+    hit_(cue(0, 'printed'), click(), 0.6)
+    hit_(cue(0, 'same'), pizz(392, 0.3), 0.4)
+    hit_(cue(0, 'twice'), hit(), 0.6)
+    hit_(cue(0, 'twice') + 2, chime(), 0.25)
+    # Arlington Hall: typewriters, a stamp, a fall of pencil
+    for k in range(cue(1, 'arlington'), cue(2, 'every'), 6):
+        hit_(k, click(), 0.12 + 0.05 * (k % 3))
+    hit_(cue(1, '1943'), glock(1318.5, 0.6), 0.25)
+    add(fx, whoosh(0.5, False), F(cue(1, 'arlington') + 4) - 0.1, 0.4)
+    hit_(cue(1, 'codebreakers'), pizz(294, 0.3), 0.35)
+    hit_(cue(2, 'wall'), pizz(330, 0.3), 0.3)
+    hit_(cue(2, 'read'), click(), 0.8)                                       # the pencil lands
+    hit_(cue(2, 'read') + 6, pizz(440, 0.3), 0.25)
+    # the mockery: boings for the laugh, a pipe puff
+    hit_(cue(3, 'that'), boing(0.4, 260, 140), 0.35)
+    hit_(cue(3, 'laughs'), boing(0.4, 300, 170), 0.3)
+    add(fx, whoosh(0.4), F(cue(3, 'boil') - 5) - 0.1, 0.4)
+    hit_(cue(4, 'shrugs'), pizz(196, 0.5), 0.45)
+    hit_(cue(4, 'means'), step(), 0.5)
+    hit_(cue(4, 'go'), hit(), 0.4)
+    # the codebreaker lays two cables, the weeks spin by, the stack grows
+    hit_(cue(5, 'lays'), step(), 0.6)
+    hit_(cue(5, 'side'), step(), 0.6)
+    add(fx, whoosh(0.9), F(cue(6, 'weeks') - 2) - 0.1, 0.5)
+    for k in range(6):
+        hit_(cue(6, 'weeks') + k * 5, click(), 0.25)                           # the clock ticks fast
+    hit_(cue(6, 'keeps'), hit(), 0.5)                                         # the bundle thumps
+    hit_(cue(6, 'growing'), glock(587, 0.6), 0.2)
+    hit_(cue(7, 'jokes'), boing(0.4, 240, 120), 0.3)
+    for k in range(5):                                                         # cables slide
+        hit_(cue(7, 'she') + k * 6, step(), 0.3)
+    hit_(cue(8, 'circles'), whistle(0.12, 1400), 0.12)                          # pencil scratch
+    for k in range(3):
+        hit_(cue(8, 'group') + k * 3, step(), 0.2)
+    hit_(cue(8, 'group') + 2, glock(1568, 0.5), 0.3)
+    hit_(cue(8, 'appears') + 4, glock(1760, 0.5), 0.3)
+    hit_(cue(9, 'another'), glock(1568, 0.5), 0.3)
+    hit_(cue(9, 'then', 1), glock(1760, 0.5), 0.3)
+    hit_(cue(9, 'then', 2), glock(1976, 0.5), 0.3)
+    hit_(cue(9, 'column'), chime(), 0.5)
+    add(fx, whoosh(0.35), F(cue(9, 'another') - 5) - 0.1, 0.45)
+    hit_(cue(10, 'wait'), pizz(247, 0.5), 0.45)                                # a record-scratch-ish drop
+    hit_(cue(10, 'repeating'), boing(0.5, 300, 90), 0.35)
+    # "You see,": the dive, the red ring (a bright pluck), the page tears
+    add(fx, whoosh(0.8, False), F(cue(11, 'you') - 14), 0.8)
+    hit_(cue(11, 'you') + 1, chime(), 0.5)
+    hit_(cue(11, 'random'), glock(880, 0.5), 0.2)
+    hit_(cue(11, 'one'), click(), 0.5)
+    hit_(cue(11, 'page'), whoosh(0.3), 0.45)                                   # the page tears off
+    hit_(cue(12, 'use'), whoosh(0.35), 0.4)
+    hit_(cue(12, 'once'), click(), 0.7)                                        # padlock
+    hit_(cue(12, 'nobody'), pizz(196, 0.4), 0.4)
+    hit_(cue(12, 'crack'), hit(), 0.5)
+    hit_(cue(13, 'subtracting'), whoosh(0.5), 0.45)
+    for k in range(4):
+        hit_(cue(13, 'subtracting') + 8 + k * 5, step(), 0.25)
+    hit_(cue(13, 'cancels'), boing(0.6, 400, 120), 0.4)                         # pop
+    hit_(cue(13, 'cancels') + 2, chime(), 0.4)
+    # the doors: key turns, two creaks
+    add(fx, whoosh(0.5), F(cue(14, 'like') - 4) - 0.1, 0.5)
+    hit_(cue(14, 'doors'), click(), 0.8)
+    hit_(cue(14, 'doors') + 3, boing(0.5, 130, 160), 0.3)
+    hit_(cue(14, 'one'), click(), 0.8)
+    hit_(cue(14, 'one') + 3, boing(0.5, 140, 170), 0.3)
+    hit_(cue(14, 'key'), glock(1568, 0.8), 0.3)
+    # the printing run: press rhythm, coins, spies tumble
+    for k in range(cue(15, 'in'), cue(15, 'pages'), 9):
+        hit_(k, step(), 0.4)
+    hit_(cue(15, 'in'), hit(), 0.5)
+    hit_(cue(15, 'duplicated'), click(), 0.7)
+    hit_(cue(15, 'pad'), pizz(220, 0.4), 0.4)
+    for k in range(10):
+        add(fx, coin(2300 + rng.uniform(-400, 500)), F(cue(16, 'saved') - 6 + k * 2.4 + 16) + rng.uniform(0, 0.02), 0.16)
+    hit_(cue(16, 'rubles'), register(), 0.3)
+    for k in range(4):
+        hit_(cue(16, 'lost') + k * 7, boing(0.3, 400 - k * 60, 120), 0.22)
+    hit_(cue(16, 'spies'), pizz(147, 0.5), 0.45)
+    # the twist: the circle glows
+    add(fx, whoosh(0.5), F(lines[17]['startFrame'] - 8), 0.7)
+    hit_(cue(17, 'tiny'), glock(1568, 0.6), 0.25)
+    hit_(cue(17, 'cracks'), chime(), 0.5)
+    hit_(cue(17, 'network'), glock(1976, 0.6), 0.25)
+    # Gardner: pencil, page turns, the first message
+    add(fx, whoosh(0.5), F(lines[18]['startFrame'] - 8), 0.7)
+    for k in range(8):
+        hit_(cue(18, 'rebuilds') + k * 9, whistle(0.1, 1200 + 90 * k), 0.08)
+    hit_(cue(18, 'codebook'), glock(1046, 0.6), 0.2)
+    hit_(cue(19, 'reads'), whoosh(0.3), 0.4)
+    hit_(cue(19, 'first'), chime(), 0.5)
+    hit_(cue(20, 'names'), glock(1568, 0.5), 0.25)
+    hit_(cue(20, 'fill'), glock(1760, 0.5), 0.25)
+    hit_(cue(20, 'spies'), hit(), 0.7)                                        # Gardner freezes
+    hit_(cue(20, 'manhattan'), pizz(185, 0.5), 0.45)
+    for k in range(6):                                                         # stacks rise
+        hit_(cue(21, 'over') + k * 5, glock(523 * 2 ** (k / 6), 0.4), 0.15)
+    add(fx, whoosh(0.8), F(cue(21, '3000') - 4) - 0.1, 0.5)
+    hit_(cue(22, 'pointing'), whoosh(0.3), 0.4)
+    hit_(cue(22, 'fuchs'), pizz(165, 0.5), 0.5)
+    hit_(cue(23, 'secrets'), step(), 0.5)
+    hit_(cue(23, 'moscow'), hit(), 0.6)
+    add(fx, whoosh(0.5), F(lines[24]['startFrame'] - 8), 0.7)
+    for k in range(6):
+        hit_(cue(24, 'confesses') + k * 6, whistle(0.1, 1000 + 100 * k), 0.07)  # the pen
+    hit_(cue(24, '1950'), hit(), 0.8)
+    hit_(cue(25, 'moscow'), whoosh(0.4), 0.4)
+    hit_(cue(25, 'twice'), glock(1568, 0.7), 0.25)
+    hit_(cue(25, 'red'), glock(523.3, 1.0), 0.2)                              # the dry last ping
+    mix = music * 0.5 + fx
+    mix = mix[: int(total * SR)]
+    mix /= np.max(np.abs(mix)) + 1e-9
+    return mix * 0.9
+
+
 def save(name, x):
     os.makedirs(OUT, exist_ok=True)
     y = (np.clip(x, -1, 1) * 32767).astype(np.int16)
