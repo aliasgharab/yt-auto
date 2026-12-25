@@ -19,7 +19,7 @@ export const DR = (x: number, y: number, z: number): V3 => [DOOR_X + x, y, z];
 export const DESK_Y = 0.72;
 /** landmarks the story aims at */
 export const CMP_L = HL(-0.34, DESK_Y + 0.02, -1.45), CMP_R = HL(0.34, DESK_Y + 0.02, -1.45);
-export const STACK = HL(2.7, DESK_Y, -1.7), TRAY = HL(-2.9, DESK_Y, -1.7);
+export const STACK = HL(2.7, DESK_Y, -1.7), TRAY = HL(0.3, DESK_Y, -1.5);
 export const PRESS = FC(0.4, 0, -2.0), SLOT = FC(0.4, 1.0, -0.7);
 export const OF_DESK = OF(0, DESK_Y, -1.9), BOARD = OF(-3.3, 2.2, -3.8), CONF_DESK = CF(0, DESK_Y, -1.2);
 export const PADBIG = IN(-0.4, 0, -1.4), LOCKBOX = IN(2.2, 0, -1.2);
@@ -357,7 +357,8 @@ export function buildWorld(e: ToonEngine) {
   ring.renderOrder = 50; ring.frustumCulled = false; ring.userData.ndSkip = true; ring.visible = false; S.add(ring);
   // foreground wipes: big 3D panels the story slides past the lens while the room swaps behind them
   const wipeCv = mkCv(512, 1024); { const g = wipeCv.g; drawCable(g, 99, 0, 'CABLE', false); }
-  const wipeMats = [e.toon({map: wipeCv.tex, side: THREE.DoubleSide}), T('#2a2030', {side: THREE.DoubleSide}), e.toon({map: P.tex(P.planks(31)), side: THREE.DoubleSide}), T('#efe4c4', {side: THREE.DoubleSide}), e.toon({map: P.tex(P.planks(32)), side: THREE.DoubleSide, color: '#8aa0b8'})];
+  const wipeCv2 = mkCv(512, 1024); { const g = wipeCv2.g; drawCable(g, 57, 0, 'CABLE 1943', false); }
+  const wipeMats = [e.toon({map: wipeCv.tex, side: THREE.DoubleSide}), T('#2a2030', {side: THREE.DoubleSide}), e.toon({map: P.tex(P.planks(31)), side: THREE.DoubleSide}), e.toon({map: wipeCv2.tex, side: THREE.DoubleSide}), e.toon({map: P.tex(P.planks(32)), side: THREE.DoubleSide, color: '#8aa0b8'})];
   const wipes: THREE.Group[] = wipeMats.map((mm) => {
     const g = new THREE.Group(); g.visible = false; S.add(g);
     const m = e.add(new THREE.PlaneGeometry(2.6, 5.2), mm, 0, 0, 0, g, false); m.userData.ndSkip = false;

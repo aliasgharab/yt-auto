@@ -111,7 +111,7 @@ const badAt = (p: V3, r: number, ff: number, moving: boolean): number => {
 const actor = (id: string, p: V3, pose: Pose, f: number, seed: number, extra: Partial<Actor> = {}): Actor => {
   const hh = headOf(CAST[id].size), hp = (): V3 => [p[0], p[1] + hh.dy, p[2]];
   let bad = 0; for (let k = -8; k <= 8; k += 2) bad += badAt(hp(), hh.r, f + k, (pose.walk ?? -1) >= 0);
-  const guard = clamp(1 - 6 * (bad / 9));
+  const guard = id === 'prn' && f >= B.same0 - 12 && f < B.twice0 + 30 ? 1 : clamp(1 - 6 * (bad / 9));
   extra = {...extra, alpha: (extra.alpha ?? 1) * guard};
   const i = idle(f, seed);
   const ps: Pose = {blink: blinkAt(f, seed), headTilt: i.headTilt, bob: i.bob, ...pose, lean: (pose.lean ?? 0) + i.tilt};
@@ -190,8 +190,8 @@ const SHOTS: Shot[] = [
   {f: 0, ...orb(FC(0.4, 2.3, 0), 6.0, 14, 8, 50, -3), move: 0},
   {f: B.unbreak - 6, ...fc('prn', PR_A, 520, 860, 215, 18, 2, 38, 3), move: 10},
   {f: B.then0 - 4, ...orb(FC(0.4, 1.2, 0.2), 4.2, -14, 14, 42, -2), move: 8},
-  {f: B.same0 - 4, ...orb(FC(0.4, 1.3, 0.35), 2.2, 6, 22, 36, 3), move: 8},
-  {f: B.twice0 - 3, ...fc('prn', PR_A, 560, 800, 220, -16, 0, 36, -3), move: 8},
+  {f: B.same0 - 4, ...orb(FC(0.4, 1.3, 0.35), 3.4, 6, 22, 40, 3), move: 8},
+  {f: B.twice0 - 3, ...fc('prn', PR_A, 560, 800, 160, -16, 0, 40, -3), move: 12},
   // ---- HALL (hard cut on "Arlington"): gatepost sign, pull back to the whole hall
   {f: CUT1, cut: true, ...orb([0.1, 1.55, -5.9], 4.2, 0, 2, 38, -2), move: 0},
   {f: B.y43 - 6, ...orb(HL(0, 1.3, -1.0), 10.5, 12, 8, 50, 2), move: 14},
@@ -200,7 +200,7 @@ const SHOTS: Shot[] = [
   {f: B.every - 3, ...orb(HL(-2.2, 1.0, -1.5), 2.6, -12, 6, 38, 2), move: 9},
   {f: B.wall - 4, ...fc('cb', CB_H, 500, 820, 195, -14, 2, 38, -3), move: 10},
   {f: B.nobody2 - 3, ...fc('clB', CLB_H, 560, 800, 200, 12, 0, 38, 2), move: 9},
-  {f: B.read - 3, ...orb(HL(-3.0, 0.7, -1.0), 4.0, 10, -8, 44, -2), move: 8},
+  {f: B.read - 3, ...orb(HL(-3.0, 1.0, -1.0), 4.0, 10, 6, 44, -2), move: 8},
   {f: B.that3 - 5, ...fc('col', COL_H, 540, 800, 215, 12, 2, 38, -3), move: 9},
   {f: B.colleague - 4, ...orb(HL(0.2, 1.3, -1.8), 8.5, -16, 6, 48, 2), move: 10},
   {f: B.boil - 3, ...fc('col', COL_H, 480, 780, 230, -22, 0, 36, 3), move: 9},
