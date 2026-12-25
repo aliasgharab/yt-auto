@@ -1,0 +1,122 @@
+{
+  "voice": {
+    "ref": "tools/voice/refs/storyteller.wav",
+    "exaggeration": 0.72,
+    "cfg_weight": 0.32
+  },
+  "captions": {
+    "merge": {
+      "nineteen forty-three": "1943",
+      "nineteen forty-two": "1942",
+      "nineteen forty-six": "1946",
+      "about three thousand": "~3,000",
+      "nineteen fifty": "1950"
+    }
+  },
+  "lines": [
+    {
+      "text": "Moscow's perfect code was unbreakable. Then someone printed the same page twice.",
+      "pause": 0.07
+    },
+    {
+      "text": "Arlington Hall, nineteen forty-three. Codebreakers stare at Soviet cables.",
+      "pause": 0.07
+    },
+    {
+      "text": "Every cable is a wall of numbers. Nobody can read one word.",
+      "pause": 0.07
+    },
+    {
+      "text": "\"Crack that?\" a colleague laughs. \"Go boil the ocean.\"",
+      "pause": 0.07
+    },
+    {
+      "text": "A supervisor shrugs. \"Unbreakable means unbreakable. Go home.\"",
+      "pause": 0.07
+    },
+    {
+      "text": "A young codebreaker just lays two cables side by side.",
+      "pause": 0.07
+    },
+    {
+      "text": "Weeks go by. The cable stack keeps growing.",
+      "pause": 0.07
+    },
+    {
+      "text": "The jokes get louder. She keeps comparing.",
+      "pause": 0.07
+    },
+    {
+      "text": "She circles one number group. It appears in both.",
+      "pause": 0.07
+    },
+    {
+      "text": "Then another match. Then another. Then a whole column.",
+      "pause": 0.07
+    },
+    {
+      "text": "Wait, a perfect code is repeating itself?",
+      "pause": 0.07
+    },
+    {
+      "text": "You see, the key is a pad of random numbers, one page per message.",
+      "pause": 0.07
+    },
+    {
+      "text": "Use each page once, and nobody can crack it.",
+      "pause": 0.07
+    },
+    {
+      "text": "Use one twice, and subtracting one cable from the other cancels the key.",
+      "pause": 0.07
+    },
+    {
+      "text": "Like two doors sharing one key.",
+      "pause": 0.07
+    },
+    {
+      "text": "In nineteen forty-two, a rushed Soviet printing run duplicated some pad pages.",
+      "pause": 0.07
+    },
+    {
+      "text": "Moscow's printers saved a few rubles and lost a few spies.",
+      "pause": 0.07
+    },
+    {
+      "text": "That one tiny repeat cracks open a whole network of spies.",
+      "pause": 0.07
+    },
+    {
+      "text": "Linguist Meredith Gardner rebuilds the Russian codebook one word at a time.",
+      "pause": 0.07
+    },
+    {
+      "text": "In nineteen forty-six, he reads his first message.",
+      "pause": 0.07
+    },
+    {
+      "text": "Code names fill the page. Spies inside the Manhattan Project.",
+      "pause": 0.07
+    },
+    {
+      "text": "Over the decades, about three thousand cables open up.",
+      "pause": 0.07
+    },
+    {
+      "text": "Venona is one clue pointing to Klaus Fuchs, a Los Alamos physicist.",
+      "pause": 0.07
+    },
+    {
+      "text": "He had passed atomic secrets to Moscow.",
+      "pause": 0.07
+    },
+    {
+      "text": "Fuchs confesses in nineteen fifty.",
+      "pause": 0.07
+    },
+    {
+      "text": "Moscow's page, printed twice, lies on a desk, circled in red.",
+      "pause": 0.07
+    }
+  ]
+}

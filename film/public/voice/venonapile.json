@@ -1,0 +1,213 @@
+{
+ "duration": 86.8,
+ "lines": [
+  {
+   "text": "Moscow's perfect code was unbreakable. Then someone printed the same page twice.",
+   "start": 0.0,
+   "end": 4.55,
+   "startFrame": 0,
+   "endFrame": 136,
+   "take": 1
+  },
+  {
+   "text": "Arlington Hall, nineteen forty-three. Codebreakers stare at Soviet cables.",
+   "start": 4.62,
+   "end": 8.87,
+   "startFrame": 139,
+   "endFrame": 266,
+   "take": 3
+  },
+  {
+   "text": "Every cable is a wall of numbers. Nobody can read one word.",
+   "start": 8.94,
+   "end": 12.52,
+   "startFrame": 268,
+   "endFrame": 376,
+   "take": 0
+  },
+  {
+   "text": "\"Crack that?\" a colleague laughs. \"Go boil the ocean.\"",
+   "start": 12.59,
+   "end": 15.65,
+   "startFrame": 378,
+   "endFrame": 470,
+   "take": 2
+  },
+  {
+   "text": "A supervisor shrugs. \"Unbreakable means unbreakable. Go home.\"",
+   "start": 15.72,
+   "end": 19.57,
+   "startFrame": 472,
+   "endFrame": 587,
+   "take": 1
+  },
+  {
+   "text": "A young codebreaker just lays two cables side by side.",
+   "start": 19.64,
+   "end": 22.49,
+   "startFrame": 589,
+   "endFrame": 675,
+   "take": 4
+  },
+  {
+   "text": "Weeks go by. The cable stack keeps growing.",
+   "start": 22.56,
+   "end": 25.27,
+   "startFrame": 677,
+   "endFrame": 758,
+   "take": 0
+  },
+  {
+   "text": "The jokes get louder. She keeps comparing.",
+   "start": 25.34,
+   "end": 27.59,
+   "startFrame": 760,
+   "endFrame": 828,
+   "take": 0
+  },
+  {
+   "text": "She circles one number group. It appears in both.",
+   "start": 27.66,
+   "end": 30.38,
+   "startFrame": 830,
+   "endFrame": 911,
+   "take": 2
+  },
+  {
+   "text": "Then another match. Then another. Then a whole column.",
+   "start": 30.45,
+   "end": 33.59,
+   "startFrame": 914,
+   "endFrame": 1008,
+   "take": 2
+  },
+  {
+   "text": "Wait, a perfect code is repeating itself?",
+   "start": 33.66,
+   "end": 35.99,
+   "startFrame": 1010,
+   "endFrame": 1080,
+   "take": 1
+  },
+  {
+   "text": "You see, the key is a pad of random numbers, one page per message.",
+   "start": 36.06,
+   "end": 39.57,
+   "startFrame": 1082,
+   "endFrame": 1187,
+   "take": 0
+  },
+  {
+   "text": "Use each page once, and nobody can crack it.",
+   "start": 39.64,
+   "end": 42.22,
+   "startFrame": 1189,
+   "endFrame": 1267,
+   "take": 0
+  },
+  {
+   "text": "Use one twice, and subtracting one cable from the other cancels the key.",
+   "start": 42.29,
+   "end": 46.24,
+   "startFrame": 1269,
+   "endFrame": 1387,
+   "take": 1
+  },
+  {
+   "text": "Like two doors sharing one key.",
+   "start": 46.31,
+   "end": 48.21,
+   "startFrame": 1389,
+   "endFrame": 1446,
+   "take": 1
+  },
+  {
+   "text": "In nineteen forty-two, a rushed Soviet printing run duplicated some pad pages.",
+   "start": 48.28,
+   "end": 52.72,
+   "startFrame": 1448,
+   "endFrame": 1582,
+   "take": 2
+  },
+  {
+   "text": "Moscow's printers saved a few rubles and lost a few spies.",
+   "start": 52.79,
+   "end": 56.27,
+   "startFrame": 1584,
+   "endFrame": 1688,
+   "take": 4
+  },
+  {
+   "text": "That one tiny repeat cracks open a whole network of spies.",
+   "start": 56.34,
+   "end": 59.86,
+   "startFrame": 1690,
+   "endFrame": 1796,
+   "take": 0
+  },
+  {
+   "text": "Linguist Meredith Gardner rebuilds the Russian codebook one word at a time.",
+   "start": 59.93,
+   "end": 64.4,
+   "startFrame": 1798,
+   "endFrame": 1932,
+   "take": 0
+  },
+  {
+   "text": "In nineteen forty-six, he reads his first message.",
+   "start": 64.47,
+   "end": 66.96,
+   "startFrame": 1934,
+   "endFrame": 2009,
+   "take": 2
+  },
+  {
+   "text": "Code names fill the page. Spies inside the Manhattan Project.",
+   "start": 67.03,
+   "end": 70.73,
+   "startFrame": 2011,
+   "endFrame": 2122,
+   "take": 2
+  },
+  {
+   "text": "Over the decades, about three thousand cables open up.",
+   "start": 70.8,
+   "end": 73.86,
+   "startFrame": 2124,
+   "endFrame": 2216,
+   "take": 2
+  },
+  {
+   "text": "Venona is one clue pointing to Klaus Fuchs, a Los Alamos physicist.",
+   "start": 73.93,
+   "end": 78.24,
+   "startFrame": 2218,
+   "endFrame": 2347,
+   "take": 2
+  },
+  {
+   "text": "He had passed atomic secrets to Moscow.",
+   "start": 78.31,
+   "end": 80.57,
+   "startFrame": 2349,
+   "endFrame": 2417,
+   "take": 2
+  },
+  {
+   "text": "Fuchs confesses in nineteen fifty.",
+   "start": 80.64,
+   "end": 82.69,
+   "startFrame": 2419,
+   "endFrame": 2481,
+   "take": 2
+  },
+  {
+   "text": "Moscow's page, printed twice, lies on a desk, circled in red.",
+   "start": 82.76,
+   "end": 86.73,
+   "startFrame": 2483,
+   "endFrame": 2602,
+   "take": 0
+  }
+ ]
+}
