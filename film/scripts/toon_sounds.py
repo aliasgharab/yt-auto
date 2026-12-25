@@ -1753,6 +1753,121 @@ def ringingclone():
     return mix * 0.9
 
 
+def oldradar():
+    """Old radar vs the stealth jet: a light, sly D-major pluck bed at 104 bpm (radar-ping blips), turning minor-dark at
+    "Wait", bright on the shoot-down, wobbly on the analogy; whooshes, pings, rocket roars and a crash from the word timings."""
+    cue, lines = cues('oldradar')
+    F = lambda fr: fr / FPS  # noqa: E731
+    end = lines[-1]['endFrame'] + 30
+    total = end / FPS + 0.3
+    music = bed(total, 104, ['D', 'Bm', 'G', 'A'], quiet=[(F(cue(14, 'treble')), F(cue(14, 'thump')))],
+                bright_from=F(lines[11]['startFrame']),
+                sections=[(F(lines[2]['startFrame']), ['G', 'D', 'Em', 'A']),               # the yard: sunny, a bit pompous
+                          (F(lines[4]['startFrame']), ['Bm', 'G', 'Bm', 'A']),               # calm, watching
+                          (F(lines[7]['startFrame']), ['Em', 'Bm', 'Em', 'A']),              # the blip: minor
+                          (F(lines[10]['startFrame']), ['D', 'A', 'Bm', 'G']),               # the shoot-down: bright
+                          (F(lines[13]['startFrame']), ['F#m', 'D', 'A', 'E7']),             # you see: curious
+                          (F(lines[15]['startFrame']), ['G', 'A', 'D', 'Bm'])])              # the road
+    fx = np.zeros_like(music)
+    hit_ = lambda fr, sig, v: add(fx, sig, F(fr), v)  # noqa: E731
+    sweep = lambda fr, d=0.4, v=0.45, up=True: add(fx, whoosh(d, up), F(fr) - 0.1, v)  # noqa: E731
+    ping = lambda fr, f0=1760, v=0.2: hit_(fr, glock(f0, 0.7), v)  # noqa: E731
+    # hook: the jet's hum, the dish turning, the road
+    hit_(2, glock(1396.9, 0.5), 0.22)
+    sweep(cue(0, 'never') - 8, 0.4, 0.45)
+    for k in range(5):
+        hit_(cue(0, 'never') + k * 9, click(), 0.35)                       # the dish turns: ratchet
+    ping(cue(0, 'same'), 1568, 0.25)
+    sweep(cue(0, 'same') - 6, 0.45, 0.4)
+    ping(cue(0, 'twice'), 1046.5, 0.3)
+    sweep(cue(1, 'night') - 5, 0.4, 0.4)
+    for k in range(4):
+        hit_(cue(1, 'after') + k * 12, pizz(587.3, 0.2), 0.3)              # the jet loops: soft plucks
+    hit_(cue(1, 'flew') - 5, click(), 0.5)                                  # Dani marks the map
+    # yard
+    sweep(lines[2]['startFrame'] - 12, 0.5, 0.8, up=False)                  # tarp wipe
+    hit_(cue(2, 'colonel'), glock(1174.7, 0.5), 0.25)
+    sweep(cue(2, 'missile') - 5, 0.5, 0.5)
+    for k in range(6):
+        hit_(cue(2, 'built') + k * 7, step(), 0.25)                         # polishing scrapes
+    hit_(cue(2, '1960s'), pizz(293.7, 0.5), 0.5)
+    hit_(cue(3, 'nice') - 2, boing(0.45, 260, 150), 0.35)
+    hit_(cue(3, 'museum'), hit(), 0.55)                                     # slap the dish
+    hit_(cue(3, 'museum') + 3, glock(784, 0.4), 0.25)
+    for k in range(6):
+        hit_(cue(3, 'laughs') + k * 5, boing(0.2, 420, 300), 0.22)          # laughter squeaks
+    hit_(cue(3, 'horse'), pizz(196, 0.5), 0.5)
+    hit_(cue(4, 'dani') + 4, click(), 0.4)                                  # the notebook
+    for k in range(8):
+        hit_(cue(4, 'calm') + k * 6, shaker(0.05), 0.25)
+    hit_(cue(4, 'he') + 6, step(), 0.3)                                     # visitor strolls off
+    sweep(lines[5]['startFrame'] - 12, 0.5, 0.8)                            # map-sheet wipe
+    for k in range(7):
+        hit_(cue(5, 'nights') - 18 + k * 8, click(), 0.4)                   # pins pile up
+    ping(cue(5, 'corridor'), 1318.5, 0.25)
+    ping(cue(5, 'hour'), 1760, 0.3)
+    sweep(cue(6, 'between') - 6, 0.5, 0.5)
+    for fr in range(cue(6, 'drags'), cue(6, 'field') + 6, 7):
+        hit_(fr, step(), 0.3)                                               # soldiers drag the battery
+    hit_(cue(6, 'new'), glock(1046.5, 0.5), 0.25)
+    sweep(cue(7, 'then') - 4, 0.4, 0.4)
+    for k in range(5):
+        hit_(cue(7, 'blip') + k * 14, glock(2349.3, 0.5), 0.14 + 0.02 * k)  # the blip pings
+    hit_(cue(7, 'old'), pizz(329.6, 0.5), 0.5)
+    sweep(cue(8, 'everyone') - 6, 0.3, 0.7)                                 # the poster whip
+    hit_(cue(8, 'everyone'), glock(1568, 0.5), 0.3)
+    hit_(cue(8, 'see'), pizz(155.6, 0.6), 0.55)
+    hit_(cue(9, 'wait') + 2, boing(0.5, 330, 180), 0.32)
+    hit_(cue(9, 'shoot'), click(), 0.4)
+    hit_(cue(9, 'ghost'), glock(1244.5, 0.8), 0.22)
+    sweep(cue(10, 'crew') - 5, 0.4, 0.5)
+    for k in range(8):
+        hit_(cue(10, 'flicks') + k * 3, click(), 0.4)                       # the switches
+    hit_(cue(10, 'targeting'), whistle(0.9, 880), 0.14)                     # the targeting radar whines
+    hit_(cue(10, 'seconds'), ratchet(), 0.4)
+    hit_(cue(10, 'then') - 2, hit(), 0.9)                                   # the big switch
+    sweep(cue(10, 'fire') - 6, 0.5, 0.8)
+    hit_(cue(11, '2') - 2, hit(), 0.7)
+    add(fx, whoosh(1.0, True), F(cue(11, '2')), 0.65)                       # rockets climb
+    add(fx, whoosh(0.9, True), F(cue(11, '2') + 4), 0.5)
+    hit_(cue(11, '1'), hit(), 1.0)                                          # the shoot-down
+    hit_(cue(11, '1') + 2, chime(), 0.3)
+    hit_(cue(11, 'jet'), boing(0.6, 200, 100), 0.4)
+    hit_(cue(12, 'pilot'), boing(0.4, 220, 330), 0.3)
+    hit_(cue(12, 'ejects'), whoosh(0.4, True), 0.5)
+    hit_(cue(12, 'ejects') + 6, hit(), 0.3)                                 # the chute opens: foomp
+    for k in range(5):
+        hit_(cue(12, 'dark') + k * 12, glock([1046.5, 880, 784, 659.3, 587.3][k], 0.6), 0.14)   # soft descent
+    sweep(cue(13, 'you') - 6, 0.5, 0.6, up=False)                           # x-ray dive
+    hit_(cue(13, 'you'), chime(), 0.35)
+    for k in range(7):
+        hit_(cue(13, 'bounce') - 8 + k * 6, glock(2637 - 120 * k, 0.3), 0.14)   # waves ricochet
+    sweep(lines[14]['startFrame'] - 12, 0.5, 0.8)                           # crate wipe
+    for k in range(10):
+        hit_(cue(14, 'bass') + k * 10, bass(55 + 6 * (k % 3), 0.5), 0.9)    # the bass thump
+        hit_(cue(14, 'bass') + k * 10, hit(), 0.18)
+    for k in range(4):
+        hit_(cue(14, 'treble') + k * 5, glock(3136, 0.15), 0.1)             # the treble tinkles and stops
+    hit_(cue(14, 'thump'), hit(), 0.8)
+    sweep(lines[15]['startFrame'] - 12, 0.5, 0.8)                           # rug wipe
+    for k in range(4):
+        hit_(cue(15, 'repeated') + k * 6, pizz(587.3 * (1 + 0.1 * k), 0.3), 0.3)
+    hit_(cue(15, 'crew'), glock(1318.5, 0.5), 0.2)
+    sweep(cue(15, 'exactly') - 6, 0.7, 0.55)                                # the dish swings
+    ping(cue(15, 'exactly'), 1568, 0.3)
+    ping(cue(15, 'listen'), 1046.5, 0.3)
+    add(fx, whoosh(1.0, False), F(cue(16, 'invisible')), 0.7)               # the jet falls
+    hit_(cue(16, 'drops'), boing(0.8, 300, 90), 0.4)
+    add(fx, whoosh(1.4, False), F(cue(16, 'night')), 0.6)
+    hit_(cue(16, 'road'), hit(), 1.0)                                       # crash
+    hit_(cue(16, 'road') + 1, chime(), 0.2)
+    hit_(cue(16, 'road') + 18, glock(523.3, 1.0), 0.2)                      # the dry last ping
+    mix = music * 0.5 + fx
+    mix = mix[: int(total * SR)]
+    mix /= np.max(np.abs(mix)) + 1e-9
+    return mix * 0.9
+
+
 def save(name, x):
     os.makedirs(OUT, exist_ok=True)
     y = (np.clip(x, -1, 1) * 32767).astype(np.int16)
