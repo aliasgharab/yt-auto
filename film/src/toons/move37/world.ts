@@ -15,7 +15,7 @@ export const BLACK = {i: 14, j: 4};
 export const CORR: V3 = [-40, 0, 0];
 export const SIMC: V3 = [0, -60, 0];
 export const ROADC: V3 = [50, 0, 0];
-export const LANE_X = 52;                       // the back street's x on the road set
+export const LANE_X = 50;                      // the back street's x on the road set
 
 export type Stone = {i: number; j: number; c: 0 | 1; mesh: THREE.Mesh};
 export type World = {

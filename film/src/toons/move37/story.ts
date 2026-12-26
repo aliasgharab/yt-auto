@@ -124,7 +124,7 @@ type Section = 'hall' | 'corridor' | 'sim' | 'road';
 const sectionAt = (f: number): Section => (f >= CORR0 && f < CORR1 ? 'corridor' : f >= SIM0 && f < SIM1 ? 'sim' : f >= SIM1 && f < ROAD1 ? 'road' : 'hall');
 
 // ---------- the taxi (analogy) ----------
-const TAXI_PATH = new THREE.CatmullRomCurve3([[36, 0, 6.0], [41, 0, 6.0], [47, 0, 6.0], [50.5, 0, 5.2], [LANE_X, 0, 3.0], [LANE_X, 0, 0.0], [LANE_X, 0, -4.0], [LANE_X, 0, -8.0]].map((p) => new THREE.Vector3(p[0], p[1], p[2])));
+const TAXI_PATH = new THREE.CatmullRomCurve3([[36, 0, 6.0], [41, 0, 6.0], [44, 0, 6.0], [47, 0, 5.2], [LANE_X, 0, 3.0], [LANE_X, 0, 0.0], [LANE_X, 0, -4.0], [LANE_X, 0, -8.0]].map((p) => new THREE.Vector3(p[0], p[1], p[2])));
 const T_ARR = B.street + 40;
 function taxiAt(f: number): {p: V3; ry: number} {
   const u = clamp(ramp(f, B.it14 - 20, T_ARR) * 0.999);
@@ -238,8 +238,8 @@ const SHOTS: Shot[] = [
   // ---- L15: jam and wins ----
   {f: LS(15), pos: D(-7, 4.8, 15.2), look: D(0.5, 1.0, 6.5), fov: 44, roll: 2, move: 10, drift: {pos: [0.5, 0, -0.2], roll: -2, orbit: -14}},
   {f: B.habit + 14, ...aim(headAt(add3(carPos(1, 2250), [0, 0, 0]), 'cr0'), {X: 540, Y: 780, R: 160, fov: 40, az: 14, el: 4, roll: -2}), move: 10, drift: {pos: [0.05, 0, -0.1]}},
-  {f: B.sims - 4, ...aim(TXH(T_ARR), {X: 540, Y: 800, R: 160, fov: 40, az: -18, el: 3, roll: 3}), move: 10, drift: {pos: [-0.1, 0, -0.2], roll: -2}},
-  {f: B.stone15 - 6, pos: D(LANE_X - ROADC[0] + 3.2, 6.0, 1.0), look: D(LANE_X - ROADC[0], 3.0, -6.0), fov: 46, roll: -2, move: 10, drift: {pos: [-0.5, -0.4, -0.2], roll: 2}},
+  {f: B.sims - 4, pos: D(LANE_X - ROADC[0] - 0.5, 2.0, 5.5), look: D(LANE_X - ROADC[0], 1.1, -7.0), fov: 42, roll: 2, move: 10, drift: {pos: [0.3, 0.1, -0.5], roll: -2}},
+  {f: B.stone15 - 6, pos: D(LANE_X - ROADC[0] - 0.2, 3.4, 6.5), look: D(LANE_X - ROADC[0] - 0.1, 1.0, -7.0), fov: 44, roll: -2, move: 10, drift: {pos: [-0.3, 0.1, -0.4], roll: 2}},
   // ---- L16: loses 4-1 ----
   {f: ROAD1 - 6, ...H(LEE_H, 'lee', {X: 540, Y: 780, R: 185, fov: 40, az: 16, el: 3, roll: 2}), move: 9, ease: 'smooth', drift: {pos: [0.04, 0, -0.1], roll: -2}},
   {f: B.series - 8, pos: [0.4, 1.35, 2.1], look: [0.1, 0.75, 0.65], fov: 34, roll: -2, move: 10, drift: {pos: [-0.3, 0, -0.1], roll: 2}},
