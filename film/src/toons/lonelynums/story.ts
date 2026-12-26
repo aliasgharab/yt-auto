@@ -75,7 +75,7 @@ export const B = {
   scratches16: cue(16, 'scratches'), picked: cue(16, 'picked'), win: cue(16, '3'),
 };
 // set changes (camera flights); the flight starts a few frames before the line and lands on its first word
-const F_DESK = LS(4) - 8, F_CORNER2 = LS(9) - 10, F_LOBBY = cue(10, 'picks') - 14, F_GRID = LS(12) - 6, F_GYM = LS(13) - 6, F_GRID2 = LS(14) - 8, F_CORNER3 = LS(16) - 8;
+const F_DESK = LS(4) - 8, F_CORNER2 = LS(9) - 10, F_LOBBY = cue(10, 'picks') - 14, F_GRID = LS(12) - 6, F_GYM = LS(13) - 1, F_GRID2 = LS(14) - 8, F_CORNER3 = LS(16) - 8;
 
 // ---------- cast (new for this Short) ----------
 const CAST: Record<string, Outfit> = {
@@ -196,7 +196,7 @@ const SHOTS: Shot[] = [
   {f: B.instead - 3, ...aim(OFH, {X: 540, Y: 850, R: 150, fov: 38, az: -14, el: 2, roll: 2}), move: 10},
   {f: LS(11) - 2, ...mac(O(LOBBY, 3.0, 2.4, -3.3), {d: 2.8, az: -18, el: -20, fov: 34, roll: 3}), move: 9},
   {f: B.game - 1, ...aim(OFH, {X: 540, Y: 800, R: 175, fov: 38, az: 12, el: -2, roll: -2}), move: 16},
-  {f: B.replaces - 12, ...mac(O(LOBBY, 3.0, 2.4, -3.3), {d: 3.2, az: 14, fov: 34, roll: -2}), move: 10},
+  {f: B.replaces - 20, ...mac(O(LOBBY, 3.2, 1.7, -3.0), {d: 5.2, az: 8, fov: 38, roll: -2}), move: 10},
   {f: LS(11) + 82, ...wide(O(LOBBY, 0.6, 2.2, 6.4), O(LOBBY, 0.6, 1.6, -1.5), 48, 2), move: 10},
   // ---- "You see,": the x-ray dive into the giant ticket
   {f: F_GRID, ...mac(O(LOBBY, -2.7, 2.1, -3.3), {d: 3.0, fov: 34}), move: 6, ease: 'in' as EaseName},
@@ -205,7 +205,7 @@ const SHOTS: Shot[] = [
   {f: B.some12 - 20, ...mac(mid(cellW(1, 0), cellW(2, 1)), {d: 3.2, az: 18, el: 4, fov: 34, roll: 2}), move: 11},
   {f: B.some12 - 4, ...mac(cellW(0, 1), {d: 2.2, az: -16, fov: 32, roll: -2}), move: 11},
   // ---- the class photo
-  {f: F_GYM, ...wide(O(GYM, 1.6, 1.5, 7.0), O(GYM, 0.4, 1.0, 0), 44, 2), ...FL},
+  {f: F_GYM, ...wide(O(GYM, 1.6, 1.5, 7.0), O(GYM, 0.4, 1.0, 0), 44, 2), move: 1, ease: 'in' as EaseName},
   {f: B.kid - 2, ...aim(KIDH, {X: 540, Y: 820, R: 180, fov: 36, az: -14, el: 2, roll: -3}), move: 11},
   {f: B.twin - 16, ...aim(TWB, {X: 540, Y: 860, R: 110, fov: 40, az: 16, el: 2, roll: 3}), move: 11},
   // ---- three in a row
@@ -419,7 +419,7 @@ function updateWorld(f: number) {
   w.oldPoster.rotation.x = -0.95 * E.out(pt) - 0.4 * ramp(f, fall, fall + 18);
   w.oldPoster.rotation.z = 0.5 * E.smooth(ramp(f, fall, fall + 18));
   w.oldPoster.position.set(3.0 + 0.3 * ramp(f, fall, fall + 20), 2.95 - 2.2 * E.in(ramp(f, fall, fall + 20)), -3.4 + 0.4 * ramp(f, fall, fall + 20));
-  const np = ramp(f, B.replaces - 6, B.replaces + 8); show(w.newPoster, np > 0); w.newPoster.scale.setScalar(Math.max(0.01, E.out(np)));
+  const np = ramp(f, B.replaces - 18, B.replaces - 4); show(w.newPoster, np > 0); w.newPoster.scale.setScalar(Math.max(0.01, E.out(np)));
   // ---------------- grid ----------------
   const ringP = ramp(f, B.see - 2, B.see + 18), ringOn = f >= B.see - 2 && f < F_GYM + 4;
   show(w.red, ringOn);
