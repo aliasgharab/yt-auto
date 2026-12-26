@@ -68,9 +68,16 @@
    "job": "voice",
    "slug": "venonapile",
    "app_id": "ap-Wy3rPP5BkLo3JCiDVYsySU",
-   "cost": 0.1366
+   "cost": 0.1396
+  },
+  {
+   "ts": 1798269299.8968213,
+   "job": "voice",
+   "slug": "lonelynums",
+   "app_id": "ap-zSSIwypH01UUWKVE2oBsgA",
+   "cost": 0.0758
   }
  ],
  "alerted": {},
- "status": "Modal (2026-12): $1.44 used of $9.50 cap, 7 video(s), avg $0.18/video (est $0.15-0.25), on pace for $1.79; $0.00 billed"
+ "status": "Modal (2026-12): $1.49 used of $9.50 cap, 8 video(s), avg $0.17/video (est $0.15-0.25), on pace for $1.78; $0.00 billed"
 }
