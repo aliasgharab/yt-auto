@@ -1,0 +1,83 @@
+{
+  "voice": {
+    "ref": "tools/voice/refs/storyteller.wav",
+    "exaggeration": 0.72,
+    "cfg_weight": 0.32
+  },
+  "captions": {
+    "merge": {
+      "three in a row": "3 IN A ROW",
+      "a thousand tickets": "1,000"
+    }
+  },
+  "lines": [
+    {
+      "text": "The lottery swore its scratch tickets were pure luck. One statistician read them without scratching.",
+      "pause": 0.07
+    },
+    {
+      "text": "Mohan Srivastava gets a Tic-Tac-Toe ticket as a gift. He's a geological statistician, so he studies it.",
+      "pause": 0.07
+    },
+    {
+      "text": "A skeptic sneers, \"It's a lottery, genius. Just scratch it.\"",
+      "pause": 0.07
+    },
+    {
+      "text": "\"Nobody beats a lottery with a pencil.\"",
+      "pause": 0.07
+    },
+    {
+      "text": "He stays calm. He keeps studying the tiny numbers.",
+      "pause": 0.07
+    },
+    {
+      "text": "His desk looks like a crime wall, but with lottery tickets.",
+      "pause": 0.07
+    },
+    {
+      "text": "Hours later, he spots something. Some numbers appear only once in a grid.",
+      "pause": 0.07
+    },
+    {
+      "text": "Wait, the printed numbers hint at the winners?",
+      "pause": 0.07
+    },
+    {
+      "text": "He grabs a stack of tickets and marks the winners without scratching.",
+      "pause": 0.07
+    },
+    {
+      "text": "Then he scratches, and nearly all his picks pay.",
+      "pause": 0.07
+    },
+    {
+      "text": "He could have bought a thousand tickets. He picks up the phone instead.",
+      "pause": 0.07
+    },
+    {
+      "text": "The lottery pulls the game. A redesigned one replaces it.",
+      "pause": 0.07
+    },
+    {
+      "text": "You see, every ticket's grids are filled with numbers, and some show up only once.",
+      "pause": 0.07
+    },
+    {
+      "text": "Those loners are like the one kid in a class photo with no twin.",
+      "pause": 0.07
+    },
+    {
+      "text": "Winning tickets hide three loners in a row. Losing tickets can't.",
+      "pause": 0.07
+    },
+    {
+      "text": "The coating hides the picture. The pattern shows through.",
+      "pause": 0.07
+    },
+    {
+      "text": "He scratches the ticket he picked. Three in a row.",
+      "pause": 0.07
+    }
+  ]
+}
