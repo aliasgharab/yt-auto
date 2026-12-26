@@ -1,0 +1,1 @@
+{"composition": "ToonLonelynums", "format": "toon", "shots": 63, "qa_motion": {"moving_pct": 99.28, "local_moving_pct": 99.28, "dead_frames_pct": 0.72, "longest_dead_s": 0.2, "moving_area_pct": 41.51, "composition_change_s": 1.07, "hard_cuts": 1, "roll_flip_p99": 1.66, "shake_px": 0.17, "worst_2s_shake": 0.68, "result": "PASS"}}

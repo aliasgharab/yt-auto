@@ -2000,6 +2000,106 @@ def venonapile():
     return mix * 0.9
 
 
+def lonelynums():
+    """Mohan and the scratch tickets: a light G-major pluck bed at 124 bpm (sleuthy minor turns at the desk, a bright switch at
+    the twist, a curious bar for "You see,", and a full major ending). SFX from the word timings with cues('lonelynums')."""
+    cue, lines = cues('lonelynums')
+    F = lambda fr: fr / FPS  # noqa: E731
+    end = lines[-1]['endFrame'] + 26
+    total = end / FPS + 0.3
+    music = bed(total, 124, ['G', 'Em', 'C', 'D'], bright_from=F(cue(16, 'scratches') - 20),
+                sections=[(F(lines[4]['startFrame'] - 8), ['Em', 'Am', 'Em', 'Bm']),                 # the desk: quiet detective
+                          (F(lines[8]['startFrame']), ['C', 'G', 'Am', 'F']),                         # the twist: bright
+                          (F(lines[12]['startFrame']), ['Am', 'F', 'C', 'G']),                        # "You see,": curious
+                          (F(lines[16]['startFrame'] - 12), ['G', 'D', 'Em', 'C'])])                  # the ending: home in G
+    fx = np.zeros_like(music)
+    hit_ = lambda fr, sig, v: add(fx, sig, F(fr), v)  # noqa: E731
+    wh = lambda fr, d, v, up=True: add(fx, whoosh(d, up), max(0.0, F(fr) - 0.1), v)  # noqa: E731
+    # hook: the rack, the banner, the ticket to the lamp, the eye roll
+    hit_(2, glock(1318.5, 0.5), 0.16)
+    wh(cue(0, 'scratch') - 4, 0.35, 0.4)
+    hit_(cue(0, 'pure'), glock(1568, 0.6), 0.22)
+    wh(cue(0, 'one') - 3, 0.35, 0.35)
+    hit_(cue(0, 'read'), chime(), 0.3)
+    hit_(cue(0, 'scratching') + 2, boing(0.4, 220, 140), 0.25)               # the clerk's eye roll
+    # the gift
+    wh(lines[1]['startFrame'] - 2, 0.3, 0.35, False)
+    hit_(cue(1, 'tic'), glock(1046.5, 0.5), 0.25)
+    hit_(cue(1, 'ticket') + 1, pizz(262, 0.3), 0.4)                           # he picks it up
+    hit_(cue(1, 'geological'), glock(1568, 0.4), 0.15)
+    hit_(cue(1, 'studies'), click(), 0.5)
+    # the mockery
+    wh(lines[2]['startFrame'] - 2, 0.4, 0.4)
+    for k in range(5):
+        hit_(cue(2, "it's") + k * 5, boing(0.12, 380 + 40 * k, 300), 0.1)     # his laugh
+    hit_(cue(2, 'just'), pizz(196, 0.4), 0.5)
+    hit_(cue(3, 'pencil'), click(), 0.5)
+    hit_(cue(3, 'pencil') + 6, glock(784, 0.4), 0.18)                         # the pencil comes out
+    # the desk
+    wh(lines[4]['startFrame'] - 8, 0.5, 0.6)
+    for k in range(5):
+        hit_(cue(4, 'keeps') + k * 9, click(), 0.22)                          # pencil scratches
+    hit_(cue(5, 'crime'), glock(1046.5, 0.5), 0.2)
+    for k in range(14):
+        hit_(lines[5]['startFrame'] + k * 5, pizz(392 + 33 * (k % 5), 0.12), 0.18)   # pins pop onto the board
+    wh(lines[5]['startFrame'] - 2, 0.4, 0.3, False)
+    for fr, k in [(cue(6, 'spots') - 1, 0), (cue(6, 'some') + 4, 1), (cue(6, 'once') - 12, 2), (cue(6, 'once') + 8, 3)]:
+        hit_(fr, glock([659.25, 783.99, 987.77, 1318.5][k], 0.5), 0.26)       # a loner circled
+        hit_(fr + 1, click(), 0.4)
+    hit_(cue(7, 'wait'), boing(0.5, 300, 180), 0.35)
+    hit_(cue(7, 'hint'), chime(), 0.3)
+    wh(lines[8]['startFrame'] - 2, 0.35, 0.5)
+    for k in range(6):
+        hit_(cue(8, 'marks') - 14 + k * 11, pizz(330 + 20 * k, 0.15), 0.3)    # X after X
+    # the scratch
+    wh(lines[9]['startFrame'] - 10, 0.5, 0.6, False)
+    for k in range(6):
+        add(fx, lowpass(rng.standard_normal(int(0.12 * SR)), 5) * np.exp(-secs(0.12) / 0.05) * 2.0, F(cue(9, 'scratches') + k * 7), 0.22)   # coins scrape
+        hit_(cue(9, 'scratches') + k * 7 + 8, coin(2100 + 160 * k), 0.14)
+    hit_(cue(9, 'nearly'), boing(0.5, 260, 120), 0.4)                         # the cap falls
+    hit_(cue(9, 'nearly') + 8, step(), 0.4)
+    hit_(cue(9, 'pay'), register(), 0.4)
+    for k in range(16):
+        hit_(cue(10, 'could') + k * 3, coin(2400 + (k % 4) * 180), 0.1)       # a thousand tickets
+    wh(cue(10, 'picks') - 14, 0.45, 0.6)
+    hit_(cue(10, 'picks'), ratchet(), 0.4)                                    # the phone
+    hit_(cue(10, 'instead') - 6, hit(), 0.5)                                  # the clipboard drops
+    wh(lines[11]['startFrame'] - 2, 0.3, 0.35)
+    hit_(cue(11, 'pulls'), click(), 0.6)
+    hit_(cue(11, 'game') - 6, whoosh(0.3, False), 0.35)
+    hit_(cue(11, 'replaces'), glock(1568, 0.6), 0.3)
+    # "You see,": the dive, the one ring, the loners ping
+    wh(lines[12]['startFrame'] - 8, 0.6, 0.8, False)
+    hit_(cue(12, 'you') + 4, chime(), 0.4)
+    for k in range(4):
+        hit_(cue(12, 'show') + k * 5, glock([523.25, 659.25, 783.99, 987.77][k], 0.5), 0.24)
+    wh(lines[13]['startFrame'] - 6, 0.5, 0.6)
+    hit_(cue(13, 'kid'), glock(1318.5, 0.7), 0.25)
+    hit_(cue(13, 'twin'), pizz(262, 0.5), 0.4)
+    wh(lines[14]['startFrame'] - 8, 0.45, 0.55)
+    for k in range(3):
+        hit_(cue(14, 'three') + k * 9, glock([783.99, 987.77, 1318.5][k], 0.5), 0.28)
+    hit_(cue(14, 'row'), chime(), 0.35)
+    hit_(cue(14, 'losing') + 4, pizz(147, 0.5), 0.45)
+    hit_(cue(15, 'coating'), whoosh(0.4), 0.3)
+    hit_(cue(15, 'pattern'), chime(), 0.35)
+    # the ending: the scrape, three in a row, the biggest hit
+    wh(lines[16]['startFrame'] - 10, 0.5, 0.7, False)
+    for k in range(4):
+        add(fx, lowpass(rng.standard_normal(int(0.12 * SR)), 5) * np.exp(-secs(0.12) / 0.05) * 2.0, F(cue(16, 'scratches') + 2 + k * 9), 0.22)
+    win = cue(16, '3')
+    hit_(win, chime(), 0.6)
+    hit_(win + 1, hit(), 0.9)
+    hit_(win + 6, glock(1568, 0.8), 0.3)
+    hit_(win + 10, boing(0.7, 220, 100), 0.4)                                 # the skeptic faints
+    for k in range(12):
+        hit_(win + 4 + k * 3, coin(2200 + (k % 5) * 200), 0.12)               # the confetti coins
+    mix = music * 0.5 + fx
+    mix = mix[: int(total * SR)]
+    mix /= np.max(np.abs(mix)) + 1e-9
+    return mix * 0.9
+
+
 def save(name, x):
     os.makedirs(OUT, exist_ok=True)
     y = (np.clip(x, -1, 1) * 32767).astype(np.int16)

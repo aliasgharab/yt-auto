@@ -14,6 +14,7 @@ import {ToonRolldown, ToonRolldown_DURATION} from './toons/rolldown/Short';
 import {ToonLawrobot, ToonLawrobot_DURATION} from './toons/lawrobot/Short';
 import {ToonResumedice, ToonResumedice_DURATION} from './toons/resumedice/Short';
 import {ToonTriangulation, ToonTriangulation_DURATION} from './toons/triangulation/Short';
+import {ToonLonelynums, ToonLonelynums_DURATION} from './toons/lonelynums/Short';
 import {ThumbCompose, thumbMetadata, THUMB_DEFAULTS} from './thumbs/ThumbCompose';
 import {PoseTest, PoseTest2} from './films/pose-test/PoseTest';
 import {Boot, BOOT_DURATION} from './films/boot/Boot';
@@ -80,6 +81,7 @@ export const RemotionRoot: React.FC = () => {
         <Composition id="ToonRingingclone" component={ToonRingingclone} defaultProps={{thumb: false}} durationInFrames={ToonRingingclone_DURATION} fps={30} width={1080} height={1920} />
         <Composition id="ToonOldradar" component={ToonOldradar} defaultProps={{thumb: false}} durationInFrames={ToonOldradar_DURATION} fps={30} width={1080} height={1920} />
         <Composition id="ToonVenonapile" component={ToonVenonapile} defaultProps={{thumb: false}} durationInFrames={ToonVenonapile_DURATION} fps={30} width={1080} height={1920} />
+        <Composition id="ToonLonelynums" component={ToonLonelynums} defaultProps={{thumb: false}} durationInFrames={ToonLonelynums_DURATION} fps={30} width={1080} height={1920} />
         {/* TOONS (yt-auto's toon builder adds new <Composition> lines above this marker) */}
       </Folder>
       <Folder name="Style-tests">
