@@ -1,0 +1,197 @@
+{
+ "duration": 92.25,
+ "lines": [
+  {
+   "text": "Enigma operators had one rule: pick three random letters for every message. They picked sweethearts.",
+   "start": 0.0,
+   "end": 5.46,
+   "startFrame": 0,
+   "endFrame": 164,
+   "take": 0
+  },
+  {
+   "text": "You see, each message began with a key. The operator sent it twice, just in case.",
+   "start": 5.53,
+   "end": 10.09,
+   "startFrame": 166,
+   "endFrame": 303,
+   "take": 1
+  },
+  {
+   "text": "In Hut Six at Bletchley Park, the codebreakers stare at another pile of nonsense.",
+   "start": 10.16,
+   "end": 14.73,
+   "startFrame": 305,
+   "endFrame": 442,
+   "take": 6
+  },
+  {
+   "text": "Hey, genius, how's the unbreakable machine treating you?",
+   "start": 14.8,
+   "end": 17.82,
+   "startFrame": 444,
+   "endFrame": 535,
+   "take": 0
+  },
+  {
+   "text": "Badly. But look, this one starts C, I, L. Again.",
+   "start": 17.89,
+   "end": 21.93,
+   "startFrame": 537,
+   "endFrame": 658,
+   "take": 2
+  },
+  {
+   "text": "Weeks later, those same three letters show up on desk after desk.",
+   "start": 22.0,
+   "end": 25.73,
+   "startFrame": 660,
+   "endFrame": 772,
+   "take": 0
+  },
+  {
+   "text": "Then another operator types Q, W, E. Straight along the keyboard's top row.",
+   "start": 25.8,
+   "end": 30.68,
+   "startFrame": 774,
+   "endFrame": 920,
+   "take": 1
+  },
+  {
+   "text": "Then one night, a whole row of messages begins A, A, A.",
+   "start": 30.75,
+   "end": 34.54,
+   "startFrame": 922,
+   "endFrame": 1036,
+   "take": 1
+  },
+  {
+   "text": "These soldiers guard Europe's biggest secret with their girlfriends' names.",
+   "start": 34.61,
+   "end": 38.1,
+   "startFrame": 1038,
+   "endFrame": 1143,
+   "take": 1
+  },
+  {
+   "text": "Wait, how does a girlfriend's name break a machine?",
+   "start": 38.17,
+   "end": 40.76,
+   "startFrame": 1145,
+   "endFrame": 1223,
+   "take": 1
+  },
+  {
+   "text": "The codebreakers guess the key. Then they test it against the doubled letters.",
+   "start": 40.83,
+   "end": 44.69,
+   "startFrame": 1225,
+   "endFrame": 1341,
+   "take": 4
+  },
+  {
+   "text": "It fits. The pattern clicks like a lock.",
+   "start": 44.76,
+   "end": 47.22,
+   "startFrame": 1343,
+   "endFrame": 1417,
+   "take": 0
+  },
+  {
+   "text": "Another guess fits. Then a third. By breakfast, they hold the whole day's setting.",
+   "start": 47.29,
+   "end": 51.6,
+   "startFrame": 1419,
+   "endFrame": 1548,
+   "take": 8
+  },
+  {
+   "text": "Somebody hands over tea. Tell Cillie thank you.",
+   "start": 51.67,
+   "end": 53.96,
+   "startFrame": 1550,
+   "endFrame": 1619,
+   "take": 8
+  },
+  {
+   "text": "You see, a doubled key is a fingerprint. Letters one and four hide the same secret.",
+   "start": 54.03,
+   "end": 59.07,
+   "startFrame": 1621,
+   "endFrame": 1772,
+   "take": 2
+  },
+  {
+   "text": "A truly random key gives you nothing to grab. A lazy key tells you what to try.",
+   "start": 59.14,
+   "end": 63.73,
+   "startFrame": 1774,
+   "endFrame": 1912,
+   "take": 0
+  },
+  {
+   "text": "It's a bike lock set to one, two, three, four. Thieves don't pick it. They just try it.",
+   "start": 63.8,
+   "end": 68.33,
+   "startFrame": 1914,
+   "endFrame": 2050,
+   "take": 2
+  },
+  {
+   "text": "Each right guess reveals how the machine is wired that day. That opens every message sent.",
+   "start": 68.4,
+   "end": 73.19,
+   "startFrame": 2052,
+   "endFrame": 2196,
+   "take": 1
+  },
+  {
+   "text": "Germany spent a fortune on the machine. The weak spot was an operator's love life.",
+   "start": 73.26,
+   "end": 77.5,
+   "startFrame": 2198,
+   "endFrame": 2325,
+   "take": 1
+  },
+  {
+   "text": "And the lonely ones never change. Same name, every night.",
+   "start": 77.57,
+   "end": 81.03,
+   "startFrame": 2327,
+   "endFrame": 2431,
+   "take": 0
+  },
+  {
+   "text": "Hand me the next one. Is it Cillie again?",
+   "start": 81.1,
+   "end": 83.11,
+   "startFrame": 2433,
+   "endFrame": 2493,
+   "take": 3
+  },
+  {
+   "text": "Always. Fine, test it.",
+   "start": 83.18,
+   "end": 84.87,
+   "startFrame": 2495,
+   "endFrame": 2546,
+   "take": 0
+  },
+  {
+   "text": "In Hut Six, a clerk pins up another slip. Three letters. C, I, L.",
+   "start": 84.94,
+   "end": 90.07,
+   "startFrame": 2548,
+   "endFrame": 2702,
+   "take": 0
+  },
+  {
+   "text": "The whole wall is covered in sweethearts.",
+   "start": 90.14,
+   "end": 92.18,
+   "startFrame": 2704,
+   "endFrame": 2765,
+   "take": 0
+  }
+ ]
+}

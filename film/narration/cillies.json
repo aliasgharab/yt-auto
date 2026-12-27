@@ -1,0 +1,110 @@
+{
+  "voice": {
+    "ref": "tools/voice/refs/storyteller.wav",
+    "exaggeration": 0.72,
+    "cfg_weight": 0.32
+  },
+  "captions": {
+    "merge": {
+      "three random letters": "3 letters"
+    }
+  },
+  "lines": [
+    {
+      "text": "Enigma operators had one rule: pick three random letters for every message. They picked sweethearts.",
+      "pause": 0.07
+    },
+    {
+      "text": "You see, each message began with a key. The operator sent it twice, just in case.",
+      "pause": 0.07
+    },
+    {
+      "text": "In Hut Six at Bletchley Park, the codebreakers stare at another pile of nonsense.",
+      "pause": 0.07
+    },
+    {
+      "text": "Hey, genius, how's the unbreakable machine treating you?",
+      "pause": 0.07
+    },
+    {
+      "text": "Badly. But look, this one starts C, I, L. Again.",
+      "pause": 0.07
+    },
+    {
+      "text": "Weeks later, those same three letters show up on desk after desk.",
+      "pause": 0.07
+    },
+    {
+      "text": "Then another operator types Q, W, E. Straight along the keyboard's top row.",
+      "pause": 0.07
+    },
+    {
+      "text": "Then one night, a whole row of messages begins A, A, A.",
+      "pause": 0.07
+    },
+    {
+      "text": "These soldiers guard Europe's biggest secret with their girlfriends' names.",
+      "pause": 0.07
+    },
+    {
+      "text": "Wait, how does a girlfriend's name break a machine?",
+      "pause": 0.07
+    },
+    {
+      "text": "The codebreakers guess the key. Then they test it against the doubled letters.",
+      "pause": 0.07
+    },
+    {
+      "text": "It fits. The pattern clicks like a lock.",
+      "pause": 0.07
+    },
+    {
+      "text": "Another guess fits. Then a third. By breakfast, they hold the whole day's setting.",
+      "pause": 0.07
+    },
+    {
+      "text": "Somebody hands over tea. Tell Cillie thank you.",
+      "pause": 0.07
+    },
+    {
+      "text": "You see, a doubled key is a fingerprint. Letters one and four hide the same secret.",
+      "pause": 0.07
+    },
+    {
+      "text": "A truly random key gives you nothing to grab. A lazy key tells you what to try.",
+      "pause": 0.07
+    },
+    {
+      "text": "It's a bike lock set to one, two, three, four. Thieves don't pick it. They just try it.",
+      "pause": 0.07
+    },
+    {
+      "text": "Each right guess reveals how the machine is wired that day. That opens every message sent.",
+      "pause": 0.07
+    },
+    {
+      "text": "Germany spent a fortune on the machine. The weak spot was an operator's love life.",
+      "pause": 0.07
+    },
+    {
+      "text": "And the lonely ones never change. Same name, every night.",
+      "pause": 0.07
+    },
+    {
+      "text": "Hand me the next one. Is it Cillie again?",
+      "pause": 0.07
+    },
+    {
+      "text": "Always. Fine, test it.",
+      "pause": 0.07
+    },
+    {
+      "text": "In Hut Six, a clerk pins up another slip. Three letters. C, I, L.",
+      "pause": 0.07
+    },
+    {
+      "text": "The whole wall is covered in sweethearts.",
+      "pause": 0.07
+    }
+  ]
+}
