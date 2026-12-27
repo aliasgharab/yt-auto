@@ -2100,6 +2100,104 @@ def lonelynums():
     return mix * 0.9
 
 
+def cillies():
+    """Cillies: a light plucked bed (Dm / Am / F / C), a curious turn at 'You see,' a minor twist at the lonely operators,
+    a bright finish on the wall of sweethearts. SFX: key clacks, paper slaps, pipe puffs, a padlock click, tea clinks."""
+    cue, lines = cues('cillies')
+    F = lambda fr: fr / FPS  # noqa: E731
+    end = lines[-1]['endFrame'] + 24
+    total = end / FPS + 0.3
+    you, weak, wallf = F(lines[14]['startFrame']), F(cue(18, 'weak')), F(lines[22]['startFrame'])
+    music = bed(total, 108, ['Dm', 'Am', 'F', 'C'], bright_from=wallf,
+                sections=[(F(cue(10, 'guess')), ['C', 'G', 'Am', 'F']),         # the twist: the guess works, brighter
+                          (you, ['F', 'G', 'Em', 'Am']),                         # "You see,": curious
+                          (weak, ['Am', 'Dm', 'E7', 'Am']),                      # the lonely operators: minor
+                          (wallf, ['C', 'G', 'Am', 'F'])])                       # the wall: bright
+    fx = np.zeros_like(music)
+    hit_ = lambda fr, sig, v: add(fx, sig, F(fr), v)  # noqa: E731
+    wipes = [lines[k]['startFrame'] for k in (2, 6, 7, 15, 17, 18, 20, 22)]
+    for fr in wipes:                                                       # paper-sheet wipes
+        add(fx, whoosh(0.4), F(fr - 8), 0.5)
+    # hook: key clacks while the operator types the heart note
+    for fr in range(cue(0, 'pick') + 2, cue(0, 'sweethearts') - 6, 7):
+        hit_(fr, click(), 0.5)
+    hit_(cue(0, 'picked') - 2, glock(1568, 0.6), 0.3)                       # the note pops up
+    hit_(cue(0, 'sweethearts'), chime(), 0.4)                               # hearts float
+    for k in range(6):                                                     # six keys, key sent twice
+        hit_(cue(1, 'operator') + 6 + k * 9, click(), 0.55)
+    hit_(cue(1, 'twice') - 2, glock(1318.5, 0.5), 0.3)
+    hit_(cue(1, 'twice') + 3, glock(1568, 0.5), 0.3)
+    # the hut: typewriters, stack, pipe, snickers
+    for fr in range(cue(2, 'hut'), cue(2, 'hut') + 400, 11):
+        hit_(fr, click(), 0.12)
+    hit_(cue(2, 'codebreakers'), thud(110), 0.5)
+    hit_(cue(3, 'hey'), pizz(196, 0.4), 0.4)
+    for k in range(3):
+        hit_(cue(3, 'unbreakable') + k * 6, shaker(), 0.5)
+    hit_(cue(4, 'look'), blip(700, 1100), 0.35)
+    for k in range(3):
+        hit_(cue(4, 'c') + k * 16, glock([523.25, 659.25, 783.99][k], 0.5), 0.3)
+    for k in range(8):                                                     # slips fall onto the desks
+        hit_(cue(5, 'weeks') + 10 + k * 11, shaker(), 0.7)
+    hit_(cue(5, 'desk'), thud(100), 0.4)
+    for fr in (cue(6, 'q') - 2, cue(6, 'w') - 2, cue(6, 'e') - 2):
+        hit_(fr, click(), 0.6)
+    for k in range(9):
+        hit_(cue(6, 'straight') + 2 + k * 4, click(), 0.4)
+    for k, w in enumerate((1, 2, 3)):                                       # AAA slaps
+        hit_(cue(7, 'a', w) - 3, hit(), 0.5)
+    hit_(cue(7, 'a', 3), pizz(147, 0.5), 0.5)                              # pipe drops
+    hit_(cue(8, 'soldiers'), blip(500, 900), 0.3)
+    for k in range(4):
+        hit_(cue(8, 'girlfriends') + k * 6, glock(1046.5 + k * 100, 0.4), 0.2)
+    hit_(cue(9, 'wait'), boing(0.5, 220, 140), 0.3)
+    hit_(cue(10, 'guess'), click(), 0.5)
+    hit_(cue(10, 'test'), blip(800, 1300), 0.3)
+    hit_(cue(11, 'fits'), chime(), 0.5)                                    # the padlock springs open
+    hit_(cue(11, 'clicks'), click(), 1.0)
+    hit_(cue(11, 'clicks') + 2, boing(0.4, 300, 200), 0.3)
+    hit_(cue(12, 'third'), thud(120), 0.6)                                 # the card is pinned
+    hit_(cue(12, 'breakfast'), glock(1318.5, 0.9), 0.3)
+    hit_(cue(12, 'breakfast') + 8, glock(1568, 0.9), 0.3)
+    hit_(cue(13, 'tea') - 2, coin(2600), 0.12)                              # tea clinks
+    for k in range(3):
+        hit_(cue(13, 'tell') + k * 3, coin(2200 + k * 400), 0.14)
+    add(fx, whoosh(0.7, up=False), F(lines[14]['startFrame'] - 8), 0.7)    # x-ray dive
+    hit_(cue(14, 'you'), chime(), 0.35)                                    # the red ring
+    for k, w in enumerate(('letters', 'four')):
+        hit_(cue(14, w), glock(1760 + k * 400, 0.7), 0.3)
+    hit_(cue(15, 'grab'), boing(0.5, 260, 120), 0.35)                      # the ball slides away
+    hit_(cue(15, 'lazy'), glock(1046.5, 0.5), 0.3)
+    hit_(cue(15, 'tells'), pizz(262, 0.4), 0.4)
+    for k, w in enumerate(('one', 'two', 'three', 'four')):
+        hit_(cue(16, w), click(), 0.55)                                    # the dials
+    hit_(cue(16, 'try') + 2, chime(), 0.4)                                 # the lock opens
+    add(fx, whoosh(0.5), F(cue(16, 'try') + 6), 0.4)
+    for k in range(3):
+        hit_(cue(17, 'each') + 4 + k * 12, glock([392, 523.25, 659.25][k], 0.5), 0.25)
+    hit_(cue(17, 'wired'), ratchet(), 0.4)
+    for k in range(4):                                                     # the cards drop
+        hit_(cue(17, 'opens') + k * 7, thud(130), 0.4)
+    hit_(cue(18, 'germany'), pizz(147, 0.5), 0.4)
+    hit_(cue(18, 'weak'), boing(0.6, 160, 90), 0.3)
+    hit_(cue(18, 'love'), glock(1175, 0.8), 0.25)
+    for k in range(3):
+        hit_(cue(19, 'same') + 4 + k * 9, click(), 0.5)
+    hit_(cue(20, 'hand'), pizz(220, 0.4), 0.35)
+    hit_(cue(21, 'always'), shaker(), 0.6)                                 # the slip slides across
+    hit_(cue(21, 'fine'), glock(1318.5, 0.5), 0.3)
+    hit_(cue(22, 'pins'), hit(), 0.8)                                      # the thud
+    for k, w in enumerate((1, 1, 1)):
+        hit_(cue(22, ('c', 'i', 'l')[k], 1) - 2, glock([523.25, 659.25, 783.99][k], 0.5), 0.3)
+    for k in range(8):                                                     # the wall fills with sweethearts
+        hit_(cue(23, 'whole') + k * 6, glock(1046.5 * 2 ** ([0, 4, 7, 12, 7, 4, 0, 12][k] / 12), 0.5), 0.25)
+    hit_(cue(23, 'sweethearts'), chime(), 0.6)
+    mix = music * 0.5 + fx
+    mix = mix[: int(total * SR)]
+    mix /= np.max(np.abs(mix)) + 1e-9
+    return mix * 0.9
+
+
 def save(name, x):
     os.makedirs(OUT, exist_ok=True)
     y = (np.clip(x, -1, 1) * 32767).astype(np.int16)
