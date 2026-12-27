@@ -192,7 +192,7 @@ const SH: Shot[] = [
   // ---- breakfast ----
   {f: B.another - 3, ...aimAt('clerk', C0, {X: 540, Y: 900, R: 120, fov: 42, az: -16, el: 4, roll: 2}), move: 12, drift: {pos: [0.1, 0, -0.2], roll: -2}},
   {f: B.third - 4, ...mac(h(-0.2, 1.7, 1.0), h(0.0, 2.15, -3.4), 40, 2), move: 10, drift: {pos: [0.1, 0, -0.2], roll: -2}},
-  {f: B.breakfast - 6, ...mac(h(1.4, 0.9, -0.2), h(3.5, 1.2, -3.6), 44, -3), move: 12, drift: {look: [0, 1.0, 0], pos: [0, 0.2, 0], roll: 3}},
+  {f: B.breakfast - 6, ...mac(h(1.4, 0.9, -0.2), h(3.5, -0.2, -3.6), 44, -3), move: 6, drift: {look: [0, 1.0, 0], pos: [0, 0.2, 0], roll: 3}},
   {f: B.hold - 4, ...aimAt('clerk', C1, {X: 540, Y: 800, R: 170, fov: 40, az: 6, el: 0, roll: 2}), move: 12, drift: {pos: [0.1, 0, -0.15], roll: -2}},
   // ---- tea ----
   {f: LS(13), ...aimAt('supervisor', SUP0, {X: 480, Y: 830, R: 175, fov: 40, az: -32, el: 2, roll: -2}), move: 13, drift: {pos: [0.2, 0, -0.2], roll: 2}},
@@ -227,8 +227,8 @@ const SH: Shot[] = [
   {f: B.always - 3, ...mac(h(0.9, 1.7, 0.9), h(0.9, 0.95, -0.7), 36, -3), move: 10, drift: {pos: [0.1, 0, -0.1], roll: 2}},
   {f: B.fine - 2, ...aimAt('mocker', MO, {X: 540, Y: 780, R: 210, fov: 38, az: 6, el: 0, roll: 3}), move: 10, drift: {pos: [0.05, 0, -0.12]}},
   // ---- the wall ----
-  {f: LS(22), cut: true, ...aimAt('clerk', CW, {X: 400, Y: 860, R: 130, fov: 42, az: -10, el: 3, roll: 2}), move: 0, drift: {pos: [0.15, 0, -0.2], roll: -2}},
-  {f: B.pins - 5, ...mac(wl(1.0, 2.4, 0.9), WALLPIN, 40, -3), move: 10, drift: {pos: [0.1, 0, -0.1], roll: 2}},
+  {f: LS(22), cut: true, ...aimAt('clerk', CW, {X: 400, Y: 720, R: 120, fov: 42, az: -10, el: 3, roll: 2}), move: 0, drift: {pos: [0.15, 0, -0.2], roll: -2}},
+  {f: B.pins - 5, ...mac(wl(1.0, 2.4, 0.9), WALLPIN, 40, -3), move: 5, drift: {pos: [0.1, 0, -0.1], roll: 2}},
   {f: B.three22 - 3, ...aimAt('exB', EW[1], {X: 560, Y: 800, R: 140, fov: 42, az: -12, el: 2, roll: -2}), move: 11, drift: {pos: [0.1, 0, -0.25], roll: 2}},
   {f: B.c22 - 5, ...mac(wl(1.3, 2.4, 0.6), add3(WALLPIN, [-0.3, 0, 0]), 38, 3), move: 10, drift: {pos: [-0.1, 0, -0.05], roll: -2}},
   {f: LS(23) - 4, ...mac(wl(-1.5, 2.2, -1.6), wl(-1.5, 2.2, -4.2), 36, -2), move: 10, drift: {pos: [0.5, 0, 0.1], roll: 2}},
@@ -525,11 +525,11 @@ function updateWorld(f: number) {
     if (f >= LS(17) && f < LS(18)) for (let k = 0; k < 3; k++) spark(xr(-0.95 + k * 0.95 + 0.7 * Math.sin(f * 0.1 + k), 1.2 + 0.9 * Math.abs(Math.sin(f * 0.08 + k * 2)), -0.8), 1.2, f * 0.2 + k);
   }
   // ---- the paper-sheet wipe over every set change ----
-  const wp = WIPES.find((c) => Math.abs(f - c) <= 7);
+  const wp = WIPES.find((c) => Math.abs(f - c) <= 12);
   if (WIPE) {
     WIPE.visible = wp !== undefined;
     if (wp !== undefined) {
-      const k = (f - (wp - 7)) / 14, x = lerp(0.72, -0.72, k), c = camAt(f), o = wipeCover;
+      const k = (f - (wp - 12)) / 24, x = lerp(0.3, -0.3, k), c = camAt(f), o = wipeCover;
       o.position.set(...c.pos); o.up.set(0, 1, 0); o.lookAt(...c.look); o.rotateZ((c.roll * Math.PI) / 180);
       const fw = new THREE.Vector3(0, 0, -1).applyQuaternion(o.quaternion), rt = new THREE.Vector3(1, 0, 0).applyQuaternion(o.quaternion);
       WIPE.position.copy(o.position).addScaledVector(fw, 0.4).addScaledVector(rt, x); WIPE.quaternion.copy(o.quaternion); WIPE.rotateZ(0.12 + 0.05 * (wp % 3));
@@ -673,7 +673,7 @@ const wipeTex = (): THREE.CanvasTexture => {
 export const CILLIES = {
   build: (e: Parameters<typeof buildWorld>[0]) => {
     W = buildWorld(e);
-    WIPE = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.62), new THREE.MeshBasicMaterial({map: wipeTex(), fog: false, side: THREE.DoubleSide}));
+    WIPE = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.62), new THREE.MeshBasicMaterial({map: wipeTex(), fog: false, side: THREE.DoubleSide}));
     WIPE.visible = false; WIPE.renderOrder = 10; e.scene.add(WIPE);
     return updateWorld;
   },
