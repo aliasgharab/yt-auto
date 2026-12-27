@@ -75,9 +75,16 @@
    "job": "voice",
    "slug": "lonelynums",
    "app_id": "ap-zSSIwypH01UUWKVE2oBsgA",
-   "cost": 0.0758
+   "cost": 0.0858
+  },
+  {
+   "ts": 1798356096.6384764,
+   "job": "voice",
+   "slug": "cillies",
+   "app_id": "ap-IdQM2FyfscHki9bpYhuCtx",
+   "cost": 0.1559
   }
  ],
  "alerted": {},
- "status": "Modal (2026-12): $1.49 used of $9.50 cap, 8 video(s), avg $0.17/video (est $0.15-0.25), on pace for $1.78; $0.00 billed"
+ "status": "Modal (2026-12): $1.68 used of $9.50 cap, 9 video(s), avg $0.17/video (est $0.15-0.25), on pace for $1.92; $0.00 billed"
 }
