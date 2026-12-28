@@ -2198,6 +2198,164 @@ def cillies():
     return mix * 0.9
 
 
+def hotziphone():
+    """George Hotz and the iPhone: a bouncy F-major pluck bed at 120 bpm (sneering minor for the forum jokes, a bright switch
+    when the video goes viral, a curious bar for "You see,", home in C for the ending). SFX from cues('hotziphone')."""
+    cue, lines = cues('hotziphone')
+    F = lambda fr: fr / FPS  # noqa: E731
+    end = lines[-1]['endFrame'] + 24
+    total = end / FPS + 0.3
+    music = bed(total, 120, ['F', 'C', 'Dm', 'G'], bright_from=F(cue(13, 'it') - 5),
+                sections=[(F(lines[4]['startFrame']), ['Dm', 'Am', 'Dm', 'E7']),                  # the forum: sneering minor
+                          (F(lines[6]['startFrame']), ['Am', 'F', 'C', 'G']),                     # the grind
+                          (F(cue(13, 'it') - 5), ['F', 'C', 'G', 'Am']),                          # the twist: bright
+                          (F(lines[17]['startFrame'] - 12), ['Am', 'Dm', 'Am', 'E7']),            # "You see,": curious
+                          (F(lines[21]['startFrame'] - 12), ['C', 'G', 'F', 'C'])])               # the ending: home in C
+    fx = np.zeros_like(music)
+    hit_ = lambda fr, sig, v: add(fx, sig, F(fr), v)  # noqa: E731
+    wh = lambda fr, d, v, up=True: add(fx, whoosh(d, up), max(0.0, F(fr) - 0.1), v)  # noqa: E731
+    c = cue
+    # hook: the car skids in, the phone lands on the hood, the shoppers gasp
+    wh(0, 0.5, 0.5, False)
+    hit_(6, siren(), 0.1)
+    hit_(22, boing(0.5, 200, 90), 0.4)
+    hit_(34, whoosh(0.35), 0.35)
+    hit_(72, hit(), 0.6)
+    hit_(73, glock(1568, 0.5), 0.25)
+    hit_(c(0, 'then') - 3, glock(1318.5, 0.5), 0.2)
+    wh(c(0, 'swapped') - 6, 0.35, 0.4)
+    wh(c(0, 'sports') - 6, 0.4, 0.4)
+    hit_(c(0, 'car'), pizz(349, 0.4), 0.4)
+    # 2007: cash and the line
+    wh(lines[1]['startFrame'] - 2, 0.3, 0.35, False)
+    for k in range(7):
+        hit_(c(1, 'cost') + k * 5 + 4, coin(2000 + 150 * k), 0.14)
+    hit_(c(1, '$500'), register(), 0.4)
+    wh(lines[2]['startFrame'] - 2, 0.3, 0.35)
+    for k in range(7):
+        add(fx, shaker(), F(c(2, 'camp') - 2 + k * 6), 0.7)                 # the bags unroll
+    hit_(c(2, 'outside'), boing(0.5, 260, 120), 0.2)                         # the yawn
+    hit_(c(2, 'days') - 8, pizz(262, 0.4), 0.3)
+    # one network
+    wh(lines[3]['startFrame'] - 2, 0.3, 0.35)
+    hit_(c(3, 'network'), click(), 0.8)
+    hit_(c(3, 'another') + 2, whoosh(0.25), 0.4)
+    hit_(c(3, 'card') + 4, click(), 0.8)
+    hit_(c(3, 'card') + 8, coin(1500), 0.14)
+    hit_(c(3, 'dead') + 6, thud(110), 0.7)
+    # the forum jokes (cut to the workshop under the wipe)
+    wh(lines[4]['startFrame'] - 8, 0.5, 0.5)
+    hit_(lines[4]['startFrame'], pizz(147, 0.4), 0.5)
+    for k, w_ in enumerate(('unlock', 'screwdriver', 'good')):
+        hit_(c(4, w_), boing(0.35, 330 - 40 * k, 200), 0.18)
+    wh(lines[5]['startFrame'] - 3, 0.3, 0.35)
+    hit_(c(5, 'not'), boing(0.35, 300, 190), 0.18)
+    hit_(c(5, 'call') + 6, click(), 0.4)
+    hit_(c(5, 'brick'), thud(120), 0.4)
+    # George
+    wh(lines[6]['startFrame'] - 3, 0.35, 0.35)
+    hit_(c(6, 'george'), glock(1568, 0.5), 0.3)
+    hit_(c(6, 'calm') - 2, click(), 0.8)                                     # the goggles drop
+    hit_(c(6, 'calm') + 8, chime(), 0.25)
+    hit_(c(6, 'keeps'), pizz(220, 0.3), 0.4)
+    # weeks go by, the calendar, the clock
+    wh(lines[7]['startFrame'] - 3, 0.35, 0.4)
+    for k in range(4):
+        hit_(lines[7]['startFrame'] + 4 + k * 20 + 6, whoosh(0.18), 0.4)
+    for k in range(7):
+        hit_(lines[7]['startFrame'] + 18 + k * 14, thud(150 - 6 * k), 0.3)
+    hit_(c(7, '500'), glock(1175, 0.5), 0.25)
+    wh(lines[8]['startFrame'] - 6, 0.7, 0.55)
+    for k in range(10):
+        hit_(lines[8]['startFrame'] + 8 + k * 10, click(), 0.4)               # the clock whirrs
+    hit_(c(8, 'breaks'), pizz(196, 0.4), 0.4)
+    # the jokes keep coming
+    for k in range(6):
+        hit_(lines[9]['startFrame'] + k * 5 + 8, click(), 0.4)               # typing
+    hit_(c(9, 'five'), boing(0.3, 320, 190), 0.18)
+    hit_(c(9, 'hobby'), boing(0.3, 280, 160), 0.18)
+    # the solder
+    wh(lines[10]['startFrame'] - 3, 0.35, 0.35, False)
+    hit_(c(10, 'solders'), shaker(), 0.9)
+    for k in range(5):
+        add(fx, shaker(), F(c(10, 'solders') + 4 + k * 4), 0.8)             # sizzle
+    hit_(c(10, 'wires'), glock(2093, 0.4), 0.18)
+    hit_(c(10, 'baseband') - 2, chime(), 0.3)
+    wh(c(10, 'baseband') - 5, 0.5, 0.45, False)
+    hit_(c(11, 'and'), click(), 0.8)                                         # the SIM slides in
+    hit_(c(11, 'accepts') + 2, chime(), 0.55)
+    hit_(c(11, 'accepts') + 10, glock(2093, 0.6), 0.3)
+    # Wait!
+    hit_(c(12, 'wait'), hit(), 0.6)
+    hit_(c(12, 'iron'), glock(1318.5, 0.5), 0.2)
+    hit_(c(12, 'beat') + 4, boing(0.5, 240, 110), 0.3)                       # the cup drops
+    hit_(c(12, 'giant'), thud(100), 0.4)
+    # viral
+    hit_(c(13, 'posts'), click(), 0.8)
+    wh(c(13, 'it') - 12, 0.5, 0.55)
+    hit_(c(13, 'it') - 4, pizz(349, 0.4), 0.5)
+    for k in range(8):
+        hit_(c(13, 'viral') - 8 + k * 6, glock(880 * 2 ** ([0, 2, 4, 5, 7, 9, 11, 12][k] / 12), 0.4), 0.14)
+    hit_(c(13, 'ceo'), chime(), 0.4)
+    # the offer
+    for k in range(4):
+        hit_(c(14, 'offers') - 4 + k * 6, coin(2600 + 120 * k), 0.12)       # the keys jingle
+    hit_(c(14, 'trade'), glock(1318.5, 0.6), 0.2)
+    hit_(c(14, 'cash') + 4, pizz(220, 0.3), 0.35)
+    hit_(c(14, 'wheels') - 2, whoosh(0.3), 0.35)
+    hit_(c(14, 'wheels'), chime(), 0.4)
+    wh(lines[15]['startFrame'] - 3, 0.35, 0.35)
+    hit_(c(15, 'nissan'), chime(), 0.3)
+    for k in range(3):
+        hit_(c(15, 'plus') - 6 + k * 8 + 8, thud(140 - 10 * k), 0.4)         # the boxes land
+    hit_(c(15, 'plus') + 16, register(), 0.4)
+    # the PlayStation
+    wh(lines[16]['startFrame'] - 3, 0.35, 0.35)
+    hit_(c(16, 'any'), glock(1568, 0.5), 0.25)
+    wh(c(16, 'years') - 6, 0.4, 0.4)
+    hit_(c(16, 'cracks') - 1, click(), 1.0)
+    hit_(c(16, 'cracks') + 1, boing(0.4, 600, 200), 0.25)
+    hit_(c(16, 'cracks') + 2, chime(), 0.3)
+    hit_(c(16, 'three'), pizz(147, 0.5), 0.4)
+    # You see: the dive into the phone
+    add(fx, whoosh(0.6, up=False), F(lines[17]['startFrame'] - 14), 0.8)
+    hit_(c(17, 'you') + 4, chime(), 0.35)
+    hit_(c(17, 'brains'), glock(1760, 0.6), 0.25)
+    for k in range(10):
+        hit_(c(17, 'apps') - 6 + k * 3, glock([523.25, 659.25, 783.99, 1046.5][k % 4], 0.3), 0.1)
+    hit_(c(18, 'baseband') - 2, chime(), 0.5)                                # the ring
+    wh(c(18, 'baseband') - 6, 0.4, 0.4)
+    hit_(c(18, 'talks'), glock(1318.5, 0.6), 0.2)
+    hit_(c(18, 'guards'), thud(120), 0.5)
+    hit_(c(18, 'lock'), click(), 0.8)
+    hit_(c(19, 'bouncer'), pizz(147, 0.4), 0.45)
+    hit_(c(19, 'guest'), shaker(), 0.9)
+    hit_(c(19, 'wires') - 2, ratchet(), 0.5)
+    hit_(c(19, 'wires') + 22, click(), 0.9)                                  # the wire plugs in
+    hit_(c(19, 'directly'), glock(1568, 0.5), 0.25)
+    hit_(c(20, 'change') + 4, click(), 0.6)
+    hit_(c(20, 'change') + 18, shaker(), 0.9)                                # the pen
+    hit_(c(20, 'waves') - 2, whoosh(0.4), 0.4)
+    hit_(c(20, 'waves'), chime(), 0.5)
+    for k in range(5):
+        hit_(c(20, 'waves') + 14 + k * 6, step(), 0.3)
+    hit_(c(20, 'everyone'), glock(1568, 0.6), 0.25)
+    # the ending: the sign snaps over the hood
+    add(fx, whoosh(0.5), F(lines[21]['startFrame'] - 9), 0.5)
+    hit_(lines[21]['startFrame'] + 4, pizz(262, 0.4), 0.4)
+    hit_(c(21, 'one') - 2, glock(1046.5, 0.5), 0.2)
+    hit_(c(21, 'snaps') - 6, click(), 1.0)                                   # the crack
+    hit_(c(21, 'snaps'), hit(), 0.9)
+    hit_(c(21, 'snaps') + 14, thud(90), 0.6)
+    hit_(c(21, 'snaps') + 16, boing(0.5, 200, 100), 0.3)
+    hit_(c(21, 'half') + 6, chime(), 0.45)
+    hit_(c(21, 'car') + 2, glock(1046.5, 1.0), 0.3)
+    mix = music * 0.5 + fx
+    mix = mix[: int(total * SR)]
+    mix /= np.max(np.abs(mix)) + 1e-9
+    return mix * 0.9
+
+
 def save(name, x):
     os.makedirs(OUT, exist_ok=True)
     y = (np.clip(x, -1, 1) * 32767).astype(np.int16)

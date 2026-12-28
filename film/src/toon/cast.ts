@@ -23,7 +23,7 @@ export type Outfit = {
   /** a pencil tucked behind the right ear in this colour (off by default) */
   pencilEar?: string;
   /** a long ponytail behind the head, dark aviator shades, lettering on the chest, a swim ring round the waist (all off by default) */
-  ponytail?: string; shades?: string; letters?: string; lettersCol?: string; swimRing?: string;
+  goggles?: string; goggleDown?: boolean; ponytail?: string; shades?: string; letters?: string; lettersCol?: string; swimRing?: string;
 };
 export type Pose = {
   expr: Expr; look?: number; armL?: Arm; armR?: Arm; armL2?: Arm; armR2?: Arm; mixL?: number; mixR?: number;
@@ -34,7 +34,7 @@ export type Pose = {
 };
 
 type Pt = [number, number];
-export type Prop = 'whistle' | 'phone' | 'coin' | 'brochure' | 'brochureOpen' | 'cup' | 'calc' | 'envelope' | 'ticket' | 'fan' | 'check' | 'mug' | 'loupe' | 'pizza' | 'coupon' | 'page' | 'bag' | 'mic' | 'antenna' | 'headset' | 'duffel' | 'suitcase' | 'cellphone';
+export type Prop = 'whistle' | 'phone' | 'coin' | 'brochure' | 'brochureOpen' | 'cup' | 'calc' | 'envelope' | 'ticket' | 'fan' | 'check' | 'mug' | 'loupe' | 'pizza' | 'coupon' | 'page' | 'bag' | 'mic' | 'antenna' | 'headset' | 'duffel' | 'suitcase' | 'cellphone' | 'keys';
 const D2R = Math.PI / 180;
 
 // Elbow and hand of every arm pose, relative to the shoulder (x = outward, away from the body; y down). The elbow is
@@ -175,6 +175,13 @@ function hat(g: CanvasRenderingContext2D, R: number, o: Outfit, look: number) {
     }
     stroke(g, [[-0.36 * R + 36 + look * 6, -0.06 * R - 18], [0.36 * R - 36 + look * 6, -0.06 * R - 18]], 6);
   }
+  if (o.goggles && o.goggleDown) {                                // goggles pulled down over the eyes (tinted lenses, the eyes and brows still show)
+    stroke(g, [[-R * 0.98, -0.1 * R], [R * 0.98, -0.1 * R]], 15, INK); stroke(g, [[-R * 0.98, -0.1 * R], [R * 0.98, -0.1 * R]], 8, '#3a3a46');
+    for (const s of [-1, 1]) { ell(g, s * 0.36 * R + look * 6, -0.02 * R, 36, 31, 'rgba(122,184,232,0.38)', 8); ell(g, s * 0.36 * R - 12, -0.1 * R, 8, 6, '#ffffff'); }
+  } else if (o.goggles) {                                         // goggles pushed up on the forehead: a strap round the head, two lenses above the brows
+    stroke(g, [[-R * 0.98, -0.62 * R], [R * 0.98, -0.62 * R]], 15, INK); stroke(g, [[-R * 0.98, -0.62 * R], [R * 0.98, -0.62 * R]], 8, '#3a3a46');
+    for (const s of [-1, 1]) { ell(g, s * 0.42 * R, -0.74 * R, 30, 27, o.goggles, 7); ell(g, s * 0.42 * R - 8, -0.8 * R, 8, 6, '#ffffff'); }
+  }
   if (o.glasses) { for (const s of [-1, 1]) ell(g, s * 0.36 * R + look * 6, -0.02 * R, 27, 25, null, 6); stroke(g, [[-0.36 * R + 27 + look * 6, -0.06 * R], [0.36 * R - 27 + look * 6, -0.06 * R]], 6); }
   if (o.pencilEar) { stroke(g, [[R * 0.86, -0.18 * R], [R * 1.12, -0.72 * R]], 17, INK); stroke(g, [[R * 0.88, -0.2 * R], [R * 1.1, -0.68 * R]], 9, o.pencilEar); stroke(g, [[R * 0.86, -0.18 * R], [R * 0.9, -0.1 * R]], 9, INK); }
   if (o.moustache) {
@@ -273,6 +280,9 @@ function prop(g: CanvasRenderingContext2D, kind: Prop, hand: Pt) {
     } else if (kind === 'suitcase') {                             // a hard suitcase
       g.translate(0, 20); rrect(g, -44, -4, 88, 66, 8); g.fillStyle = '#7a5a3a'; g.fill(); g.lineWidth = 7; g.strokeStyle = INK; g.stroke();
       stroke(g, [[-18, -4], [-18, -22], [18, -22], [18, -4]], 7); for (const x of [-26, 26]) stroke(g, [[x, 6], [x, 54]], 4, '#d9b66a');
+    } else if (kind === 'keys') {                                 // a car key fob on a ring, held up
+      g.translate(0, -30); ell(g, 0, -34, 15, 15, null, 6); rrect(g, -17, -22, 34, 58, 12); g.fillStyle = '#2f2c38'; g.fill(); g.stroke();
+      ell(g, 0, 0, 8, 8, '#3d7be8', 4); ell(g, 0, 20, 6, 6, '#c8c8d0', 3);
     } else if (kind === 'cellphone') {                            // a brick cell phone with a glowing screen and a stubby antenna
       g.rotate(0.1); g.translate(0, -52); rrect(g, -20, -62, 40, 124, 10); g.fillStyle = '#d9d6cf'; g.fill(); g.lineWidth = 6; g.strokeStyle = INK; g.stroke();
       stroke(g, [[-8, -62], [-8, -92]], 8); rrect(g, -13, -50, 26, 30, 4); g.fillStyle = '#ffe98a'; g.fill(); g.stroke();

@@ -1,0 +1,1 @@
+{"composition": "ToonHotziphone", "format": "toon", "shots": 71, "qa_motion": {"moving_pct": 99.52, "local_moving_pct": 99.45, "dead_frames_pct": 0.48, "longest_dead_s": 0.07, "moving_area_pct": 35.53, "composition_change_s": 1.30, "hard_cuts": 7, "roll_flip_p99": 0.86, "shake_px": 0.12, "worst_2s_shake_px": 0.51, "result": "FAIL (hard cuts only; measured before the fix)"}}
