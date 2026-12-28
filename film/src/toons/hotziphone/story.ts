@@ -259,7 +259,7 @@ const SHOTS: Shot[] = [
   {f: B.talks - 4, ...mac([CW[0] + 8.5, 6.5, CW[2] - 12], [-3.5, -3.0, 13], 50, 3), move: 12, drift: {pos: [0, 0.3, -0.6], roll: -2}},
   {f: B.guards - 5, ...mac(add3(DOOR, 0.2, 1.4, 0.2), [2.4, 0.2, 5.4], 40, -3), move: 10, drift: {pos: [0.1, 0, -0.2]}},
   // ---- the bouncer (analogy), the list, the wire
-  {f: LS(19), ...aim(BNC, {X: 560, Y: 800, R: 150, fov: 38, az: -12, el: 2, roll: 2}), move: 12, drift: {pos: [0, 0, -0.15], roll: -2}},
+  {f: LS(19), ...aim(BNC, {X: 560, Y: 800, R: 150, fov: 38, az: -38, el: 6, roll: 2}), move: 12, drift: {pos: [0, 0, -0.15], roll: -2}},
   {f: B.guest - 4, ...mac(add3(DOOR, -1.9, 1.2, 0.7), [0.9, 0.0, 3.2], 36, -3), move: 11, drift: {orbit: 10, pos: [0, 0, -0.1]}},
   {f: B.wires19 - 4, ...aim(BNC, {X: 540, Y: 760, R: 215, fov: 36, az: 24, el: 0, roll: 3}), move: 11, drift: {pos: [0, 0, -0.1], roll: -2}},
   {f: B.direct - 8, ...aim(BNC, {X: 520, Y: 900, R: 105, fov: 42, az: 34, el: 14, roll: -2}), move: 12, drift: {pos: [0.1, 0, -0.2]}},
