@@ -82,9 +82,16 @@
    "job": "voice",
    "slug": "cillies",
    "app_id": "ap-IdQM2FyfscHki9bpYhuCtx",
-   "cost": 0.1559
+   "cost": 0.1617
+  },
+  {
+   "ts": 1798442333.284506,
+   "job": "voice",
+   "slug": "hotziphone",
+   "app_id": "ap-6HikMTXQJodgoiqVjmXsA2",
+   "cost": 0.1232
   }
  ],
  "alerted": {},
- "status": "Modal (2026-12): $1.68 used of $9.50 cap, 9 video(s), avg $0.17/video (est $0.15-0.25), on pace for $1.92; $0.00 billed"
+ "status": "Modal (2026-12): $1.78 used of $9.50 cap, 10 video(s), avg $0.17/video (est $0.15-0.25), on pace for $1.97; $0.00 billed"
 }
