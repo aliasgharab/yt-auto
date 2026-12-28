@@ -1,0 +1,181 @@
+{
+ "duration": 90.37,
+ "lines": [
+  {
+   "text": "The iPhone had one rule: one carrier, no exceptions. Then a seventeen-year-old swapped one for a sports car.",
+   "start": 0.0,
+   "end": 6.02,
+   "startFrame": 0,
+   "endFrame": 181,
+   "take": 0
+  },
+  {
+   "text": "In two thousand seven, an iPhone cost about five or six hundred dollars.",
+   "start": 6.09,
+   "end": 10.03,
+   "startFrame": 183,
+   "endFrame": 301,
+   "take": 0
+  },
+  {
+   "text": "Back then, people camp outside stores for days just to buy one.",
+   "start": 10.1,
+   "end": 13.79,
+   "startFrame": 303,
+   "endFrame": 414,
+   "take": 0
+  },
+  {
+   "text": "It only worked on one network. Another carrier's card? Dead weight.",
+   "start": 13.86,
+   "end": 17.83,
+   "startFrame": 416,
+   "endFrame": 535,
+   "take": 2
+  },
+  {
+   "text": "Picture the typical forum jokes. 'Unlock it? With a screwdriver? Good luck, kid.'",
+   "start": 17.9,
+   "end": 22.46,
+   "startFrame": 537,
+   "endFrame": 674,
+   "take": 0
+  },
+  {
+   "text": "'It's a phone, not a lock-picking set.' 'Call us when it's a brick.'",
+   "start": 22.53,
+   "end": 26.11,
+   "startFrame": 676,
+   "endFrame": 783,
+   "take": 2
+  },
+  {
+   "text": "The teenager is George Hotz. He stays calm and keeps working.",
+   "start": 26.18,
+   "end": 30.12,
+   "startFrame": 785,
+   "endFrame": 904,
+   "take": 2
+  },
+  {
+   "text": "Weeks go by. He puts in about five hundred hours.",
+   "start": 30.19,
+   "end": 32.85,
+   "startFrame": 906,
+   "endFrame": 986,
+   "take": 1
+  },
+  {
+   "text": "Five hundred hours equals twenty days of nonstop work. No breaks.",
+   "start": 32.92,
+   "end": 37.78,
+   "startFrame": 988,
+   "endFrame": 1133,
+   "take": 0
+  },
+  {
+   "text": "Typical forum voices keep laughing. 'Five hundred hours? For a phone?' 'Get a hobby.'",
+   "start": 37.85,
+   "end": 42.49,
+   "startFrame": 1136,
+   "endFrame": 1275,
+   "take": 1
+  },
+  {
+   "text": "Then he solders tiny wires onto the phone's baseband chip, the part that talks to the carrier.",
+   "start": 42.56,
+   "end": 47.12,
+   "startFrame": 1277,
+   "endFrame": 1414,
+   "take": 1
+  },
+  {
+   "text": "And the phone accepts a different carrier's card.",
+   "start": 47.19,
+   "end": 49.24,
+   "startFrame": 1416,
+   "endFrame": 1477,
+   "take": 2
+  },
+  {
+   "text": "Wait, a teenager with a soldering iron beat a giant company?",
+   "start": 49.31,
+   "end": 52.52,
+   "startFrame": 1479,
+   "endFrame": 1576,
+   "take": 2
+  },
+  {
+   "text": "Then he posts a video. It goes viral, and a phone company CEO notices.",
+   "start": 52.59,
+   "end": 56.99,
+   "startFrame": 1578,
+   "endFrame": 1710,
+   "take": 0
+  },
+  {
+   "text": "The CEO of Certicell offers a trade. Not cash. Something with wheels.",
+   "start": 57.06,
+   "end": 61.52,
+   "startFrame": 1712,
+   "endFrame": 1846,
+   "take": 0
+  },
+  {
+   "text": "One unlocked iPhone for a Nissan three fifty Z, plus three iPhones.",
+   "start": 61.59,
+   "end": 65.45,
+   "startFrame": 1848,
+   "endFrame": 1964,
+   "take": 6
+  },
+  {
+   "text": "The company gets a phone that works on any network. Years later he cracks the PlayStation three too.",
+   "start": 65.52,
+   "end": 70.53,
+   "startFrame": 1966,
+   "endFrame": 2116,
+   "take": 0
+  },
+  {
+   "text": "You see, an iPhone has two brains. One runs the apps.",
+   "start": 70.6,
+   "end": 73.89,
+   "startFrame": 2118,
+   "endFrame": 2217,
+   "take": 0
+  },
+  {
+   "text": "The other, the baseband chip, talks to the carrier and guards the lock.",
+   "start": 73.96,
+   "end": 77.63,
+   "startFrame": 2219,
+   "endFrame": 2329,
+   "take": 5
+  },
+  {
+   "text": "It works like a bouncer with a guest list. His wires let him talk to the bouncer directly.",
+   "start": 77.7,
+   "end": 82.23,
+   "startFrame": 2331,
+   "endFrame": 2467,
+   "take": 0
+  },
+  {
+   "text": "Change the list, and the bouncer waves everyone in.",
+   "start": 82.3,
+   "end": 84.99,
+   "startFrame": 2469,
+   "endFrame": 2550,
+   "take": 0
+  },
+  {
+   "text": "A sign reading ONE CARRIER ONLY snaps in half across the hood of a sports car.",
+   "start": 85.06,
+   "end": 90.3,
+   "startFrame": 2552,
+   "endFrame": 2709,
+   "take": 0
+  }
+ ]
+}

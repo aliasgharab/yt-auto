@@ -1,0 +1,108 @@
+{
+  "voice": {
+    "ref": "tools/voice/refs/storyteller.wav",
+    "exaggeration": 0.72,
+    "cfg_weight": 0.32
+  },
+  "captions": {
+    "merge": {
+      "seventeen-year-old": "17",
+      "two thousand seven": "2007",
+      "five or six hundred dollars": "$500-600",
+      "five hundred hours": "500 hrs",
+      "twenty days": "20 days",
+      "three fifty z": "350Z",
+      "three iphones": "3 iPhones"
+    }
+  },
+  "lines": [
+    {
+      "text": "The iPhone had one rule: one carrier, no exceptions. Then a seventeen-year-old swapped one for a sports car.",
+      "pause": 0.07
+    },
+    {
+      "text": "In two thousand seven, an iPhone cost about five or six hundred dollars.",
+      "pause": 0.07
+    },
+    {
+      "text": "Back then, people camp outside stores for days just to buy one.",
+      "pause": 0.07
+    },
+    {
+      "text": "It only worked on one network. Another carrier's card? Dead weight.",
+      "pause": 0.07
+    },
+    {
+      "text": "Picture the typical forum jokes. 'Unlock it? With a screwdriver? Good luck, kid.'",
+      "pause": 0.07
+    },
+    {
+      "text": "'It's a phone, not a lock-picking set.' 'Call us when it's a brick.'",
+      "pause": 0.07
+    },
+    {
+      "text": "The teenager is George Hotz. He stays calm and keeps working.",
+      "pause": 0.07
+    },
+    {
+      "text": "Weeks go by. He puts in about five hundred hours.",
+      "pause": 0.07
+    },
+    {
+      "text": "Five hundred hours equals twenty days of nonstop work. No breaks.",
+      "pause": 0.07
+    },
+    {
+      "text": "Typical forum voices keep laughing. 'Five hundred hours? For a phone?' 'Get a hobby.'",
+      "pause": 0.07
+    },
+    {
+      "text": "Then he solders tiny wires onto the phone's baseband chip, the part that talks to the carrier.",
+      "pause": 0.07
+    },
+    {
+      "text": "And the phone accepts a different carrier's card.",
+      "pause": 0.07
+    },
+    {
+      "text": "Wait, a teenager with a soldering iron beat a giant company?",
+      "pause": 0.07
+    },
+    {
+      "text": "Then he posts a video. It goes viral, and a phone company CEO notices.",
+      "pause": 0.07
+    },
+    {
+      "text": "The CEO of Certicell offers a trade. Not cash. Something with wheels.",
+      "pause": 0.07
+    },
+    {
+      "text": "One unlocked iPhone for a Nissan three fifty Z, plus three iPhones.",
+      "pause": 0.07
+    },
+    {
+      "text": "The company gets a phone that works on any network. Years later he cracks the PlayStation three too.",
+      "pause": 0.07
+    },
+    {
+      "text": "You see, an iPhone has two brains. One runs the apps.",
+      "pause": 0.07
+    },
+    {
+      "text": "The other, the baseband chip, talks to the carrier and guards the lock.",
+      "pause": 0.07
+    },
+    {
+      "text": "It works like a bouncer with a guest list. His wires let him talk to the bouncer directly.",
+      "pause": 0.07
+    },
+    {
+      "text": "Change the list, and the bouncer waves everyone in.",
+      "pause": 0.07
+    },
+    {
+      "text": "A sign reading ONE CARRIER ONLY snaps in half across the hood of a sports car.",
+      "pause": 0.07
+    }
+  ]
+}
