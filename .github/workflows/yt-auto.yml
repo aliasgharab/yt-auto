@@ -110,6 +110,9 @@ jobs:
       HAS_KAGGLE: ${{ secrets.KAGGLE_KEY != '' }}     # the Kaggle login itself is only given to the nightly step
       HAS_MODAL: ${{ secrets.MODAL_TOKEN_SECRET != '' }}
     steps:
+      - name: Job clock (the nightly fits its stages into the 330 min cap)
+        run: echo "JOB_STARTED=$(date +%s)" >> "$GITHUB_ENV"
+
       - uses: actions/checkout@v7
 
       - uses: astral-sh/setup-uv@v7
@@ -206,7 +209,10 @@ jobs:
       # ---- films and toons (default_format: film | toon): Node + Remotion + headless Chrome
       - name: Film format?
         if: env.TASK == 'nightly'
-        run: if grep -qE '^default_format:\s*(film|toon)\b' config.yaml; then echo "FILM=1" >> "$GITHUB_ENV"; fi
+        run: |
+          if grep -qE '^default_format:\s*(film|toon)\b' config.yaml; then echo "FILM=1" >> "$GITHUB_ENV"; fi
+          # Modal is off unless config.yaml's toon.modal turns voice or render on (owner, 2026-12-29)
+          if sed -n '/^  modal:/,/^  [a-z_]*:/p' config.yaml | grep -qE '^    (voice|render): true'; then echo "USE_MODAL=1" >> "$GITHUB_ENV"; fi
 
       - name: Kaggle CLI (toons render + voice on Kaggle's free T4)
         if: env.TASK == 'nightly' && env.FILM == '1' && env.HAS_KAGGLE == 'true'
@@ -214,7 +220,7 @@ jobs:
         run: uv tool install --with six kaggle@2.2.5 && kaggle --version   # --with six: 2.2.5's env lacks it (import crash, 2026-12-12)
 
       - name: Modal CLI (toons render + voice on a Modal T4, tried before Kaggle)
-        if: env.TASK == 'nightly' && env.FILM == '1' && env.HAS_MODAL == 'true'
+        if: env.TASK == 'nightly' && env.FILM == '1' && env.HAS_MODAL == 'true' && env.USE_MODAL == '1'
         continue-on-error: true    # without it toons go to Kaggle, then the runner
         run: uv tool install modal==1.7.1 && modal --version
 

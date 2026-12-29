@@ -34,16 +34,23 @@ DO
    for every clause, the story action (landing 0-3 frames before its word), the reactor, the FX, the
    living background, the foreground parallax object, and the camera move. Check it against TOON.md
    MOTION and CAMERA: at least 4 of the 7 layers per shot (always A or D, plus F and G), a new
-   composition every 2.2 s or less, a fast move into each composition then a drift that ORBITS its subject
+   composition every 1.6-2.2 s (not faster: it reads as shaking; each one holds at least 1 s), a fast move into each composition then a drift that ORBITS its subject
    (orbits add parallax; slow push-ins add almost no moving area once the camera motion is fitted out), at most
    2 hard cuts, the hook happening on frame 0 with a second beat by 2.5 s, an x-ray dive in you_see,
    the analogy as its own character and set, the ending as the biggest spectacle plus reactions or an
    ironic sign.
+   For every shot also write its SUBJECT: the one thing the line is about right then (the face of whoever acts or speaks, or
+   the named object while it does something). Aim at that and nothing else: when the move lands, it is unobstructed, the
+   biggest thing in the middle of the frame, and no sign, table edge, pillar or other character stands between it and the lens.
 2. Write `src/toons/$slug/` with the reference's layout: `world.ts` (the sets), `story.ts` (cast, beats from
    `cue()`, camera shots framed with `aim()`, actors; it must export `camAt(f)`, `heads(f)`, `DURATION` and the
    Short object that `ToonCanvas` draws) and `Short.tsx`, which exports
    `export const $comp: React.FC<{thumb?: boolean}>` and `export const ${comp}_DURATION = DURATION;`.
    `thumb: true` renders a clean frame for thumbnails: no captions, no audio (exactly like the reference).
+   Use the kit, don't rewrite it: `camFromKeys` (its default sway, roll and creep: pass only `kicks`: physical impacts
+   only, 1-3 in the whole Short, never for a surprise or an emotion), `lensFor(cam)` for the
+   blur, `makeFades` from `src/toon/fade.ts` for characters the framing must hide (wired up as in the reference), and
+   `smoothCam` around any camera you compute by hand. Per-Short copies of these are what flickered and shook.
    New shared poses, faces, props or FX go into `src/toon/` only if they don't change other Shorts' output.
 3. Register it in `src/Root.tsx`: add `import {$comp, ${comp}_DURATION} from './toons/$slug/Short';` next to the
    other imports, and just ABOVE the line `{/* TOONS (yt-auto's toon builder ...` add
@@ -62,11 +69,16 @@ DO
    version clamps X/Y/R into the safe area (72 px sides, 180 px top, face bottom above y=1240, R ≤ 300 px), so
    the aimed face starts legal. Other characters in shot are still on you. Keep every camera inside its set
    (clamp the keys).
+   CAMERA CHECK: `node scripts/toon_camera.mjs $slug` must print OK (a few seconds, no rendering). Viewers complained about
+   shaking and about the camera sitting on the wrong thing, and this lists both with frame numbers: jolts, back-and-forth
+   swings, moves too short to follow, characters that flicker or stand half-transparent, blur that pops, faces behind the
+   set or a sign. Fix the cause (move the camera, the character or the sign; make the move 12+ frames), never by hiding a face.
    JOINT CHECK: `node scripts/toon_joints.mjs $slug` must print OK too: every arm change goes through the kit's
    `arm()` timeline (TOON.md CHARACTERS), even though the reference Short still switches arms with bare ternaries.
-7. STILLS: render one still from the middle of EVERY shot and every punch word in one browser session
+7. STILLS: render one still from where EVERY camera move lands and every punch word in one browser session
    (`node scripts/toon_stills.mjs $comp out/review/beats.jpg --frames=<N>,<N>,... --scale=0.4 --gl=$gl`, or
-   `--every=30` for one frame per second); it tiles a labelled contact sheet. LOOK at it with the Read tool.
+   `--every=30` for one frame per second); it tiles a labelled contact sheet. LOOK at it with the Read tool,
+   next to your shot list: is the shot's SUBJECT what you see first? If a sign, a wall or a table is, re-aim the shot.
    Only ONE red (#FF2A2A) ring in the whole Short, on the trick object at the "You see," beat; nothing
    else glows in rings. The last word lands on a clean, held punchline (0.5-1 s, nothing flying over a
    face). Frame 0 shows the stakes (a price, a count) in the world, because it is the Shorts thumbnail. Check the
@@ -81,9 +93,9 @@ DO
    gate prints the frames of the cuts it counted. If it fails on motion, add story actions,
    reactors, background life and parallax where the numbers are weakest (never just camera wiggle),
    then re-render the proxy and re-check. At most $proxies proxy renders in total: if the gate still fails after
-   the last one, go to step 9 anyway and record its numbers (the pipeline's QA sends real problems back to you).
+   the last one, go to step 9 anyway (the pipeline's QA sends real problems back to you).
 9. Finally write `src/toons/$slug/film.json`:
-   {"composition": "$comp", "format": "toon", "shots": <number of compositions>, "qa_motion": <the gate's numbers>}
+   {"composition": "$comp", "format": "toon", "shots": <number of compositions>}
 
 GPU RULE: every render and still here uses `--gl=$gl` (CPU only; on the CI runner that is Mesa llvmpipe, on any other
 machine swangle). Never any other `--gl` mode and never a GPU video encoder: this machine's GPU is off limits. The
@@ -96,7 +108,7 @@ RENDERS RUN IN THE FOREGROUND: run each stills/proxy render as ONE Bash call and
 `ScheduleWakeup`, `Monitor`, or poll with `pgrep`/`while` loops — repair sessions in Dec 2026 burned 20-50 min
 doing exactly that with nothing to show. If a check needs a render you have already made, reuse it.
 
-DON'T: download or install anything, use photos, stock, AI images or AI audio, trace or copy another
+DON'T: change the narration or its timing, download or install anything, use photos, stock, AI images or AI audio, trace or copy another
 channel's characters, frames or stories, edit other Shorts' or films' folders, or render the full-size
 video (the pipeline renders it).
 Reply with one line: the composition id, the number of compositions and the motion gate result.

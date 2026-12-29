@@ -53,9 +53,9 @@ toon:
   writer_model: sonnet       # the toon script (toon_writer); was the director's opus
   director_timeout_min: 150  # cut to fit the CI job (heal.job_min minus director_reserve_min for render + QA + upload)
   director_resume_min: 35    # a timed-out director resumes the SAME session once to finish (never starts over)
-  director_reserve_min: 60   # minutes kept free after the director: render, master, QA, thumbnails, upload
+  director_reserve_min: 90   # minutes kept free after the director: render, master, QA, thumbnails, upload
   director_min_start_min: 45 # less than this left: don't start the director tonight (row resumes next night)
-  proxy_renders: 3           # motion-gate proxy renders the director may make (each ~10-15 min on the runner)
+  proxy_renders: 1           # motion-gate proxy renders the director may make (each ~10-15 min on the runner)
   reference: phreak          # the hand-made reference Short the director copies (film/src/toons/phreak/)
   takes: 3                   # voice takes per line, each checked by Whisper...
   retake_rounds: 2           # ...and up to 2 more rounds of takes for lines no take passed
@@ -68,8 +68,8 @@ toon:
     render_timeout_min: 90
     queue_timeout_min: 10    # still QUEUED (no T4 free) after this -> CPU fallback now, and no more Kaggle tries this run
                              # (2026-12-10: the account got no T4 all day; kernels sat queued for hours)
-  modal:                     # Modal T4, tried BEFORE Kaggle (src/yt_auto/toon_modal.py; same job script)
-    voice: true              # tested 2026-12-21: 90 s toon voiced in 7.2 min on the T4 (CPU fallback ~86 min)
+  modal:                     # OFF (owner, 2026-12-29: don't use Modal). Was tried before Kaggle; src/yt_auto/toon_modal.py
+    voice: false              # tested 2026-12-21: 90 s toon voiced in 7.2 min on the T4 (CPU fallback ~86 min)
     render: false            # Modal's containers give CUDA but no GL: Chrome got no WebGL context with the NVIDIA libs
                              # (2026-12-21). Next idea: a many-core CPU render on Modal instead of the GPU.
     month_cap_usd: 9.5       # skip Modal at this month's usage: workspace usage limit $10 (of $30 free credits), spend limit $0;

@@ -280,6 +280,7 @@ T4 = ["ANGLE (NVIDIA Corporation, Tesla T4/PCIe/SSE2, OpenGL ES 3.2)"]
 
 def test_render_tries_modal_then_kaggle(render_env, monkeypatch):
     cfg, job, calls = render_env
+    cfg["toon"] = {"modal": {"voice": True, "render": True}}   # off by default
     order = []
     monkeypatch.setattr(toon_modal, "available", lambda *a, **k: (True, "ok"))
     monkeypatch.setattr(toon_kaggle, "available", lambda: (True, "ok"))
@@ -300,6 +301,7 @@ def test_render_tries_modal_then_kaggle(render_env, monkeypatch):
 
 def test_render_on_modal_skips_kaggle(render_env, monkeypatch):
     cfg, job, calls = render_env
+    cfg["toon"] = {"modal": {"voice": True, "render": True}}   # off by default
     monkeypatch.setattr(toon_modal, "available", lambda *a, **k: (True, "ok"))
     monkeypatch.setattr(toon_modal, "render", lambda *a, **k: {"renderer": T4, "_minutes": 6})
     monkeypatch.setattr(toon_kaggle, "render", lambda *a, **k: pytest.fail("Kaggle must not run after Modal succeeded"))
@@ -309,6 +311,7 @@ def test_render_on_modal_skips_kaggle(render_env, monkeypatch):
 
 def test_voice_on_modal(tmp_path, monkeypatch):
     cfg = _cfg(tmp_path)
+    cfg["toon"] = {"modal": {"voice": True, "render": True}}   # off by default
     (tmp_path / "film/public/voice").mkdir(parents=True)
     job = tmp_path / "job"
     job.mkdir()
@@ -485,6 +488,7 @@ def test_qa_checks_pass(tmp_path, monkeypatch):
     monkeypatch.setattr(toon, "motion_gate", lambda cfg, v, j: {"passed": True, "fails": [], "values": {"avg moving area %": 36.8}})
     monkeypatch.setattr(toon, "faces_check", lambda cfg, slug: (True, "OK"))
     monkeypatch.setattr(toon, "joints_check", lambda cfg, slug: (True, "OK"))
+    monkeypatch.setattr(toon, "camera_check", lambda cfg, slug: (True, "OK"))
     res = []
     toon.qa_checks(_cfg(tmp_path), job, lambda sev, msg: res.append((sev, msg)), {"duration_s": 55})
     assert [m for s, m in res if s != "ok"] == []
@@ -853,10 +857,10 @@ def test_parse_stream_meters_a_killed_session():
 def test_director_minutes_fit_the_ci_job():
     assert toon.director_minutes({}, 150) == 150                              # no job end (laptop): as configured
     now = 1_000_000.0
-    cfg = {"_job_end": now + 300 * 60}                                        # 300 min left, 60 reserved
+    cfg = {"_job_end": now + 300 * 60}                                        # 300 min left, 90 reserved
     assert toon.director_minutes(cfg, 150, now) == 150
     cfg = {"_job_end": now + 120 * 60}
-    assert toon.director_minutes(cfg, 150, now) == 60
+    assert toon.director_minutes(cfg, 150, now) == 30
     cfg = {"_job_end": now + 30 * 60}
     assert toon.director_minutes(cfg, 150, now) == 0
 
@@ -1126,7 +1130,8 @@ def test_build_keeps_and_persists_the_failed_video_when_a_repair_runs_out_of_tim
             raise toon.DirectorTimeout("toon repair", 60)
     timings = {"duration": 90.0, "lines": []}
     for name, fn in {"stage_voice": lambda *a: timings, "fit_length": lambda c, sc, j, t: (sc, t), "stage_direct": lambda *a: {},
-                     "faces_check": lambda *a: (True, "OK"), "stage_sounds": lambda *a: None, "stage_render": render,
+                     "faces_check": lambda *a: (True, "OK"), "camera_check": lambda *a: (True, "OK"),
+                     "joints_check": lambda *a: (True, "OK"), "stage_sounds": lambda *a: None, "stage_render": render,
                      "master": lambda c, raw, out: out.write_text(raw.read_text()), "speech_coverage": lambda *a: 1.0,
                      "stage_thumbnails": lambda *a: ["t"], "stage_repair": repair, "write_srt": lambda *a, **k: None,
                      "persist_toon": lambda c, j, sc, release_only=False: persisted.append(
@@ -1396,3 +1401,139 @@ def test_release_files_tells_missing_from_unknown(monkeypatch):
     assert pipeline._release_files({"_root": "."}, "t") == set()
     out.update(stderr="HTTP 502")
     assert pipeline._release_files({"_root": "."}, "t") is None
+
+
+# ---------------------------------------------------------------- 2026-12-29: shake, flicker, wasted nights
+
+def _node(monkeypatch, rc, out):
+    monkeypatch.setattr(toon.subprocess, "run", lambda *a, **k: type("R", (), {"returncode": rc, "stdout": out, "stderr": ""})())
+
+
+def test_camera_check_verdicts(monkeypatch):
+    _node(monkeypatch, 0, "\nOK: steady camera, no flicker, no blocked faces (900 frames)")
+    assert toon.camera_check(_cfg(Path('.')), "x")[0] is True
+    _node(monkeypatch, 1, "flicker   frames 22-38 (0.73-1.27 s)  clerk\n\n1 camera problems over 900 frames")
+    ok, out = toon.camera_check(_cfg(Path('.')), "x")
+    assert ok is False and "clerk" in out
+    _node(monkeypatch, 2, "boom")
+    assert toon.camera_check(_cfg(Path('.')), "x")[0] is None
+
+
+def test_camera_failures_go_back_to_the_director():
+    assert heal.diagnose(qa_notes="[fail] camera check: flicker frames 22-38 clerk") == "visual"
+
+
+def test_reference_short_passes_its_own_camera_check():
+    """Every new Short copies phreak and the kit: if they shake or flicker, so does the channel."""
+    import shutil
+    from pathlib import Path
+    film = Path(__file__).parent.parent / "film"
+    if not shutil.which("node") or not (film / "node_modules/@esbuild/linux-x64").exists():
+        pytest.skip("film/ has no Linux node_modules here")
+    ok, out = toon.camera_check({"_root": film.parent, "film": {"dir": "film"}}, "phreak")
+    assert ok is True, out
+
+
+def test_scene_problems_ignores_arm_snaps_alone(monkeypatch):
+    monkeypatch.setattr(toon, "faces_check", lambda c, s: (True, "OK"))
+    monkeypatch.setattr(toon, "camera_check", lambda c, s: (True, "OK"))
+    monkeypatch.setattr(toon, "joints_check", lambda c, s: (False, "3 arm jumps over 900 frames"))
+    for f, n in ((toon.faces_check, "faces_check"), (toon.camera_check, "camera_check"), (toon.joints_check, "joints_check")):
+        f.__name__ = n
+    assert toon.scene_problems({}, "x") == ""
+    bad = lambda c, s: (False, "flicker\n1 camera problems over 9 frames")   # noqa: E731
+    monkeypatch.setattr(toon, "camera_check", bad)
+    text = toon.scene_problems({}, "x")
+    assert "CAMERA CHECK" in text and "arm jumps" in text
+
+
+def test_salvage_keeps_a_complete_short_after_a_timeout(tmp_path, monkeypatch):
+    cfg = {"_root": tmp_path, "film": {"dir": "."}}
+    d = tmp_path / "src/toons/abc"
+    d.mkdir(parents=True)
+    (tmp_path / "scripts").mkdir()
+    (tmp_path / "src/Root.tsx").write_text(f'<Composition id="{toon.comp_id("abc")}" />')
+    (tmp_path / "scripts/toon_sounds.py").write_text("def abc():\n    pass\n")
+    for n in ("story.ts", "world.ts"):
+        (d / n).write_text("x")
+    monkeypatch.setattr(toon, "_run", lambda *a, **k: "")
+    monkeypatch.setattr(toon, "faces_check", lambda c, s: (False, "1 problem ranges"))
+    assert not toon.salvage(cfg, "abc") and not (d / "film.json").exists()      # no Short.tsx: not finished
+    (d / "Short.tsx").write_text("x")
+    assert toon.salvage(cfg, "abc") and json.loads((d / "film.json").read_text())["salvaged"]
+    (d / "film.json").unlink()
+    monkeypatch.setattr(toon, "faces_check", lambda c, s: (None, "SyntaxError"))      # the story does not even run
+    assert not toon.salvage(cfg, "abc")
+    monkeypatch.setattr(toon, "faces_check", lambda c, s: (True, "OK"))
+    (d / "world.ts").write_text("import w from 'voice/phreak.words.json'")            # still a copy of the reference
+    assert not toon.salvage(cfg, "abc")
+    (d / "world.ts").write_text("x")
+
+    def broken(*a, **k):
+        raise RuntimeError("type-check failed")
+    monkeypatch.setattr(toon, "_run", broken)
+    assert not toon.salvage(cfg, "abc")
+
+
+def test_a_crashed_check_is_repaired_and_a_missing_tool_waits():
+    assert heal.diagnose(qa_notes="[fail] " + toon.could_not_run("face check", "TypeError: S.heads is not a function")) == "visual"
+    assert heal.diagnose(qa_notes="[fail] " + toon.could_not_run("camera check", "TimeoutExpired: node")) == "unseen"
+
+
+def test_a_repair_may_use_the_slack_the_director_left():
+    cfg = {"_job_end": 1_000_000.0 + 100 * 60}
+    assert toon.director_minutes(cfg, 60, 1_000_000.0) == 10
+    assert toon.director_minutes(cfg, 60, 1_000_000.0, reserve_min=toon.FINISH_RESERVE_MIN) == 40
+
+
+def test_a_timed_out_command_takes_its_detached_children_along(tmp_path):
+    import subprocess
+    import sys
+    import time
+
+    from yt_auto import film
+    if not Path("/proc").is_dir():
+        pytest.skip("Linux only")
+    mark = tmp_path / "alive"
+    child = f"import time,pathlib; time.sleep(3); pathlib.Path({str(mark)!r}).write_text('x')"
+    code = f"import subprocess,sys,time; subprocess.Popen([sys.executable,'-c',{child!r}],start_new_session=True); time.sleep(30)"
+    with pytest.raises(subprocess.TimeoutExpired):
+        film._run([sys.executable, "-c", code], tmp_path, timeout=1)
+    time.sleep(3)
+    assert not mark.exists()
+
+
+def test_script_checks_run_once_per_script(tmp_path):
+    (tmp_path / "script.json").write_text(json.dumps({"lines": [{"text": "a"}]}))
+    calls = []
+    run = lambda: agents._once_per_script(tmp_path, "script", lambda: calls.append(1) or {"issues": []})   # noqa: E731
+    assert run() == run() == {"issues": []} and calls == [1]
+    (tmp_path / "script.json").write_text(json.dumps({"lines": [{"text": "b"}]}))
+    run()
+    assert calls == [1, 1]
+    miss = lambda: agents._once_per_script(tmp_path, "story", lambda: calls.append(2) or [("warn", "unavailable")], keep=lambda r: False)   # noqa: E731
+    miss(), miss()
+    assert calls.count(2) == 2                                                  # an answer that is no verdict is asked again
+
+
+def test_a_usage_limit_is_not_retried_in_the_night():
+    tries = []
+
+    def fn():
+        tries.append(1)
+        raise RuntimeError("You've hit your weekly limit")
+    with pytest.raises(RuntimeError):
+        heal.retry(fn, tries=3, sleep=lambda s: None)
+    assert tries == [1]
+
+
+def test_free_models_are_not_all_tried_again_right_after_failing(monkeypatch):
+    from yt_auto import helper
+    calls = []
+    monkeypatch.setenv("YT_HELPER", "1")
+    monkeypatch.setattr(helper, "_DEAD_AT", {})
+    monkeypatch.setattr(helper, "_bin", lambda: "opencode")
+    monkeypatch.setattr(helper, "_call_one", lambda *a: calls.append(a[1]))
+    assert helper.call_json("p", {}, {}, "t", force=True) is None
+    n = len(calls)
+    assert helper.call_json("p", {}, {}, "t", force=True) is None and len(calls) == n >= 1

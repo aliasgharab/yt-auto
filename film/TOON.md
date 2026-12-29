@@ -107,14 +107,21 @@ Every noun and verb in the narration gets a visual. 3+ characters on screen in a
   character acts; the 813-framing study behind the 2026-12-17 skill pack caps normal moves at
   ~0.3 fw/s with eases of at least 12 frames, and locks off for payoffs. Two speeds: a **fast eased move
   (0.3-0.6 s)** into each new composition, then a **slow drift with a gentle roll** under the line (roll
-  changing on 35-45% of frames), plus ~1 px handheld sway and a damped impact wobble. Measured on the
+  changing on 35-45% of frames), plus ~1.5 px handheld sway and one soft bump on an impact (2026-12-29: `camFromKeys` smooths
+  the whole path; sway and bumps are in screen pixels, so a macro shot no longer shakes more than a wide one). Measured on the
   Dec 17/18/20 renders (2026-12-20): the old kit defaults put 18-21% of camera energy in the 3-6 Hz band
   and flipped roll up to 12°/frame inside impact kicks, which read as shake, not energy — the kit
-  defaults are calmer now (1.1/2.0 Hz sway at 2.2 mm, ±0.6° roll drift, kicks as one damped wobble
-  peaking ~2.8° per unit), the QA shake gate fails a render that drifts back, and a story passes larger
+  defaults are calmer now (0.4/0.8 Hz sway at 1.5 px, ±0.45° roll drift, kicks as one bump of
+  at most 0.9° and 14 px, for physical impacts only: 1-3 per Short, never for an emotion), the QA shake gate fails a render that drifts back, and a story passes larger
   `hand`/`rollDrift` only for a specific beat. Walk gait is
   driven by **distance travelled**, never by time, so feet stay planted through an ease.
-- **New composition every 2.2 s or less** (m 2.1 s), made by camera moves, not cuts.
+- **New composition every 1.6-2.2 s** (m 2.1 s), made by camera moves, not cuts. Not faster: six Shorts of Dec 2026 changed
+  shot every 0.9-1.4 s with the horizon tipping left, then right, and viewers called it shaking. A move takes 12+ frames and
+  then HOLDS for at least 1 s; put extra energy into story actions, not into more shots. Key roll is capped at ±1.5° by the kit.
+- **The subject is clear**: nothing stands between the lens and what the line is about (walls, desk edges, monitors, the back
+  of a sign). Fix the camera angle or the desk, don't fade the character out. A sign that matters is wholly in frame, faces
+  the camera and keeps an 8% margin; other signs stay out of close-ups. Text on props, maps and screens sits above y = 1200,
+  clear of the caption band.
   **Hard cuts: 0-2 per Short, only on a word onset.**
 - Transition toolkit (rotate them): moving dissolve (6-10 frames, both shots moving the same way; the
   most common), pull-back reveal from a macro of a named object, tilt-up reveal (object → face), follow
@@ -176,6 +183,8 @@ Every noun and verb in the narration gets a visual. 3+ characters on screen in a
   ≤ 4.5 in the worst 2 s. One-way moves, whips and cuts do not count, however fast. If it fails on shake, calm the
   camera; on hard cuts, cover the set changes at the frames it prints; otherwise add story
   actions, reactors, background life and parallax. Never just add camera wiggle.
+- Camera check: `node scripts/toon_camera.mjs <slug>` prints OK (no jolts, no back-and-forth, no flickering or half-transparent
+  characters, no blur pops, no face behind the set). `qa_motion.py` works on medians and misses short bursts; this does not.
 - Joint check: `node scripts/toon_joints.mjs <slug>` prints OK (no arm jumps between poses in one frame).
 - Face check: `node scripts/toon_faces.mjs <slug>` prints OK (no caption over a face, no accidental edge
   crop, no face wider than 60%). The story exports `camAt`, `heads`, `DURATION`; frame shots with `aim()`.

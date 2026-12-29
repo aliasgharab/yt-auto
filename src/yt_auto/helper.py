@@ -61,7 +61,7 @@ _TYPES = {"object": dict, "array": list, "string": str, "number": (int, float), 
 
 
 def valid(obj, schema: dict) -> bool:
-    """Small JSON-schema subset: type, required, properties, items, enum, maxLength."""
+    """Small JSON-schema subset: type, required, properties, items, enum, maxLength, pattern, minItems, maxItems."""
     t = schema.get("type")
     types = t if isinstance(t, list) else [t] if t else []
     if types and not any(obj is None if x == "null" else isinstance(obj, _TYPES[x]) and not
@@ -69,7 +69,9 @@ def valid(obj, schema: dict) -> bool:
         return False
     if "enum" in schema and obj not in schema["enum"]:
         return False
-    if isinstance(obj, str) and len(obj) > schema.get("maxLength", 10**9):
+    if isinstance(obj, str) and (len(obj) > schema.get("maxLength", 10**9) or not re.search(schema.get("pattern", ""), obj)):
+        return False
+    if isinstance(obj, list) and not schema.get("minItems", 0) <= len(obj) <= schema.get("maxItems", 10**9):
         return False
     if isinstance(obj, dict):
         if any(k not in obj for k in schema.get("required", [])):
@@ -118,6 +120,14 @@ _LIMIT_RE = re.compile(r"usage.?limit|hit your [^.·\n]{0,40}limit|rate.?limit|\
 _LIMIT_ALERTED: set[str] = set()   # once per process (= once per CI run) per outcome
 
 
+DEAD_S = 1800            # after every fallback model failed once, fail fast this long: 4 models x 7 min PER CALL ate nights
+_DEAD_AT: dict[str, float] = {}   # per task: one task too hard for the free models must not switch the others off
+
+
+def _kind(schema: dict) -> str:
+    return json.dumps(schema, sort_keys=True)   # every forced call is named 'claude-fallback': the schema tells the tasks apart
+
+
 def _limit_alert(reason: str, ok: bool) -> None:
     """Claude's real subscription limit (shared with the owner's interactive use, so the pipeline-only
     meter in claudebudget can't see it coming -- Dec 13-17) is a phone push, once per run (owner, 2026-12-19)."""
@@ -159,9 +169,14 @@ def _call_json(prompt: str, schema: dict, cfg: dict, task: str, timeout: int, fo
     if not oc:
         print(f"[helper] {task}: opencode not installed -> {'nothing left' if force else 'Claude'}", flush=True)
         return None
+    if force and time.time() - _DEAD_AT.get(_kind(schema), 0) < DEAD_S:
+        print(f"[helper] {task}: every free model just failed, not trying them all again", flush=True)
+        return None
     models = fallback_models(cfg) if force else [((cfg.get("llm") or {}).get("helper") or {}).get("model") or DEFAULT_MODEL]
     for model in models:
         obj = _call_one(oc, model, prompt, schema, task, timeout)
         if obj is not None:
             return obj
+    if force:
+        _DEAD_AT[_kind(schema)] = time.time()
     return None

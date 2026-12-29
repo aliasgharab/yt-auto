@@ -25,9 +25,14 @@ DO
      above y ~1150 in close-ups (captions live at y ~1250-1350), no face cut by a frame edge, no face wider
      than 60% of the frame. For characters the camera merely passes, move the character or the shot — the
      clamp only protects the aimed face.
+   - CAMERA CHECK: each line has the frames and the cause. snap / rushed: give the move 12+ frames, or make the two keys meet.
+     vibration: remove a key that goes back and forth. flicker / ghost: replace the Short's own fade code with `makeFades`
+     (`src/toon/fade.ts`, wired up as in the reference). blur-pop: use the kit's `lensFor(cam)`. blocked / covered: move the camera, the
+     character or the object in front, so the face is clear.
+   - wrong subject: re-aim the shot at what the line is about; it must be unobstructed and the biggest thing in the middle.
    - visual review: a broken card, a hat-only or body-part-only frame, an empty set, a stray red ring, a camera
      inside a wall: fix the shot, not the narration.
-3. Re-check: `npx tsc --noEmit -p .` and `node scripts/toon_faces.mjs $slug` (must print OK). The face check is
+3. Re-check: `npx tsc --noEmit -p .` `node scripts/toon_faces.mjs $slug` and `node scripts/toon_camera.mjs $slug` (both must print OK). They are
    pure maths in Node — never render anything to verify a face fix. For MOTION GATE failures too, fix the cause
    in the code and check it with stills: `npx remotion render` is blocked in this session, because a proxy takes ~40 min
    on this machine and the pipeline renders and gates the full video right after you finish. The gate's limits: hard

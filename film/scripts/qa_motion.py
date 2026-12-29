@@ -39,7 +39,8 @@ HARD = [("anything moving %", ">=", 95), ("local (non-camera) moving %", ">=", 9
         ("worst 2 s shake px/frame", "<=", 4.5)]
 SHAKE = {"roll flip p99 deg/frame", "camera shake px/frame", "worst 2 s shake px/frame"}
 CUTS = "hard cuts"
-ADVISORY = [("camera roll frames %", ">=", 25), ("pull-back frames %", ">=", 14),
+ADVISORY = [("composition change every s", ">=", 1.5),   # faster reads as restless: six Shorts of Dec 23-28 sat at 0.9-1.4
+            ("camera roll frames %", ">=", 15), ("pull-back frames %", ">=", 14),
             ("camera hard-stop landings", "<=", 2)]   # >=0.15 fw/s to <0.05 fw/s in one frame (the skill pack's HARD-STOP)
 
 

@@ -34,6 +34,8 @@ TRANSIENT_RX = re.compile(
     r"huggingface|hf_hub|hub\.huggingface|cas-bridge|xethub|ssl(error|: )|eof occurred",
     re.I)
 
+USAGE_RX = re.compile(r"usage.?limit|hit your [^.·\n]{0,40}limit", re.I)
+
 # never transient, even if the text matches the regex above (needs a human / code fix)
 PERMANENT_RX = re.compile(r"invalid_grant|unauthori[sz]ed|\b401\b|\b403\b|forbidden|not connected|"
                           r"quotaexceeded|quota exceeded|lacks the|invalid api key|please run /login", re.I)
@@ -90,7 +92,7 @@ def hcfg(cfg: dict) -> dict:
 #   script    -> rewrite the script with the QA notes, then rebuild from it
 #   unseen    -> only the visual check couldn't run (Claude limit, timeout): keep the video, check it again next night
 #   bug       -> doctor (code fix PR) and retry after it      unknown -> rebuild with the notes as feedback
-_VISUAL_RX = re.compile(r"\[fail\][^\n]*(frame_|blank frames|black gaps|clipped|cut off|overlap|off the|motion gate|face check)",
+_VISUAL_RX = re.compile(r"\[fail\][^\n]*(frame_|blank frames|black gaps|clipped|cut off|overlap|off the|motion gate|face check|camera check)",
                         re.I)
 _AUDIO_RX = re.compile(r"\[fail\][^\n]*(audio|peak|lufs|loud|clipping|speech|whisper|silence)", re.I)
 _SCRIPT_RX = re.compile(r"\[fail\][^\n]*script", re.I)
@@ -152,6 +154,8 @@ def retry(fn, tries: int = 3, base: float = 5.0, sleep=time.sleep, what: str = "
             if attempt >= tries or getattr(e, "no_retry", False) or not is_transient(e) or \
                     (deadline is not None and time.time() >= deadline):
                 raise   # no_retry: e.g. toon.DirectorTimeout -- it already resumed its own session once
+            if USAGE_RX.search(str(e)):
+                raise   # Claude's usage limit resets in hours, not seconds: the row goes back to Idea instead
             wait = base * 2 ** (attempt - 1) * (1 + random.random() / 2)
             log.warning("%s: transient error (%s: %s); retry %d/%d in %.0fs", what, type(e).__name__,
                         str(e)[:200], attempt + 1, tries, wait)

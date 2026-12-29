@@ -7,7 +7,9 @@ and handed to the model as facts.
 
 import concurrent.futures as cf
 import difflib
+import hashlib
 import json
+import os
 import re
 import string
 import subprocess
@@ -667,6 +669,33 @@ def combine_qa(checks: list[tuple[str, str]], vision: dict | None, vision_error:
     return {"verdict": verdict, "notes": "\n".join(notes)}
 
 
+def _once_per_script(job: Path, name: str, check, keep=lambda r: True):
+    """The result of a check that reads only the script and metadata, kept in job/script_qa.json until either changes.
+    Scene repairs re-run the whole QA, and two of its three Claude calls judged the same words again every round."""
+    f, meta = Path(job) / "script_qa.json", {}
+    try:
+        sc = json.loads((Path(job) / "script.json").read_text())
+        if (Path(job) / "metadata.json").exists():
+            meta = json.loads((Path(job) / "metadata.json").read_text())
+        key = hashlib.sha256(json.dumps([sc.get("lines"), sc.get("summary"), meta.get("title"), meta.get("description")],
+                                        sort_keys=True).encode()).hexdigest()
+    except (OSError, ValueError):
+        return check()
+    try:
+        saved = json.loads(f.read_text())
+    except (OSError, ValueError):
+        saved = {}
+    if saved.get("key") != key:
+        saved = {"key": key}
+    if name not in saved:
+        res = check()
+        if not keep(res):
+            return res
+        saved[name] = res
+        f.write_text(json.dumps(saved, ensure_ascii=False))
+    return saved[name]
+
+
 def qa_review(cfg: dict, job: Path, force: bool = False) -> dict:
     """Deterministic checks + a read-only claude look at frames (+ a script check for long-form).
     Writes job/qa.json; a qa.json newer than video.mp4 is reused unless force."""
@@ -674,7 +703,10 @@ def qa_review(cfg: dict, job: Path, force: bool = False) -> dict:
     cached = job / "qa.json"
     if not force and cached.exists() and (job / "video.mp4").exists() and \
             cached.stat().st_mtime >= (job / "video.mp4").stat().st_mtime:
-        old = json.loads(cached.read_text())
+        try:
+            old = json.loads(cached.read_text())
+        except ValueError:   # cut off by a killed job: judge the video again
+            old = {}
         if old.get("verdict"):
             return {"verdict": old["verdict"], "notes": old.get("notes", "")}
     fmt, style = _job_format(job), _job_style(job)
@@ -688,7 +720,7 @@ def qa_review(cfg: dict, job: Path, force: bool = False) -> dict:
             sc = json.loads((job / "script.json").read_text())
             timing = json.loads((job / "timing.json").read_text()) if (job / "timing.json").exists() else []
             dur = facts.get("duration_s", 20)
-            n = 24 if longform else 8 if style == "film-cut" else 12 if fmt == "toon" else None
+            n = 24 if longform else 8 if style == "film-cut" else 18 if fmt == "toon" else None
             frames = extract_frames(job, dur, n=n) if n else extract_frames(job, dur)
             vision = vision_check(cfg, job, frames, sc, timing)
             stamp_frames((vision or {}).get("issues", []), frames)
@@ -700,18 +732,22 @@ def qa_review(cfg: dict, job: Path, force: bool = False) -> dict:
                 verr = None
     if longform or fmt == "toon":
         try:
-            script = script_check(cfg, job)
+            script = _once_per_script(job, "script", lambda: script_check(cfg, job))
             for i in script.get("issues", []):
                 checks.append((i.get("severity", "warn"), f"script: {i.get('problem', '')}"))
         except Exception as e:  # noqa: BLE001
             checks.append(("warn", f"script check unavailable: {type(e).__name__}: {str(e)[:200]}"))
     if fmt == "toon":   # the story rules are a hard gate: pass and warn both auto-publish
         from .toon import story_qa
-        checks += story_qa(cfg, json.loads((job / "script.json").read_text()) if (job / "script.json").exists() else {"lines": []})
+        sc_now = json.loads((job / "script.json").read_text()) if (job / "script.json").exists() else {"lines": []}
+        checks += [tuple(c) for c in _once_per_script(job, "story", lambda: story_qa(cfg, sc_now),
+                                                      keep=lambda r: not any("unavailable" in m for _, m in r))]
     result = combine_qa(checks, vision, verr)
-    cached.write_text(json.dumps({**result, "checks": [{"severity": s, "check": m} for s, m in checks],
+    tmp = cached.with_suffix(".tmp")   # then renamed: a job killed mid-write must not leave half a verdict
+    tmp.write_text(json.dumps({**result, "checks": [{"severity": s, "check": m} for s, m in checks],
                                   "facts": facts, "vision": vision, "script": script, "at": time.time()},
                                  indent=2, ensure_ascii=False, default=str))
+    os.replace(tmp, cached)
     return result
 
 
