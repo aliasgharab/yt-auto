@@ -3,7 +3,7 @@
 // 0-3 frames before their word, so a re-voiced script re-flows the whole Short.
 import * as THREE from 'three';
 import {Actor, FrameState, Light} from '../../toon/engine';
-import {drawToon, Outfit, Pose, poseKey} from '../../toon/cast';
+import {ArmTarget, drawToon, makeArms, Outfit, Pose, poseKey} from '../../toon/cast';
 import {aim, at, blinkAt, Cam, camFromKeys, CamKey, clamp, E, EaseName, idle, lensFor, lerp, lerp3, ramp, smoothCam, talk, V3, walk} from '../../toon/motion';
 import {headKeys, makeFades} from '../../toon/fade';
 import {captionAt} from '../../toon/captions';
@@ -53,10 +53,14 @@ const headOf = (size: Size = 'adult') => {
 };
 export type Head = {id: string; p: V3; r: number; moving?: boolean};
 let HEADS: Head[] = [];
+/** the frame being built, the arms its characters want, and (not while makeArms collects them) the eased arms to draw */
+let FRAME = 0, WANTED: ArmTarget[] = [], EASED = true;
 
 const actor = (id: string, p: V3, pose: Pose, f: number, seed: number, extra: Partial<Actor> = {}): Actor => {
   const i = idle(f, seed);
-  const ps: Pose = {blink: blinkAt(f, seed), headTilt: i.headTilt, bob: i.bob, ...pose, lean: (pose.lean ?? 0) + i.tilt};
+  const nth = HEADS.filter((h) => h.id === id).length + 1, key = nth > 1 ? `${id}#${nth}` : id;
+  WANTED.push({key, p, pose});
+  const ps: Pose = {blink: blinkAt(f, seed), headTilt: i.headTilt, bob: i.bob, ...pose, ...(EASED ? easedArms(key, FRAME) : {}), lean: (pose.lean ?? 0) + i.tilt};
   const h = headOf(CAST[id].size);
   HEADS.push({id, p: [p[0] + i.sway, p[1] + h.dy + (ps.bob ?? 0) * 2.25, p[2]], r: h.r, moving: (ps.walk ?? -1) >= 0});
   return {key: poseKey(id, ps), draw: (g) => drawToon(g, CAST[id], ps), x: p[0] + i.sway, y: p[1], z: p[2], ...extra};
@@ -499,7 +503,7 @@ function actors(f: number, sec: Section): Actor[] {
       [B.long - 4, 'whistle'], [B.dead + 4, 'think'], [B.click, 'shock'], [B.now - 2, 'grin'], [B.nobody, 'smug'], [B.then13, 'neutral'], [B.cops, 'worried'], [B.toll, 'shock']], f);
     const whistling = ex === 'whistle';
     const caught = f >= B.captain14;
-    out.push(actor('draper', HERO, {expr: ex, armL: 'ear', armR: caught ? 'up' : whistling ? 'mouth' : f >= B.dial - 3 && f < B.dial + 14 ? 'point' : 'hang', armL2: caught ? 'up' : undefined, mixL: caught ? 0.7 : 0,
+    out.push(actor('draper', HERO, {expr: ex, armL: caught ? 'up' : 'ear', armR: caught ? 'up' : whistling ? 'mouth' : f >= B.dial - 3 && f < B.dial + 14 ? 'point' : 'hang',
       look: f >= B.anyone && f < B.long - 4 ? 0.6 : f >= B.then13 ? 0.7 : 0, props: whistling ? ['phone', 'whistle'] : caught ? [] : ['phone']}, f, 1, {blob: false}));
     // friends walk past on "Anyone walking by would laugh" and stay to mock; they freeze on "dead quiet"
     if (f >= B.so && f < RISE0) {
@@ -559,7 +563,12 @@ function actors(f: number, sec: Section): Actor[] {
 }
 
 // ---------- the Short ----------
-const rawActors = (f: number): {acts: Actor[]; hs: Head[]} => { HEADS = []; const acts = actors(f, sectionAt(f, camAt(f))); return {acts, hs: HEADS}; };
+const rawActors = (f: number): {acts: Actor[]; hs: Head[]} => {
+  if (EASED) easedArms('', 0);        // work the arms out first: doing it halfway through a frame would overwrite HEADS/WANTED/FRAME
+  HEADS = []; WANTED = []; FRAME = f;
+  const acts = actors(f, sectionAt(f, camAt(f))); return {acts, hs: HEADS}; };
+/** the cast above just names the arm pose it wants; the kit's makeArms turns every switch into an 8-frame movement */
+const easedArms = makeArms(DURATION, (f) => { EASED = false; rawActors(f); EASED = true; return WANTED; });
 /** badly framed characters fade out with the kit's makeFades (never write your own: the copies flickered) */
 const fade = makeFades(DURATION, camAt, (f) => rawActors(f).hs, captionAt(WORDS));
 /** actors with their fades; actor() pushes exactly one head per actor, so the two lists line up */

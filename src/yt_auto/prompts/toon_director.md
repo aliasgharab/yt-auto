@@ -73,8 +73,8 @@ DO
    shaking and about the camera sitting on the wrong thing, and this lists both with frame numbers: jolts, back-and-forth
    swings, moves too short to follow, characters that flicker or stand half-transparent, blur that pops, faces behind the
    set or a sign. Fix the cause (move the camera, the character or the sign; make the move 12+ frames), never by hiding a face.
-   JOINT CHECK: `node scripts/toon_joints.mjs $slug` must print OK too: every arm change goes through the kit's
-   `arm()` timeline (TOON.md CHARACTERS), even though the reference Short still switches arms with bare ternaries.
+   JOINT CHECK: `node scripts/toon_joints.mjs $slug` must print OK too: keep the reference's `makeArms`
+   wiring, which eases every arm switch (TOON.md CHARACTERS).
 7. STILLS: render one still from where EVERY camera move lands and every punch word in one browser session
    (`node scripts/toon_stills.mjs $comp out/review/beats.jpg --frames=<N>,<N>,... --scale=0.4 --gl=$gl`, or
    `--every=30` for one frame per second); it tiles a labelled contact sheet. LOOK at it with the Read tool,
