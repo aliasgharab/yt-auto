@@ -32,8 +32,10 @@
 //  L22 "In the dark office, the fax hums..."  A one page slides out and curls, held | CAM push_in, lock off for the punchline
 import * as THREE from 'three';
 import {Actor, FrameState, Light} from '../../toon/engine';
-import {drawToon, Outfit, Pose, poseKey} from '../../toon/cast';
-import {aim, at, blinkAt, Cam, camFromKeys, CamKey, clamp, E, EaseName, idle, lerp, lerp3, ramp, talk, V3, walk} from '../../toon/motion';
+import {ArmTarget, drawToon, makeArms, Outfit, Pose, poseKey} from '../../toon/cast';
+import {headKeys, makeFades} from '../../toon/fade';
+import {captionAt} from '../../toon/captions';
+import {aim, at, blinkAt, Cam, camFromKeys, CamKey, clamp, E, EaseName, idle, lensFor, lerp, lerp3, ramp, talk, V3, walk} from '../../toon/motion';
 import {LIGHTS} from '../../toon/lights';
 import {buildWorld, CL, HL, MQ, O, World} from './world';
 import wordsJson from '../../../public/voice/faxstudio.words.json';
@@ -77,9 +79,12 @@ const headOf = (size: Size = 'adult') => {
 };
 export type Head = {id: string; p: V3; r: number; moving?: boolean};
 let HEADS: Head[] = [];
+let FRAME = 0, WANTED: ArmTarget[] = [], EASED = true;
 const actor = (id: string, p: V3, pose: Pose, f: number, seed: number, extra: Partial<Actor> = {}): Actor => {
   const i = idle(f, seed);
-  const ps: Pose = {blink: blinkAt(f, seed), headTilt: i.headTilt, bob: i.bob, ...pose, lean: (pose.lean ?? 0) + i.tilt};
+  const nth = HEADS.filter((h) => h.id === id).length + 1, key = nth > 1 ? `${id}#${nth}` : id;
+  WANTED.push({key, p, pose});
+  const ps: Pose = {blink: blinkAt(f, seed), headTilt: i.headTilt, bob: i.bob, ...pose, ...(EASED ? easedArms(key, FRAME) : {}), lean: (pose.lean ?? 0) + i.tilt};
   const h = headOf(CAST[id].size);
   HEADS.push({id, p: [p[0] + i.sway, p[1] + h.dy + (ps.bob ?? 0) * 2.25, p[2]], r: h.r, moving: (ps.walk ?? -1) >= 0});
   return {key: poseKey(id, ps), draw: (g) => drawToon(g, CAST[id], ps), x: p[0] + i.sway, y: p[1], z: p[2], ...extra};
@@ -141,13 +146,14 @@ const SKULL0 = B.skeleton - 2, WIPE0 = B.thousands + 6;
 // ---------- sections ----------
 type Section = 'closet' | 'office' | 'black' | 'hall' | 'marq' | 'xray' | 'night';
 const sectionAt = (f: number): Section => {
-  if (f < LS(1)) return 'closet';
-  if (f < LS(5)) return 'office';
+  // four set swaps land mid-whip: the camera flies 14 frames and the set changes at the middle
+  if (f < LS(1) + 7) return 'closet';
+  if (f < LS(5) + 7) return 'office';
   if (f < LS(8)) return 'black';
   if (f < CUT_MARQ) return 'hall';
-  if (f < LS(18)) return 'marq';
+  if (f < LS(18) + 7) return 'marq';
   if (f < XRAY0) return 'hall';
-  if (f < LS(19)) return 'xray';
+  if (f < LS(19) + 7) return 'xray';
   if (f < LS(20)) return 'night';
   if (f < LS(21)) return 'xray';
   if (f < LS(22)) return 'hall';
@@ -179,6 +185,7 @@ const H_CIR = hd(P_CIRCLE.s2, 's2'), H_BL2 = hd(WA0, 's5'), H_BL3 = hd(WB0, 's6'
 const MID = (a: V3, b: V3): V3 => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
 const WALL_OF: V3 = [-3.1, 1.15, -1.5], BAG_P: V3 = [-2.5, 0.99, -1.25];
 const NOW = (f: number) => f;
+void RING_C;
 const SHOTS: Shot[] = [
   // ---- closet: HOOK. frame 0 = the board "FAX BEATS HACKERS / 3,000 PCS WIPED" over the clerk tugging the sheet
   {f: 0, ...aim(H_CLK_C, {X: 660, Y: 900, R: 130, fov: 50, az: -16, el: 4, roll: -4}), move: 0},
@@ -186,7 +193,7 @@ const SHOTS: Shot[] = [
   {f: B.out0 - 8, ...obj([CL[0] + 0.3, 0.75, CL[2] + 0.4], 1.9, {az: 24, el: 10, fov: 44, roll: 3}), move: 10, drift: {roll: -2}},
   {f: B.closet0 - 1, ...obj([CL[0] - 1.0, 1.35, CL[2] + 0.2], 3.4, {az: 38, el: 6, fov: 46, roll: -3}), move: 11, drift: {roll: 2}},
   // ---- office
-  {f: LS(1), ...obj([-2.3, 1.95, -3.95], 2.5, {az: 8, el: 0, fov: 40, roll: 3}), move: 8, drift: {roll: -2}, cut: false},
+  {f: LS(1), ...obj([-2.3, 1.95, -3.95], 2.5, {az: 8, el: 0, fov: 40, roll: 3}), move: 14, ease: 'smooth', drift: {roll: -2}},
   {f: B.comedy - 4, ...obj([-1.8, 1.3, -0.8], 5.2, {az: -10, el: 7, fov: 48, roll: -2}), move: 13, drift: {roll: 2}},
   {f: B.killing - 2, ...aim(H_S1, {X: 400, Y: 860, R: 180, fov: 42, az: 18, el: 3, roll: 3}), move: 10, drift: {roll: -2}},
   {f: LS(2), ...aim(H_CLICKER, {X: 400, Y: 880, R: 165, fov: 42, az: 14, el: 4, roll: -2}), move: 12, drift: {roll: 2}},
@@ -199,14 +206,14 @@ const SHOTS: Shot[] = [
   {f: B.movies - 4, ...obj([-2.8, 1.25, -1.4], 1.7, {az: 44, el: 10, fov: 38, roll: -3}), move: 11, drift: {roll: 2}},
   {f: B.salary - 4, ...obj([-2.2, 1.2, -0.9], 3.8, {az: -22, el: 10, fov: 44, roll: 2}), move: 12, drift: {roll: -2}},
   // ---- blackout
-  {f: LS(5), ...obj([0, 1.7, -2.4], 6.3, {az: 4, el: 4, fov: 54, roll: -4}), move: 6, drift: {roll: 3}},
+  {f: LS(5), ...obj([0, 1.7, -2.4], 6.3, {az: 4, el: 4, fov: 54, roll: -4}), move: 14, ease: 'smooth', drift: {roll: 3}},
   {f: B.skeleton - 4, ...aim(H_BL3, {X: 540, Y: 860, R: 180, fov: 42, az: -10, el: 3, roll: 2}), move: 10, drift: {roll: -2}},
   {f: B.every - 4, ...aim(H_BL2, {X: 500, Y: 880, R: 190, fov: 42, az: 8, el: 3, roll: -3}), move: 11, drift: {roll: 2}},
-  {f: LS(6), ...obj([0.3, 1.5, -1.2], 7.0, {az: -12, el: 13, fov: 52, roll: 3}), move: 12, drift: {roll: -2}},
+  {f: LS(6), ...aim(MID(H_S1, hd(P_S.s2, 's2')), {X: 540, Y: 860, R: 95, r: 0.25, fov: 50, az: -8, el: 5, roll: 3}), move: 12, drift: {roll: -2}},
   {f: B.servers - 4, ...aim(H_BL3, {X: 560, Y: 780, R: 150, fov: 44, az: 14, el: -4, roll: -2}), move: 11, drift: {roll: 2}},
   {f: B.gone - 5, ...aim(H_BL1, {X: 540, Y: 860, R: 230, fov: 40, az: -8, el: 2, roll: 3}), move: 9, drift: {roll: -2}},
-  {f: LS(7), ...obj([RING_C[0], 1.2, RING_C[2]], 5.2, {az: 20, el: 12, fov: 48, roll: -3}), move: 12, drift: {orbit: -14, roll: 3}},
-  {f: B.staff7 - 3, ...aim(H_CIR, {X: 540, Y: 840, R: 170, fov: 42, az: -20, el: 3, roll: 2}), move: 10, drift: {orbit: 10, roll: -2}},
+  {f: LS(7), ...aim(hd(P_CIRCLE.s1, 's1'), {X: 540, Y: 860, R: 120, fov: 48, az: 20, el: 9, roll: 0}), move: 14, drift: {orbit: -3, roll: 1}},
+  {f: B.staff7 - 3, ...aim(H_CIR, {X: 540, Y: 840, R: 190, fov: 42, az: 24, el: 9, roll: 1}), move: 12, drift: {orbit: 4, roll: -1}},
   {f: B.campfires - 8, ...obj([0.8, 1.38, 1.85], 2.0, {az: -4, el: 8, fov: 38, roll: -2}), move: 10, drift: {roll: 2}},
   // ---- hall: the clerk walks in (camera tracks her head, see camAt), then the mockery
   {f: LS(8), ...aim(hd(HF(-1.5, -0.9), 'clerk'), {X: 560, Y: 860, R: 150, fov: 44, az: 6, el: 3, roll: -2}), move: 8, drift: {roll: 2}},
@@ -219,7 +226,7 @@ const SHOTS: Shot[] = [
   {f: B.send - 4, ...aim(H_MOCK_H, {X: 540, Y: 880, R: 105, fov: 50, az: 6, el: 4, roll: -2}), move: 11, drift: {roll: 2}},
   {f: LS(12), ...aim(H_CLICK_H, {X: 520, Y: 850, R: 190, fov: 40, az: 16, el: 3, roll: 3}), move: 11, drift: {roll: -2}},
   {f: B.against - 4, ...aim(MID(H_Q1, H_Q2), {X: 540, Y: 860, R: 90, r: 0.25, fov: 48, az: -6, el: 4, roll: -2}), move: 11, drift: {roll: 2}},
-  {f: LS(13), ...obj([HL[0] - 2.4, 1.0, -2.9], 2.2, {az: 8, el: -10, fov: 40, roll: 2}), move: 8, drift: {roll: -2}},
+  {f: LS(13), ...aim(MID(H_Q1, H_Q2), {X: 540, Y: 860, R: 120, r: 0.25, fov: 46, az: 10, el: 3, roll: 2}), move: 8, drift: {roll: -2}},
   {f: B.sony13 - 4, ...aim(H_Q2, {X: 560, Y: 840, R: 175, fov: 42, az: -8, el: 2, roll: -2}), move: 12, drift: {roll: 2}},
   {f: B.pens - 6, ...aim(H_CLK_H, {X: 600, Y: 850, R: 170, fov: 44, az: -18, el: 3, roll: 3}), move: 10, drift: {roll: -2}},
   {f: B.fax13 - 8, ...aim(H_CLK_H, {X: 540, Y: 850, R: 150, fov: 46, az: 22, el: 3, roll: -2}), move: 10, drift: {roll: 2}},
@@ -232,20 +239,17 @@ const SHOTS: Shot[] = [
   // ---- the marquee (hard cut #1 on "Then,")
   {f: CUT_MARQ, ...obj([calAPos()[0], calAPos()[1], calAPos()[2]], 4.4, {az: 6, el: 2, fov: 44, roll: -2}), move: 8, ease: 'smooth', drift: {roll: 3}},
   {f: B.cancels - 6, ...obj(MARQ, 11.5, {az: -6, el: -14, fov: 46, roll: 2}), move: 12, drift: {roll: -2}},
-  {f: B.release - 6, ...aim(H_ST1, {X: 520, Y: 850, R: 160, fov: 44, az: 12, el: 3, roll: -3}), move: 10, drift: {roll: 2}},
   {f: LS(17), ...obj(MARQ, 5.4, {az: 10, el: -10, fov: 44, roll: 3}), move: 8, drift: {roll: -2}},
   {f: B.appears - 3, ...obj([MQ[0], 3.0, MQ[2] + 0.5], 13.5, {az: -8, el: -4, fov: 50, roll: -2}), move: 14, drift: {roll: 2}},
   {f: B.few - 4, ...aim(MID(H_ST1, H_ST2), {X: 540, Y: 860, R: 100, r: 0.25, fov: 50, az: 0, el: 4, roll: 2}), move: 11, drift: {roll: -2}},
   // ---- "You see,": the ring on the fax, then the x-ray dive through the wall
-  {f: LS(18), ...obj([RING_P[0], RING_P[1] - 0.1, RING_P[2]], 4.2, {az: 8, el: 8, fov: 46, roll: -3}), move: 8, cut: true, drift: {pos: [0.05, 0, -0.1], roll: 2}},
-  {f: DIVE0 - 3, free: true, ...obj([HL[0] + 3.2, 1.2, -2.9], 1.3, {az: 0, el: 0, fov: 44, roll: 0}), move: 7, ease: 'smooth'},
-  {f: DIVE0 + 4, free: true, pos: [HL[0] + 3.2, 1.2, -2.6], look: [HL[0] + 3.0, 1.3, -7], fov: 50, roll: 0, move: 6, ease: 'smooth'},
-  {f: DIVE0 + 10, free: true, ...obj([HL[0] + 0.5, 1.6, -9.2], 5.0, {az: -26, el: 8, fov: 54, roll: -4}), move: 14, ease: 'out', drift: {roll: 3}},
+  {f: LS(18), ...obj([RING_P[0], RING_P[1] - 0.1, RING_P[2]], 4.2, {az: 8, el: 8, fov: 46, roll: -3}), move: 14, ease: 'smooth', drift: {pos: [0.05, 0, -0.1], roll: 2}},
+  {f: DIVE0 - 6, free: true, ...obj([HL[0] + 0.5, 1.6, -9.2], 5.0, {az: -26, el: 8, fov: 54, roll: -4}), move: 48, ease: 'smooth', drift: {roll: 3}},
   {f: B.across - 4, ...obj([HL[0] + 3.2, 1.2, -8.5], 3.7, {az: 30, el: 8, fov: 42, roll: -3}), move: 11, drift: {roll: 2}},
   {f: B.erasing - 4, ...obj([HL[0] + 2.5, 0.8, -9.8], 1.9, {az: 12, el: 8, fov: 38, roll: 3}), move: 10, drift: {roll: -2}},
   {f: B.finds - 6, ...obj([HL[0] + 2.8, 1.1, -8.4], 5.0, {az: 14, el: 10, fov: 50, roll: -2}), move: 11, drift: {roll: 2}},
   // ---- the analogy: a paper lantern in the dark office (its own set)
-  {f: LANT0, ...obj([LANTERN[0], 1.45, LANTERN[2]], 1.1, {az: -12, el: 4, fov: 36, roll: -3}), move: 9, cut: true, drift: {roll: 2}},
+  {f: LANT0, ...obj([LANTERN[0], 1.45, LANTERN[2]], 1.1, {az: -12, el: 4, fov: 36, roll: -3}), move: 14, ease: 'smooth', drift: {roll: 2}},
   {f: B.lantern - 6, ...aim(hd(OF(-3.9, 0.6), 's1'), {X: 540, Y: 860, R: 170, fov: 42, az: -38, el: 3, roll: 2}), move: 10, drift: {roll: -2}},
   {f: B.boring - 6, ...obj([-3.0, 1.2, 1.65], 4.8, {az: 22, el: 6, fov: 46, roll: -3}), move: 12, drift: {roll: 2}},
   {f: B.works - 8, ...obj([FAXO_P[0], 1.25, FAXO_P[2]], 2.6, {az: 6, el: 6, fov: 40, roll: 2}), move: 10, drift: {roll: -2}},
@@ -255,7 +259,7 @@ const SHOTS: Shot[] = [
   {f: B.nothing - 4, ...obj([HL[0] - 3.2, 1.1, -4.9], 3.6, {az: 150, el: 5, fov: 46, roll: 2}), move: 11, drift: {roll: -2}},
   {f: B.page20 - 8, ...obj([HL[0] - 3.5, 1.25, -4.5], 2.2, {az: 175, el: 4, fov: 38, roll: -2}), move: 10, drift: {roll: 2}},
   // ---- ending
-  {f: LS(21), ...aim(hd(HF(2.4, -0.8), 'clerk'), {X: 500, Y: 850, R: 195, fov: 40, az: -22, el: 3, roll: 3}), move: 10, drift: {orbit: 12, roll: -3}},
+  {f: LS(21), ...aim(hd(HF(2.4, -0.8), 'clerk'), {X: 500, Y: 850, R: 195, fov: 40, az: -22, el: 3, roll: 3}), move: 10, cut: true, drift: {orbit: 4, roll: -1}},
   {f: B.couldnt - 4, ...aim(hd(HF(-1.0, 0.0), 'mocker'), {X: 560, Y: 850, R: 210, fov: 40, az: 8, el: 2, roll: -2}), move: 10, drift: {roll: 2}},
   {f: B.sheet - 4, ...aim(H_CLK_H, {X: 470, Y: 830, R: 225, fov: 40, az: 8, el: 4, roll: 2}), move: 10, drift: {roll: -2}},
   {f: LS(22), ...obj([FAXO_P[0], 1.2, FAXO_P[2]], 3.4, {az: 14, el: 6, fov: 46, roll: -3}), move: 8, drift: {roll: 2}},
@@ -268,15 +272,17 @@ function keysFrom(shots: Shot[], end: number): CamKey[] {
   const K: CamKey[] = [];
   shots.forEach((s, i) => {
     const next = shots[i + 1], nf = next ? next.f : end;
-    const arrive = s.f + (s.move ?? 12);
+    const pv = shots[i - 1], dist = pv ? Math.hypot(s.look[0] - pv.look[0], s.look[1] - pv.look[1], s.look[2] - pv.look[2]) + 0.5 * Math.hypot(s.pos[0] - pv.pos[0], s.pos[1] - pv.pos[1], s.pos[2] - pv.pos[2]) : 0;
+    const want = Math.max(s.move ?? 12, Math.min(84, 22 + 6 * dist));
+    const arrive = s.f + (s.cut || s.move === 0 ? (s.move ?? 12) : Math.min(want, Math.max(8, nf - s.f - 4)));
     if (s.cut) K.push({f: s.f, pos: s.pos, look: s.look, fov: s.fov, roll: s.roll ?? 0, cut: true});
-    else { const k: CamKey = {f: arrive, pos: s.pos, look: s.look, fov: s.fov, roll: s.roll ?? 0, ease: s.ease ?? 'outHard', path: s.path}; if (s.free) FREE.add(k); K.push(k); }
+    else { const k: CamKey = {f: arrive, pos: s.pos, look: s.look, fov: s.fov, roll: s.roll ?? 0, ease: s.ease ?? 'smooth', path: s.path}; if (s.free) FREE.add(k); K.push(k); }
     const d = s.drift ?? {};
     const dEnd = next?.cut ? nf - 1 : nf;
     const from = s.cut ? s.f : arrive;
     const last = i === shots.length - 1;
     if (dEnd > from) {
-      const orb = last ? 0 : d.orbit ?? (i % 2 ? 1 : -1) * Math.min(12, 0.22 * (dEnd - from));
+      const orb = last ? 0 : Math.max(-4, Math.min(4, d.orbit ?? (i % 2 ? 1 : -1) * Math.min(12, 0.22 * (dEnd - from))));
       K.push({f: dEnd, pos: add3(orbitAbout(s.pos, s.look, orb), d.pos ?? lerp3([0, 0, 0], [s.look[0] - s.pos[0], s.look[1] - s.pos[1], s.look[2] - s.pos[2]], last ? 0.06 : 0.03)),
         look: add3(s.look, d.look ?? [0, 0, 0]), fov: s.fov + (d.fov ?? (last ? -3 : -1.5)), roll: (s.roll ?? 0) + (d.roll ?? 0), ease: 'smooth'});
     }
@@ -305,8 +311,8 @@ const clerkWalk = (f: number): {p: V3; w: number} => {
   return {p: lerp3(P_CLERK_H0, P_CLERK_H, t), w: f > LS(8) + 2 && f < LS(9) - 8 ? walk(f, LS(8), 2.2, 0.55, t * seg).phase : -1};
 };
 // every jump between two sets is hidden in a short dip to white (ramps over ~14 frames, so it reads as a dissolve, not a hard cut)
-const SWAPS = [LS(1), LS(5), LS(8), CUT_MARQ, LS(18), XRAY0, LS(19), LS(20), LS(21), LS(22)];
-const dip = (f: number): number => SWAPS.reduce((m, s) => Math.max(m, f < s ? E.smooth(ramp(f, s - 7, s)) : 1 - E.smooth(ramp(f, s, s + 7))), 0) * 0.8;
+const SWAPS = [LS(8), CUT_MARQ, XRAY0, LS(20), LS(21), LS(22)];
+const dip = (f: number): number => SWAPS.reduce((m, s) => Math.max(m, f < s ? E.smooth(ramp(f, s - 7, s)) : 1 - E.smooth(ramp(f, s, s + 7))), 0) * 0.5;
 export function camAt(f: number): Cam {
   const c = camAt0(f), fl = dip(f);
   return fl > 0.004 ? {...c, flash: fl} : c;
@@ -394,7 +400,7 @@ function updateWorld(f: number) {
   // ---- drifting papers (always something in the air near the camera's set)
   const C0: V3 = sec === 'closet' ? [CL[0], 0, CL[2] + 1] : sec === 'hall' ? [HL[0] - 1, 0, 1] : sec === 'marq' ? [MQ[0], 0, MQ[2] + 1.5] : sec === 'xray' ? [HL[0], 0, -7] : [O[0], 0, 1.5];
   w.papers.forEach((p, i) => {
-    const u = (f * 0.0085 + i * 0.19) % 1, on = !(sec === 'xray') && i < (sec === 'black' || sec === 'hall' || sec === 'office' ? 12 : 8) && f >= 6;
+    const u = (f * 0.0085 + i * 0.19) % 1, on = !(sec === 'xray' || sec === 'night') && i < (sec === 'black' || sec === 'hall' || sec === 'office' ? 12 : 8) && f >= 6;
     p.visible = on; if (!on) return;
     const sp = sec === 'marq' ? 7 : 5.2;
     p.position.set(C0[0] + sp * Math.sin(i * 2.31 + 0.4) + 0.6 * Math.sin(f * 0.05 + i), 3.0 - u * 2.85, C0[2] + 2.6 * Math.cos(i * 1.7) + 0.5 * Math.cos(f * 0.04 + i));
@@ -451,7 +457,7 @@ function updateWorld(f: number) {
   w.faxSign.visible = sec !== 'night';
   {
     const carry = f < LS(9) - 6, p = clerkWalk(f).p;
-    const hand: V3 = [p[0] + 0.35, 0.85 + 0.03 * Math.sin(f * 0.5), p[2] + 0.4];
+    const hand: V3 = [p[0] + 0.8, 0.45 + 0.03 * Math.sin(f * 0.5), p[2] - 0.2];
     const t = E.smooth(ramp(f, LS(9) - 8, LS(9) + 4));
     w.faxH.g.position.set(...(carry ? hand : lerp3(hand, FAXH_P, t))); w.faxH.g.rotation.y = carry ? 0.2 : lerp(0.2, 0, t);
     if (f < LS(8)) w.faxH.g.visible = false;
@@ -501,7 +507,7 @@ function updateWorld(f: number) {
     for (let k = 0; k < n; k++) { const m = w.worm[k0 + k]; m.visible = on && u - k * 0.035 > 0 && u - k * 0.035 < 1; if (m.visible) { const p = c.getPointAt(clamp(u - k * 0.035)); m.position.set(p.x, p.y, p.z); m.scale.setScalar(1 + 0.15 * Math.sin(f * 0.4 + k)); } }
     void arr;
   };
-  const xr = sec === 'xray' && f < LS(19), xr2 = sec === 'xray' && f >= LS(20);
+  const xr = sec === 'xray' && f < LS(19) + 7, xr2 = sec === 'xray' && f >= LS(20);
   const wf = f - B.wiper + 4, loop = (a: number) => ((a % 60) + 60) % 60 / 60;
   seg([], net[0], xr ? clamp(ramp(f, XRAY0, B.copies + 20)) : xr2 ? loop(f) : 0, 0, 4, xr || xr2);
   seg([], net[1], xr ? ramp(f, B.copies + 14, B.across + 6) : xr2 ? loop(f + 20) * 0.9 : 0, 4, 2, (xr && f > B.copies + 14) || xr2);
@@ -511,7 +517,7 @@ function updateWorld(f: number) {
   w.disks.forEach((d, i) => { d.material = f >= B.erasing + 6 + i * 8 && f < LS(21) ? w.diskOff : w.diskOn; });
   w.phonePulse.forEach((p, i) => { const on = sec === 'xray'; p.visible = on; if (!on) return; const q = w.phoneCurve.getPointAt(((f * 0.012 + i * 0.25) % 1)); p.position.set(q.x, q.y, q.z); p.scale.setScalar(0.8 + 0.3 * Math.sin(f * 0.3 + i)); });
   // ---- lantern glow flickers
-  w.halo.scale.setScalar(1 + 0.05 * Math.sin(f * 0.37) + 0.03 * Math.sin(f * 0.9)); (w.halo.material as THREE.MeshBasicMaterial).opacity = 0.17 + 0.04 * Math.sin(f * 0.5);
+  w.halo.scale.setScalar(1 + 0.05 * Math.sin(f * 0.37) + 0.03 * Math.sin(f * 0.9)); (w.halo.material as THREE.MeshBasicMaterial).opacity = 0.06 + 0.02 * Math.sin(f * 0.5);
   w.fl.forEach((m) => { m.visible = false; });
 }
 
@@ -581,7 +587,7 @@ function actors(f: number, sec: Section): Actor[] {
     out.push(A('clerk', clerkP, {expr: lan ? 'smile' : 'smug', armL: 'hold', armR: lan ? 'point' : 'hold', look: -0.6}, f, 1));
     out.push(A('s1', OF(-3.9, 0.6), {expr: f < B.boring ? 'smile' : 'smug', armL: 'hold', armR: 'hold', look: 0.6, lean: 3 * Math.sin(f * 0.1)}, f, 2));
     out.push(A('s2', OF(-1.6, 0.4), {expr: 'smile', armL: 'hold', armR: lan ? 'up' : 'hang', look: 0.4, lean: 2 * Math.sin(f * 0.13)}, f, 3));
-    out.push(A('mocker', lan ? OF(-4.6, 1.4) : P_FINAL_MOCK, {expr: lan ? 'bored' : 'deadpan', armL: 'hang', armR: 'hang', lean: 8 + 2 * Math.sin(f * 0.1), look: 0.5, headTilt: 8}, f, 4));
+    out.push(A('mocker', lan ? OF(-2.9, 1.6) : P_FINAL_MOCK, {expr: lan ? 'bored' : 'deadpan', armL: 'hang', armR: 'hang', lean: 8 + 2 * Math.sin(f * 0.1), look: 0.5, headTilt: 8}, f, 4));
     out.push(A('clicker', OF(-0.1, 1.3), {expr: 'smile', armL: 'hang', armR: 'hold', look: -0.6}, f, 5));
   }
   return out;
@@ -602,11 +608,12 @@ function hallActors(f: number): Actor[] {
   const mDraw = f >= LS(15), mWalk = walkTo(P_MOCK_H, P_MOCK_Q, LS(15) + 4, B.crumpled + 6, f);
   const mockP = f >= LS(21) ? HF(-1.0, 0.0) : mDraw ? mWalk.p : P_MOCK_H;
   const flap = f >= B.send - 2 && f < B.smoke + 40;
+  const fenv = Math.min(ramp(f, B.send - 2, B.send + 12), 1 - ramp(f, B.smoke + 26, B.smoke + 40));
   const mEx = at<X>([[0, 'smug'],[LS(9), 'laugh'], [B.eighties + 20, 'laugh'], [B.smirks, 'smug'], [B.send, 'laugh'], [B.wait, 'smug'], [B.against + 10, 'bored'], [B.reporters, 'shock'], [LS(15), 'bored'], [B.holding, 'worried'], [B.zero, 'bored'], [B.attackers, 'smug'], [B.wiped21 + 10, 'worried'], [B.couldnt, 'shock'], [B.sheet, 'bored']], f);
   out.push(A('mocker', mockP, {expr: mEx, talk: talk(f, LS(9), B.back9 + 6) || talk(f, B.send, B.smoke + 30),
-    armL: f >= LS(15) && f < B.pride + 20 ? 'hold' : f >= LS(21) ? 'hang' : flap ? 'wave' : f >= B.grandma - 4 && f < B.office9 + 20 ? 'point' : f >= B.eighties && f < LS(10) ? 'hip' : 'hip',
-    armR: f >= LS(15) && f < B.pride + 20 ? 'hold' : f >= LS(21) ? 'hang' : flap ? 'wave' : f >= B.howls && f < B.grandma + 20 ? 'point' : 'hip',
-    mixL: flap ? 0.5 + 0.5 * Math.sin(f * 0.6) : 0, armL2: flap ? 'hip' : undefined, mixR: flap ? 0.5 + 0.5 * Math.sin(f * 0.6 + 3.1) : 0, armR2: flap ? 'hip' : undefined,
+    armL: f >= LS(15) && f < B.pride + 20 ? 'hold' : f >= LS(21) ? 'hang' : f >= B.grandma - 4 && f < B.office9 + 20 ? 'point' : 'hip',
+    armR: f >= LS(15) && f < B.pride + 20 ? 'hold' : f >= LS(21) ? 'hang' : f >= B.howls && f < B.grandma + 20 ? 'point' : 'hip',
+    mixL: flap ? (0.5 + 0.5 * Math.sin(f * 0.6)) * fenv : 0, armL2: flap ? 'wave' : undefined, mixR: flap ? (0.5 + 0.5 * Math.sin(f * 0.6 + 3.1)) * fenv : 0, armR2: flap ? 'wave' : undefined,
     props: f >= LS(15) && f < LS(16) ? ['page'] : [], propHand: 'R',
     lean: f >= LS(9) && f < B.office9 ? 8 * Math.sin(f * 0.45) : f >= LS(21) ? 10 : flap ? 6 * Math.sin(f * 0.6) : 0, look: 0.6, walk: mDraw && f < B.crumpled + 8 ? mWalk.w : -1,
     squash: f >= LS(9) && f < B.office9 ? 0.025 * Math.sin(f * 0.8) : 0}, f, 4));
@@ -630,63 +637,34 @@ function hallActors(f: number): Actor[] {
   if (f >= LS(13) + 30) out.push(A('s4', P_EXEC, {expr: exEx, armL: covers ? 'mouth' : 'hang', armR: covers ? 'up' : 'hang', mixL: 0, look: 0.5, lean: covers ? -6 : 0, headTilt: covers ? -10 : 0}, f, 50));
   if (f >= LS(11) - 20) {
     const scratch = f >= B.wait && f < B.against + 24;
-    out.push(A('clicker', P_CLICK_H, {expr: at<X>([[0, 'think'], [B.wait, 'shock'], [B.fax12, 'think'], [B.reporters, 'worried'], [LS(15), 'bored']], f), armR: scratch ? 'ear' : 'hang', mixR: scratch ? 0.5 + 0.5 * Math.sin(f * 0.5) : 0, armR2: scratch ? 'up' : undefined, armL: 'hold',
+    out.push(A('clicker', P_CLICK_H, {expr: at<X>([[0, 'think'], [B.wait, 'shock'], [B.fax12, 'think'], [B.reporters, 'worried'], [LS(15), 'bored']], f), armR: 'hang', mixR: scratch ? Math.min(ramp(f, B.wait + 4, B.wait + 24), 1 - ramp(f, B.against + 6, B.against + 24)) * (0.8 + 0.2 * Math.sin(f * 0.5)) : 0, armR2: scratch ? 'ear' : undefined, armL: 'hold',
       look: 0.7, headTilt: scratch ? -8 : 0}, f, 60));
   }
   return out;
 }
 
 // ---------- the Short ----------
-const lensFor = (c: Cam): {focus: number; cinf: number} => {
-  const d = Math.hypot(c.pos[0] - c.look[0], c.pos[1] - c.look[1], c.pos[2] - c.look[2]);
-  return {focus: d, cinf: c.fov <= 34 ? 12 : c.fov <= 41 ? 7 : 0};
+const rawActors = (f: number): {acts: Actor[]; hs: Head[]} => {
+  if (EASED) easedArms('', 0);
+  HEADS = []; WANTED = []; FRAME = f;
+  const acts = actors(f, sectionAt(f)); return {acts, hs: HEADS};
 };
-// ---------- framing safety net: an extra whose face would be cut by an edge, sit under the caption or fill the frame fades out ----------
-const CHUNKS = (() => {
-  const out: {text: string; f0: number}[] = [];
-  for (let i = 0; i < WORDS.length; i++) {
-    const a = WORDS[i].w.replace(/^"|"$/g, ''), b = WORDS[i + 1]?.w.replace(/^"|"$/g, '');
-    if (b && !/[.,!?]$/.test(a) && (a.length <= 4 || b.length <= 3) && (a + b).length <= 12) { out.push({text: `${a} ${b}`, f0: WORDS[i].f}); i++; } else out.push({text: a, f0: WORDS[i].f});
-  }
-  return out;
-})();
-const captionAt = (f: number): string | null => { const i = CHUNKS.findIndex((c, k) => f >= c.f0 && (k === CHUNKS.length - 1 || f < CHUNKS[k + 1].f0)); return i < 0 ? null : CHUNKS[i].text.replace(/[.,!?]+$/g, ''); };
-const _pc = new THREE.PerspectiveCamera(40, 1080 / 1920, 0.05, 2500);
-/** 1 = fine, 0 = this face would be flagged (edge crop, caption overlap, too big) */
-function faceAlpha(hs: Head[], cam: Cam, f: number): number[] {
-  _pc.position.set(...cam.pos); _pc.up.set(0, 1, 0); _pc.lookAt(...cam.look); _pc.rotateZ((cam.roll * Math.PI) / 180);
-  _pc.fov = cam.fov; _pc.updateProjectionMatrix(); _pc.updateMatrixWorld();
-  const up = new THREE.Vector3(0, 1, 0).applyQuaternion(_pc.quaternion), right = new THREE.Vector3(1, 0, 0).applyQuaternion(_pc.quaternion), fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(_pc.quaternion);
-  const cap = captionAt(f), capW = cap ? Math.min(1080 - 144, cap.length * 54 + 40) : 0;
-  return hs.map((h) => {
-    const p = new THREE.Vector3(...h.p);
-    if (p.clone().sub(_pc.position).dot(fwd) < 0.1) return 1;
-    const s = p.clone().project(_pc), x = (s.x + 1) / 2 * 1080, y = (1 - s.y) / 2 * 1920;
-    const e = p.clone().addScaledVector(right, h.r).project(_pc), r = Math.abs((e.x + 1) / 2 * 1080 - x);
-    const e2 = p.clone().addScaledVector(up, h.r).project(_pc), rv = Math.abs((1 - e2.y) / 2 * 1920 - y);
-    if (x + r < 0 || x - r > 1080 || y + rv < 0 || y - rv > 1920) return 1;
-    let a = 1;
-    if (cap && y + rv * 0.85 > 1240 - 30 && y - rv * 0.85 < 1362 + 30 && Math.abs(x - 540) < capW / 2 + r * 0.8 + 30) a = 0;
-    const outside = Math.max(0, r - x, x + r - 1080, rv - y, y + rv - 1920);
-    if (!h.moving && r > 40 && r < 340) a = Math.min(a, 1 - clamp((outside / r - 0.03) / 0.09));
-    a = Math.min(a, 1 - clamp((2 * r / 1080 - 0.5) / 0.08));
-    return a;
-  });
-}
-/** heads on screen at f (world centre + radius): film/scripts/toon_faces.mjs checks captions and edges with it */
+const easedArms = makeArms(DURATION, (f) => { EASED = false; rawActors(f); EASED = true; return WANTED; });
+const fade = makeFades(DURATION, camAt, (f) => rawActors(f).hs, captionAt(WORDS));
+const cast = (f: number): {acts: Actor[]; hs: Head[]} => {
+  const {acts, hs} = rawActors(f), al = headKeys(hs).map(([k]) => fade(k, f));
+  return {acts: acts.map((a, i) => ({...a, alpha: (a.alpha ?? 1) * al[i]})), hs: hs.filter((_, i) => al[i] >= 0.3)};
+};
+/** heads on screen at f: film/scripts/toon_faces.mjs checks captions and edges with it */
 export function heads(f: number): Head[] {
-  HEADS = []; actors(f, sectionAt(f));
-  const al = faceAlpha(HEADS, camAt(f), f);
-  return HEADS.filter((_, i) => al[i] > 0.12);
+  return cast(f).hs;
 }
 export const FAXSTUDIO = {
   build: (e: Parameters<typeof buildWorld>[0]) => { W = buildWorld(e); laptopState = ''; return updateWorld; },
   frame: (f: number): FrameState => {
     const cam = camAt(f), sec = sectionAt(f);
-    HEADS = [];
     const shadowAt: V3 = sec === 'closet' ? [CL[0], 1, CL[2] + 0.5] : sec === 'hall' ? [HL[0], 1, 0] : sec === 'xray' ? [HL[0], 1, -8] : sec === 'marq' ? [MQ[0], 1, MQ[2] + 1.5] : [0, 1, 1];
-    const acts = actors(f, sec), al = faceAlpha(HEADS, cam, f);
-    return {cam, light: lightFor(sec), dof: lensFor(cam), actors: acts.map((a, i) => ({...a, alpha: al[i] > 0.12 ? al[i] : 0, blob: al[i] > 0.5 ? a.blob : false})), shadowAt};
+    return {cam, light: lightFor(sec), dof: lensFor(cam), actors: cast(f).acts, shadowAt};
   },
 };
 void NOW; void CAST;
