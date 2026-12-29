@@ -19,5 +19,12 @@ jobs:
         with:
           enable-cache: true
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: film/package-lock.json
+      - run: npm ci --ignore-scripts --no-audit --no-fund   # the camera, face and arm checks run the Shorts in Node
+        working-directory: film
       - run: uv sync --frozen
       - run: uv run pytest -q

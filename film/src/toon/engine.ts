@@ -106,9 +106,9 @@ export class ToonEngine {
     this.rtInk = new THREE.WebGLRenderTarget(W, H, {type: THREE.HalfFloatType});
     const fs = (mat: THREE.Material) => { const s = new THREE.Scene(); s.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat)); return s; };
     this.inkU = {col: {value: this.rtColor.texture}, nd: {value: this.rtNd.texture}, res: {value: new THREE.Vector2(W, H)}, px: {value: opts.ink ?? 2.5 * Math.min(W, H) / 1080},
-      sat: {value: 1.08}, lift: {value: new THREE.Color(0, 0, 0)}, gain: {value: new THREE.Color(1, 1, 1)}, vig: {value: 0.2}, flash: {value: 0}};
+      sat: {value: 1.08}, lift: {value: new THREE.Color(0, 0, 0)}, gain: {value: new THREE.Color(1, 1, 1)}, vig: {value: 0.2}, flash: {value: 0}, wipe: {value: 0}};
     this.inkScene = fs(new THREE.ShaderMaterial({uniforms: this.inkU, vertexShader: fsVert,
-      fragmentShader: `uniform sampler2D col, nd; uniform vec2 res; uniform float px, sat, vig, flash; uniform vec3 lift, gain; varying vec2 vUv;
+      fragmentShader: `uniform sampler2D col, nd; uniform vec2 res; uniform float px, sat, vig, flash, wipe; uniform vec3 lift, gain; varying vec2 vUv;
       float edgeAt(vec2 uv, float r){
         vec4 c = texture2D(nd, uv); if (dot(c.rgb,c.rgb) < .01) return 0.; float d = c.a; vec3 n = c.rgb*2.-1.;
         float e = 0.; float rr = r * clamp(7./d, .62, 1.25);
@@ -131,6 +131,9 @@ export class ToonEngine {
         c = c*gain + lift;
         vec2 q = vUv-.5; c *= 1. - vig*dot(q*vec2(1.,.75), q*vec2(1.,.75))*2.2;
         c = mix(c, vec3(1.), flash);
+        // foreground wipe (motion.ts, set changes): a dark slanted panel crosses right to left, full cover at wipe = 0.5
+        if (wipe > 0.) { float x = vUv.x + (vUv.y - .5) * .18, l = 1.12 - 2.5 * wipe, r = l + 1.26;
+          c = mix(c, vec3(.014, .011, .02), smoothstep(l - .03, l + .03, x) * (1. - smoothstep(r - .03, r + .03, x))); }
         gl_FragColor = vec4(c,1.); }`}));
     this.dofU = {src: {value: this.rtInk.texture}, nd: {value: this.rtNd.texture}, res: {value: new THREE.Vector2(W, H)}, focus: {value: 5}, cinf: {value: 0}, near: {value: 1}};
     const dofMat = new THREE.ShaderMaterial({uniforms: this.dofU, vertexShader: fsVert,
@@ -237,7 +240,7 @@ export class ToonEngine {
     this.swapForNd(true); r.setRenderTarget(this.rtNd); r.setClearColor(0x000000, 0); r.clear(); r.render(this.scene, cam); this.swapForNd(false);
     this.scene.fog = fog; r.shadowMap.enabled = true;
     // ink + grade, then lens
-    this.inkU.flash.value = C.flash ?? 0;
+    this.inkU.flash.value = C.flash ?? 0; this.inkU.wipe.value = C.wipe ?? 0;
     r.setRenderTarget(this.rtInk); r.render(this.inkScene, this.fsCam);
     this.dofU.focus.value = st.dof.focus; this.dofU.cinf.value = st.dof.cinf; this.dofU.near.value = st.dof.near ?? 1;
     r.setRenderTarget(null); r.render(this.dofScene, this.fsCam);

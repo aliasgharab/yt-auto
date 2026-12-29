@@ -123,6 +123,10 @@ Every noun and verb in the narration gets a visual. 3+ characters on screen in a
   the camera and keeps an 8% margin; other signs stay out of close-ups. Text on props, maps and screens sits above y = 1200,
   clear of the caption band.
   **Hard cuts: 0-2 per Short, only on a word onset.**
+- **Changing sets**: sets stand far apart, so a camera that travels between them films bare sky and ground. `camFromKeys` handles it:
+  a move between keys more than 20 m apart becomes a foreground wipe (10 frames, the new set appears in the middle of the move), and
+  it does not count as a hard cut. Pass the camera through whole: a hand-written `camAt` that rebuilds the object must keep `wipe`.
+  Only when the scenery on the way IS the shot (the note's flight in the reference) set `fly: true` on the arriving key: 1.5 s per Short.
 - Transition toolkit (rotate them): moving dissolve (6-10 frames, both shots moving the same way; the
   most common), pull-back reveal from a macro of a named object, tilt-up reveal (object → face), follow
   the object, orbit (90-180°), foreground wipe, push through a door or window or INTO an object,

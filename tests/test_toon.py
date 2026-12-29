@@ -1434,6 +1434,45 @@ def test_reference_short_passes_its_own_camera_check():
     assert ok is True, out
 
 
+def _film_with_node():
+    import shutil
+    import sys
+    from pathlib import Path
+    film = Path(__file__).parent.parent / "film"
+    if not shutil.which("node") or not list(film.glob(f"node_modules/@esbuild/{sys.platform}-*")):
+        pytest.skip("film/ has no node_modules for this machine")
+    return film
+
+
+def test_camera_wipes_between_sets_instead_of_flying_over_the_gap():
+    import subprocess
+    js = '''
+import {build} from 'esbuild';
+const r = await build({entryPoints: ['src/toon/motion.ts'], bundle: true, format: 'esm', write: false, logLevel: 'error'});
+const m = await import('data:text/javascript;base64,' + Buffer.from(r.outputFiles[0].text).toString('base64'));
+const A = {f: 0, pos: [0, 1.5, 4], look: [0, 1.5, 0], fov: 40}, B = {f: 40, pos: [40, 1.5, 4], look: [40, 1.5, 0], fov: 40};
+const xs = (K) => Array.from({length: 60}, (_, f) => m.camFromKeys(K, f, {hand: 0}));
+const gap = (c) => c.look[0] > 3 && c.look[0] < 37;
+const jump = xs([A, B]), i = jump.findIndex((c) => c.look[0] > 20);
+const ok = !jump.some(gap) && Math.abs(jump[i].wipe - 0.5) < 0.1 && Math.abs(jump[i - 1].wipe - 0.5) < 0.1 && !jump[i - 8].wipe && !jump[i + 8].wipe
+  && xs([A, {...B, fly: true}]).some(gap) && !xs([A, {...B, pos: [8, 1.5, 4], look: [8, 1.5, 0]}]).some((c) => c.wipe);
+const near = xs([A, {...B, f: 20}, {...A, f: 24}]), n = m.setChanges([A, {...B, f: 20}, {...A, f: 24}]);
+const both = n.length === 2 && n.every((s) => Math.abs(near[s].wipe - 0.5) < 0.1 && Math.abs(near[s - 1].wipe - 0.5) < 0.1);
+console.log(ok && both ? 'OK' : 'BAD');
+'''
+    res = subprocess.run(["node", "--input-type=module", "-e", js], cwd=_film_with_node(), capture_output=True, text=True, timeout=120)
+    assert res.stdout.strip() == "OK", res.stdout + res.stderr
+
+
+def test_camera_check_flags_empty_shots_between_sets(tmp_path):
+    """The same Short with every set change flown for real must fail, and pass with the kit's wipe."""
+    import subprocess
+    film = _film_with_node()
+    run = lambda *a: subprocess.run(["node", "scripts/toon_camera.mjs", "debugdoor", *a], cwd=film, capture_output=True, text=True, timeout=300).stdout   # noqa: E731
+    assert "empty " not in run()
+    assert "empty " in run("--no-wipe")
+
+
 def test_scene_problems_ignores_arm_snaps_alone(monkeypatch):
     monkeypatch.setattr(toon, "faces_check", lambda c, s: (True, "OK"))
     monkeypatch.setattr(toon, "camera_check", lambda c, s: (True, "OK"))

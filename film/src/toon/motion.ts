@@ -26,8 +26,8 @@ export const spline = (pts: V3[], u: number): V3 => {
     + (-p0[k] + 3 * p1[k] - 3 * p2[k] + p3[k]) * t * t * t)) as V3;
 };
 
-export type CamKey = {f: number; pos: V3; look: V3; fov: number; roll?: number; ease?: EaseName; path?: V3[]; cut?: boolean};
-export type Cam = {pos: V3; look: V3; fov: number; roll: number; flash?: number};
+export type CamKey = {f: number; pos: V3; look: V3; fov: number; roll?: number; ease?: EaseName; path?: V3[]; cut?: boolean; fly?: boolean};
+export type Cam = {pos: V3; look: V3; fov: number; roll: number; flash?: number; wipe?: number; fly?: boolean};
 export type Kick = {f: number; a: number};
 
 /** Handheld sway (px at 1080 wide) and the soft bump of an impact kick at a = 1: both are sizes ON SCREEN. */
@@ -55,14 +55,37 @@ export const smoothCam = (raw: (f: number) => Cam, f: number, cuts: number[] = [
 export const MAX_ROLL = 1.5;
 const tilt = (k: CamKey) => clamp(k.roll ?? 0, -MAX_ROLL, MAX_ROLL);
 
+/** Sets stand far apart in one world, so a camera that travels between two of them shows bare sky and ground on the way
+ *  (0.2-1 s of it in the Dec 2026 Shorts). A move whose look point jumps more than SET_GAP metres is a set change: the
+ *  camera starts to pan, a dark foreground panel sweeps past, and behind it the camera is already in the next set.
+ *  `fly: true` (or a `path`) on the arriving key keeps the real flight, for a move over scenery that IS the shot
+ *  (the camera check allows 1.5 s of flight per Short; a hand-written flight returns `fly: true` in its Cam). */
+export const SET_GAP = 20, WIPE_HALF = 5;
+const WIPE_PAN = 0.12;                           // of the look distance: about a third of a frame, on each side of the swap
+const isSetChange = (a: CamKey, b: CamKey) => !b.cut && !b.fly && !b.path && Math.hypot(b.look[0] - a.look[0], b.look[1] - a.look[1], b.look[2] - a.look[2]) > SET_GAP;
+const swapAt = (a: CamKey, b: CamKey) => Math.ceil((a.f + b.f) / 2);
+/** The first frame in the new set, for every set change in K. */
+export const setChanges = (K: CamKey[]): number[] => K.flatMap((b, i) => (i && isSetChange(K[i - 1], b) ? [swapAt(K[i - 1], b)] : []));
+/** The wipe panel: 0 = off, 0.5 = covers the whole frame (the swap), 1 = gone again. */
+const wipeAt = (swaps: number[], f: number): number => {
+  const far = (x: number) => Math.abs(f - x + 0.5), s = swaps.reduce((best, x) => (far(x) < far(best) ? x : best), Infinity);   // the nearest one
+  return far(s) >= WIPE_HALF ? 0 : (f - s + 0.5) / (2 * WIPE_HALF) + 0.5;
+};
+/** Look point moved sideways by u look distances (+ = screen right). */
+const panned = (k: CamKey, u: number): V3 => [k.look[0] - (k.look[2] - k.pos[2]) * u, k.look[1], k.look[2] + (k.look[0] - k.pos[0]) * u];
+
 const keyCam = (K: CamKey[], f: number, creep: number): Cam => {
   let c: Cam, zoom = 0;
   const i = K.reduce((n, k, j) => (k.f <= f ? j : n), -1), a = K[Math.max(0, i)], b = K[i + 1];
   if (i < 0 || !b || b.cut) c = {pos: a.pos, look: a.look, fov: a.fov, roll: tilt(a)};
-  else {
+  else if (isSetChange(a, b)) {
+    const s = swapAt(a, b), k = f < s ? a : b, u = clamp(1 - Math.abs(f - s + 0.5) / WIPE_HALF);
+    c = {pos: k.pos, look: panned(k, (f < s ? 1 : -1) * WIPE_PAN * u * u), fov: k.fov, roll: tilt(k)};
+  } else {
     const t = camEase(b.ease ?? 'smooth', (f - a.f) / (b.f - a.f));
     c = {pos: b.path ? spline([a.pos, ...b.path, b.pos], t) : lerp3(a.pos, b.pos, t), look: lerp3(a.look, b.look, t),
       fov: lerp(a.fov, b.fov, t), roll: lerp(tilt(a), tilt(b), t)};
+    if (b.fly) c.fly = true;
   }
   if (i >= 0) {   // creep: every hold slowly pushes in, and is fully released by the time the next key lands
     zoom = Math.min(0.06, creep * (f - a.f));
@@ -82,7 +105,10 @@ const keyCam = (K: CamKey[], f: number, creep: number): Cam => {
  *     pixels, the same at every distance and lens. `hand` is px at 1080 wide. */
 export const camFromKeys = (K: CamKey[], f: number, opt: {creep?: number; rollDrift?: number; hand?: number; kicks?: Kick[]} = {}): Cam => {
   const {creep = 0.0007, rollDrift = 0.35, hand = HAND_PX, kicks = []} = opt;
-  let c = smoothCam((g) => keyCam(K, g, creep), f, K.filter((k) => k.cut).map((k) => k.f));
+  const swaps = setChanges(K);
+  let c = smoothCam((g) => keyCam(K, g, creep), f, [...K.filter((k) => k.cut).map((k) => k.f), ...swaps]);
+  const wipe = wipeAt(swaps, f);
+  if (wipe) c.wipe = wipe;
   c.roll += rollDrift * Math.sin(f * 0.043 + 1.3) + rollDrift * 0.33 * Math.sin(f * 0.11);
   // px at 1080 wide -> metres at the look point, for this lens and distance
   const d = Math.hypot(c.pos[0] - c.look[0], c.pos[1] - c.look[1], c.pos[2] - c.look[2]);
