@@ -1,6 +1,7 @@
 import {Composition, Folder} from 'remotion';
 import {ToonPurifierfree, ToonPurifierfree_DURATION} from './toons/purifierfree/Short';
 import {ToonPhreak, PHREAK_DURATION} from './toons/phreak/Phreak';
+import {ToonDebugdoor, ToonDebugdoor_DURATION} from './toons/debugdoor/Short';
 import {ToonHotziphone, ToonHotziphone_DURATION} from './toons/hotziphone/Short';
 import {ToonCillies, ToonCillies_DURATION} from './toons/cillies/Short';
 import {ToonOldradar, ToonOldradar_DURATION} from './toons/oldradar/Short';
@@ -86,6 +87,7 @@ export const RemotionRoot: React.FC = () => {
         <Composition id="ToonLonelynums" component={ToonLonelynums} defaultProps={{thumb: false}} durationInFrames={ToonLonelynums_DURATION} fps={30} width={1080} height={1920} />
         <Composition id="ToonCillies" component={ToonCillies} defaultProps={{thumb: false}} durationInFrames={ToonCillies_DURATION} fps={30} width={1080} height={1920} />
         <Composition id="ToonHotziphone" component={ToonHotziphone} defaultProps={{thumb: false}} durationInFrames={ToonHotziphone_DURATION} fps={30} width={1080} height={1920} />
+        <Composition id="ToonDebugdoor" component={ToonDebugdoor} defaultProps={{thumb: false}} durationInFrames={ToonDebugdoor_DURATION} fps={30} width={1080} height={1920} />
         {/* TOONS (yt-auto's toon builder adds new <Composition> lines above this marker) */}
       </Folder>
       <Folder name="Style-tests">

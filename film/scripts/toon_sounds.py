@@ -2356,6 +2356,111 @@ def hotziphone():
     return mix * 0.9
 
 
+def debugdoor():
+    """The Morris worm: a light 104 bpm G-major pluck bed, a minor turn at "Yes." (the twist), a curious turn for "You see",
+    a bright cadence for the ending; ~8 SFX hits per 10 s locked to the word timings."""
+    c, lines = cues('debugdoor')
+    F = lambda fr: fr / FPS  # noqa: E731
+    LS = lambda i: lines[i]['startFrame']  # noqa: E731
+    end = lines[-1]['endFrame'] + 22
+    total = end / FPS + 0.3
+    music = bed(total, 104, ['G', 'Em', 'C', 'D'], quiet=[(F(c(5, 'wait')), F(c(5, 'a')))], bright_from=F(LS(13)),
+                sections=[(F(c(3, 'its')), ['C', 'G', 'Am', 'D']),
+                          (F(LS(5) + 30), ['Em', 'C', 'Am', 'Bm']),                         # the twist: minor
+                          (F(LS(7)), ['C', 'D', 'Em', 'Bm']),                               # "You see": curious
+                          (F(LS(9)), ['Am', 'Em', 'F', 'G']),                               # the worm copies
+                          (F(LS(11)), ['Em', 'Bm', 'C', 'D']),                              # the court
+                          (F(LS(13)), ['G', 'D', 'Em', 'C'])])                              # the ending: bright
+    fx = np.zeros_like(music)
+    hit_ = lambda fr, sig, v: add(fx, sig, F(fr), v)  # noqa: E731
+    wsh = lambda fr, d=0.4, v=0.45, up=True: add(fx, whoosh(d, up), F(fr) - 0.1, v)  # noqa: E731
+    # hook: typing, the flash, the swarm of tiny computers
+    for k in range(9):
+        hit_(c(0, 'typed') + k * 4, click(), 0.35)
+    hit_(c(0, 'goes') - 3, chime(), 0.45)
+    wsh(45, 0.35, 0.4)
+    for k in range(10):
+        hit_(c(0, 'thousands') + k * 4, glock([523.25, 659.25, 783.99, 987.77][k % 4], 0.35), 0.16)
+    wsh(c(0, 'and') - 4, 0.6, 0.5, False)
+    # context: the whip to the lab, the sip, a mail "ding"
+    wsh(LS(1) - 6, 0.5, 0.6)
+    hit_(c(1, 'everyone') + 14, pizz(392, 0.3), 0.35)
+    hit_(c(1, 'mail'), glock(1318.5, 0.4), 0.2)
+    hit_(c(1, 'letters') - 2, register(), 0.3)
+    for fr in range(c(1, 'knows'), c(1, 'carries'), 12):
+        hit_(fr, step(), 0.2)
+    # the program crawls
+    wsh(LS(2) - 6, 0.35, 0.35)
+    for k in range(8):
+        hit_(c(2, 'crawls') + k * 6, blip(700 + k * 50, 900 + k * 50, 0.08), 0.22)
+    hit_(c(2, 'writes'), click(), 0.4)
+    # mockery: the sticker, the laugh
+    wsh(c(3, 'its') - 4, 0.4, 0.4)
+    hit_(c(3, 'debug'), chime(), 0.4)
+    hit_(c(3, 'nobody') - 2, boing(0.4, 260, 150), 0.3)
+    hit_(c(3, 'guards'), pizz(196, 0.4), 0.4)
+    # escalation: the map, dots, phones
+    hit_(LS(4), whoosh(0.3), 0.3)
+    hit_(c(4, 'slips'), blip(500, 1400, 0.12), 0.35)
+    hit_(c(4, 'then'), blip(600, 1500, 0.12), 0.35)
+    for k in range(10):
+        hit_(c(4, 'within') + k * 6, blip(800 + 40 * k, 1500, 0.07), 0.2)
+    for k in range(16):
+        hit_(c(4, 'then') + 6 + k * 5, ratchet(3, 0.05), 0.2)
+    # wait: whip, the mug drops
+    wsh(LS(5) - 5, 0.3, 0.55)
+    hit_(c(5, 'mailbox'), pizz(262, 0.3), 0.3)
+    hit_(c(5, 'commands') - 2, thud(110), 0.5)
+    hit_(c(5, 'commands') - 2, coin(1200), 0.12)
+    hit_(c(5, 'commands') + 4, boing(0.4, 200, 100), 0.25)
+    # twist: terminals freeze one by one
+    for fr in (c(6, 'about') + 3, c(6, 'machines'), c(6, 'roughly'), c(6, 'tenth'), c(6, 'internet')):
+        hit_(fr, blip(900, 200, 0.18), 0.4)
+    hit_(c(6, 'halt'), hit(), 0.5)
+    # you see: the ring, the dive
+    wsh(LS(7) - 8, 0.5, 0.6)
+    hit_(c(7, 'you'), chime(), 0.5)
+    wsh(c(7, 'debug') - 4, 0.5, 0.45, False)
+    for k in range(6):
+        hit_(c(7, 'keyboard') - 12 + k * 3, click(), 0.35)
+    # the drive-through
+    wsh(LS(8) - 6, 0.5, 0.5)
+    for fr in range(LS(8) + 10, c(8, 'cook'), 14):
+        hit_(fr, step(), 0.15)
+    hit_(c(8, 'speaker'), glock(1568, 0.5), 0.25)
+    hit_(c(8, 'anything'), blip(1200, 1900, 0.1), 0.15)
+    hit_(c(8, 'whisper'), whoosh(0.3), 0.3)
+    hit_(c(8, 'whisper') + 6, register(), 0.35)
+    # the worm asks, then copies anyway
+    wsh(LS(9) - 6, 0.45, 0.55)
+    hit_(c(9, 'asks'), blip(500, 800, 0.1), 0.3)
+    hit_(c(9, 'infected'), boing(0.4, 300, 200), 0.3)
+    for k in range(3):
+        hit_(c(9, 'copies') + k * 6, blip(400, 1100, 0.1), 0.35)
+    # copies pile up: disks land
+    for k in range(14):
+        hit_(c(10, 'copies') + k * 4, thud(220), 0.18)
+    hit_(c(10, 'choke'), ratchet(), 0.4)
+    # the court
+    hit_(c(11, 'morris'), pizz(196, 0.4), 0.4)
+    hit_(c(11, 'convicted') - 1, hit(), 0.9)
+    hit_(c(11, 'convicted'), thud(120), 0.5)
+    hit_(c(11, 'computer'), glock(784, 0.5), 0.15)
+    # the sweep
+    for k in range(12):
+        hit_(c(12, 'sentence') + 10 + k * 14, shaker(0.12), 0.9)
+    hit_(c(12, 'service'), boing(0.5, 200, 120), 0.25)
+    # the ending: floppy disks rain down and bury the machine
+    wsh(LS(13) - 5, 0.5, 0.45)
+    for k in range(34):
+        hit_(c(13, 'frozen') + 2 + k * 2.4, thud(260 + 15 * (k % 4)), 0.16)
+    hit_(c(13, 'program'), chime(), 0.35)
+    mix = music * 0.5 + fx
+    mix = mix[: int(total * SR)]
+    mix /= np.max(np.abs(mix)) + 1e-9
+    return mix * 0.9
+
+
 def save(name, x):
     os.makedirs(OUT, exist_ok=True)
     y = (np.clip(x, -1, 1) * 32767).astype(np.int16)
