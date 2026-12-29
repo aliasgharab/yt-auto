@@ -1,0 +1,117 @@
+{
+ "duration": 61.29,
+ "lines": [
+  {
+   "text": "A grad student typed a command where the email address goes, and thousands of computers obeyed.",
+   "start": 0.0,
+   "end": 5.37,
+   "startFrame": 0,
+   "endFrame": 161,
+   "take": 1
+  },
+  {
+   "text": "November, nineteen eighty-eight. Everyone knows mail just carries letters.",
+   "start": 5.44,
+   "end": 9.62,
+   "startFrame": 163,
+   "endFrame": 289,
+   "take": 0
+  },
+  {
+   "text": "Robert Morris, a Cornell student, writes a small program that crawls from machine to machine.",
+   "start": 9.69,
+   "end": 14.84,
+   "startFrame": 291,
+   "endFrame": 445,
+   "take": 0
+  },
+  {
+   "text": "Its way in? Sendmail's debug mode, which admins left switched on. Nobody guards a mailbox.",
+   "start": 14.91,
+   "end": 20.95,
+   "startFrame": 447,
+   "endFrame": 629,
+   "take": 0
+  },
+  {
+   "text": "The worm slips into one machine. Then another. Within hours, it's racing across the country.",
+   "start": 21.02,
+   "end": 26.23,
+   "startFrame": 631,
+   "endFrame": 787,
+   "take": 1
+  },
+  {
+   "text": "Wait, a mailbox runs commands?",
+   "start": 26.3,
+   "end": 28.32,
+   "startFrame": 789,
+   "endFrame": 850,
+   "take": 0
+  },
+  {
+   "text": "Yes. About six thousand machines, roughly a tenth of the internet, crawl to a halt.",
+   "start": 28.39,
+   "end": 33.34,
+   "startFrame": 852,
+   "endFrame": 1000,
+   "take": 0
+  },
+  {
+   "text": "You see, debug mode reads the recipient line like a keyboard.",
+   "start": 33.41,
+   "end": 37.17,
+   "startFrame": 1002,
+   "endFrame": 1115,
+   "take": 0
+  },
+  {
+   "text": "It's a drive-through speaker where the cook obeys anything you whisper.",
+   "start": 37.24,
+   "end": 40.31,
+   "startFrame": 1117,
+   "endFrame": 1209,
+   "take": 1
+  },
+  {
+   "text": "The worm asks each machine if it's already infected. But one time in seven, it copies itself anyway.",
+   "start": 40.38,
+   "end": 45.67,
+   "startFrame": 1211,
+   "endFrame": 1370,
+   "take": 0
+  },
+  {
+   "text": "Copies pile up. Machines choke.",
+   "start": 45.74,
+   "end": 48.03,
+   "startFrame": 1372,
+   "endFrame": 1441,
+   "take": 0
+  },
+  {
+   "text": "Morris becomes the first person convicted under the Computer Fraud and Abuse Act.",
+   "start": 48.1,
+   "end": 52.57,
+   "startFrame": 1443,
+   "endFrame": 1577,
+   "take": 0
+  },
+  {
+   "text": "His sentence: three years probation, four hundred hours of community service.",
+   "start": 52.64,
+   "end": 57.1,
+   "startFrame": 1579,
+   "endFrame": 1713,
+   "take": 0
+  },
+  {
+   "text": "In one lab, a frozen machine sits buried under copies of the same program.",
+   "start": 57.17,
+   "end": 61.22,
+   "startFrame": 1715,
+   "endFrame": 1837,
+   "take": 0
+  }
+ ]
+}

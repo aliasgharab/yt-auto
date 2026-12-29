@@ -1,0 +1,74 @@
+{
+  "voice": {
+    "ref": "tools/voice/refs/storyteller.wav",
+    "exaggeration": 0.72,
+    "cfg_weight": 0.32
+  },
+  "captions": {
+    "merge": {
+      "nineteen eighty-eight": "1988",
+      "six thousand": "~6,000",
+      "one time in seven": "1 in 7",
+      "three years": "3 years",
+      "four hundred hours": "400 hrs"
+    }
+  },
+  "lines": [
+    {
+      "text": "A grad student typed a command where the email address goes, and thousands of computers obeyed.",
+      "pause": 0.07
+    },
+    {
+      "text": "November, nineteen eighty-eight. Everyone knows mail just carries letters.",
+      "pause": 0.07
+    },
+    {
+      "text": "Robert Morris, a Cornell student, writes a small program that crawls from machine to machine.",
+      "pause": 0.07
+    },
+    {
+      "text": "Its way in? Sendmail's debug mode, which admins left switched on. Nobody guards a mailbox.",
+      "pause": 0.07
+    },
+    {
+      "text": "The worm slips into one machine. Then another. Within hours, it's racing across the country.",
+      "pause": 0.07
+    },
+    {
+      "text": "Wait, a mailbox runs commands?",
+      "pause": 0.07
+    },
+    {
+      "text": "Yes. About six thousand machines, roughly a tenth of the internet, crawl to a halt.",
+      "pause": 0.07
+    },
+    {
+      "text": "You see, debug mode reads the recipient line like a keyboard.",
+      "pause": 0.07
+    },
+    {
+      "text": "It's a drive-through speaker where the cook obeys anything you whisper.",
+      "pause": 0.07
+    },
+    {
+      "text": "The worm asks each machine if it's already infected. But one time in seven, it copies itself anyway.",
+      "pause": 0.07
+    },
+    {
+      "text": "Copies pile up. Machines choke.",
+      "pause": 0.07
+    },
+    {
+      "text": "Morris becomes the first person convicted under the Computer Fraud and Abuse Act.",
+      "pause": 0.07
+    },
+    {
+      "text": "His sentence: three years probation, four hundred hours of community service.",
+      "pause": 0.07
+    },
+    {
+      "text": "In one lab, a frozen machine sits buried under copies of the same program.",
+      "pause": 0.07
+    }
+  ]
+}
