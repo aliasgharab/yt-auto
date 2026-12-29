@@ -72,7 +72,7 @@ DO
    CAMERA CHECK: `node scripts/toon_camera.mjs $slug` must print OK (a few seconds, no rendering). Viewers complained about
    shaking and about the camera sitting on the wrong thing, and this lists both with frame numbers: jolts, back-and-forth
    swings, moves too short to follow, characters that flicker or stand half-transparent, blur that pops, faces behind the
-   set or a sign. Fix the cause (move the camera, the character or the sign; make the move 12+ frames), never by hiding a face.
+   set or a sign, empty shots of floor or sky between two sets. Fix the cause (move the camera, the character or the sign; make the move 12+ frames), never by hiding a face.
    JOINT CHECK: `node scripts/toon_joints.mjs $slug` must print OK too: keep the reference's `makeArms`
    wiring, which eases every arm switch (TOON.md CHARACTERS).
 7. STILLS: render one still from where EVERY camera move lands and every punch word in one browser session

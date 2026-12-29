@@ -938,7 +938,7 @@ def scene_problems(cfg: dict, slug: str) -> str:
         ok, text = check(cfg, slug)
         print(f"  {check.__name__}: {'OK' if ok else 'flagged' if ok is False else 'could not run: ' + text[-200:]}", flush=True)
         if ok is False and not (check is joints_check and not out):   # arm snaps alone are not worth a repair session
-            out.append(f"{name} {slug}):\n{text[-3000:]}")
+            out.append(f"{name} {slug}):\n{text[-9000:]}")   # a 65-line list is ~6000 characters
     return "\n\n".join(out)
 
 
@@ -1444,7 +1444,8 @@ def _build_toon(cfg: dict, topic, job, *, guidance, feedback, on_script, past, r
         if qa["verdict"] != "fail" or not visual:
             break
         try:
-            stage_repair(cfg, sc, visual, job)
+            # QA notes quote only the first lines of a check: fixing 12 of 58 problems per render never converges
+            stage_repair(cfg, sc, "\n\n".join(x for x in (visual, scene_problems(cfg, slug)) if x), job)
             with render_or_rollback(job):
                 meta = render_and_check()
         except Exception as e:  # noqa: BLE001 - re-raised below unless the repair just ran out of time / usage

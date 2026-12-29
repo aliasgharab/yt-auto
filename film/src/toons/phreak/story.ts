@@ -106,7 +106,7 @@ const DORM_CUT = B.but15;                                  // hard cut #2 (on a 
 const GLOBE_CUT = B.back;                                  // hard cut #1 (on a word onset)
 
 // ---------- camera ----------
-type Shot = {f: number; pos: V3; look: V3; fov: number; roll?: number; move?: number; ease?: EaseName; path?: V3[]; cut?: boolean;
+type Shot = {f: number; pos: V3; look: V3; fov: number; roll?: number; move?: number; ease?: EaseName; path?: V3[]; fly?: boolean; cut?: boolean;
   drift?: {pos?: V3; look?: V3; fov?: number; roll?: number; orbit?: number}};
 /** rotate the camera about the look point's vertical axis (deg): the drift orbits, so near and far layers part (parallax) */
 const orbitAbout = (pos: V3, look: V3, deg: number): V3 => {
@@ -128,7 +128,7 @@ const SHOTS: Shot[] = [
   // "pay phone": pull back, the booth on its street (pole, wires, birds, depth)
   {f: B.pay - 4, ...aim(DR, {X: 400, Y: 1130, R: 40, fov: 46, az: 25, el: 6, roll: 2}), move: 14, drift: {pos: [0.3, 0.3, -0.3], look: [0.3, 0.6, 0], roll: -2}},
   // (B.fly0..B.fly1: follow the note up the wire and across the ocean: see follow())
-  {f: B.fly1, pos: [112.5, 24.6, 30.2], look: [121.4, 22.9, 7.2], fov: 43, roll: -2, move: 0, drift: {pos: [2.2, -0.9, -2.2], fov: -3, roll: 4, orbit: 0}},
+  {f: B.fly1, fly: true, pos: [112.5, 24.6, 30.2], look: [121.4, 22.9, 7.2], fov: 43, roll: -2, move: 0, drift: {pos: [2.2, -0.9, -2.2], fov: -3, roll: 4, orbit: 0}},
   // CUT 1 on "Back": low angle up at the rate plate (Draper's head stays out of frame below)
   {f: GLOBE_CUT, cut: true, ...aim(DR, {X: 520, Y: 1010, R: 108, fov: 38, az: -8, el: -5, roll: -2}), move: 0, drift: {pos: [0.05, 0.03, -0.25], roll: 2}},
   // "could cost $12": quarters pour down past the plate
@@ -201,7 +201,7 @@ function keysFrom(shots: Shot[], end: number): CamKey[] {
     const next = shots[i + 1], nf = next ? next.f : end;
     const arrive = s.f + (s.move ?? 12);
     if (s.cut) K.push({f: s.f, pos: s.pos, look: s.look, fov: s.fov, roll: s.roll ?? 0, cut: true});
-    else K.push({f: arrive, pos: s.pos, look: s.look, fov: s.fov, roll: s.roll ?? 0, ease: s.ease ?? 'outHard', path: s.path});
+    else K.push({f: arrive, pos: s.pos, look: s.look, fov: s.fov, roll: s.roll ?? 0, ease: s.ease ?? 'outHard', path: s.path, fly: s.fly});
     const d = s.drift ?? {};
     const dEnd = next?.cut ? nf - 1 : nf;
     const from = s.cut ? s.f : arrive;
@@ -248,7 +248,7 @@ function rawCam(f: number): Cam {
   return base;
 }
 /** the flight is hand-written, so it gets the kit's smoothing here (camFromKeys smooths itself) */
-export const camAt = (f: number): Cam => (f > FLY[0] - 8 && f < FLY[1] + 8 ? smoothCam(rawCam, f) : rawCam(f));
+export const camAt = (f: number): Cam => (f > FLY[0] - 8 && f < FLY[1] + 8 ? {...smoothCam(rawCam, f), fly: true} : rawCam(f));
 
 // ---------- sections, light ----------
 const VAULT_LIGHT: Light = {sky: '#fff0d8', ground: '#8a7a9c', hemi: 1.45, sun: '#ffe2b0', sunI: 0.55, az: 60, el: 70,

@@ -8,11 +8,13 @@
 //   blur-pop   the background blur changes in one frame
 //   blocked    the main face is behind part of the set or a prop for over 0.6 s
 //   covered    the thing the camera aims at is behind something else (a wall, the back of a sign) for over 0.4 s
+//   empty      nothing but floor, ground or sky in the picture: the camera flies between two sets, or looks past one
 //   no-face    advisory: no face readable for over 3 s
 //     node scripts/toon_camera.mjs phreak [--json]       # from film/; exit 1 = problems
 // A few snaps, rushed moves and reversals are allowed (whips, dives, an impact): up to MOVES a minute. The rest never is.
 // qa_motion.py cannot see these: it takes medians over 2 s of the finished video, so short bursts vanish.
 import {build} from 'esbuild';
+import {readFile} from 'node:fs/promises';
 import {dirname, join} from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 import * as THREE from 'three';
@@ -20,9 +22,11 @@ import * as THREE from 'three';
 const FILM = join(dirname(fileURLToPath(import.meta.url)), '..');
 const slug = process.argv[2] ?? 'phreak';
 const CACHE = join(FILM, 'node_modules/.cache/toon_camera');
+// --no-wipe: fly between the sets as the kit did before 2026-12-29 (tests use it to prove that `empty` is caught)
+const noWipe = {name: 'no-wipe', setup: (b) => b.onLoad({filter: /toon[\\/]motion\.ts$/}, async ({path}) => ({loader: 'ts', contents: (await readFile(path, 'utf8')).replace(/SET_GAP = \d+/, 'SET_GAP = 1e9')}))};
 const load = async (entry, name) => {
-  const out = join(CACHE, `${name}.mjs`);
-  await build({entryPoints: [join(FILM, entry)], bundle: true, format: 'esm', platform: 'node', outfile: out, external: ['three'], logLevel: 'error', loader: {'.json': 'json'}});
+  const out = join(CACHE, `${name}${process.argv.includes('--no-wipe') ? '.no-wipe' : ''}.mjs`);
+  await build({entryPoints: [join(FILM, entry)], bundle: true, format: 'esm', platform: 'node', outfile: out, external: ['three'], logLevel: 'error', loader: {'.json': 'json'}, plugins: process.argv.includes('--no-wipe') ? [noWipe] : []});
   return import(pathToFileURL(out).href);
 };
 
@@ -176,6 +180,34 @@ for (let f = 0; f < N; f += STEP) {
   noneFor = on.length && !hidden ? 0 : noneFor + STEP;
   if (noneFor > worstNone[1] - worstNone[0]) worstNone = [f - noneFor + STEP, f];
   if (noneFor > 90) add('no-face', f - noneFor + STEP, f, 'no readable face');
+}
+
+// ---- empty shots: every frame, because a whip through the gap between two sets lasts only 4-6 of them ----
+const wide = [-0.85, -0.45, 0, 0.45, 0.85].flatMap((x) => [-0.8, -0.5, -0.2, 0.1, 0.4, 0.7].map((y) => new THREE.Vector2(x, y)));
+const upward = new THREE.Vector3();
+const thing = (h) => {                                         // not sky, not a floor
+  if (!solid(h.object)) return false;
+  if (!h.face) return true;
+  upward.copy(h.face.normal).transformDirection(h.object.matrixWorld);
+  return !(Math.abs(upward.y) > 0.95 && h.point.y < 0.3);
+};
+const FLIGHT = 45;                                             // frames of deliberate flight (`fly: true`) a Short may have
+let flown = 0;
+const showsSomething = (f) => {
+  const cam = cams[f].v;
+  if ((cams[f].wipe ?? 0) > 0) return true;                    // the foreground panel is crossing
+  if (cams[f].fly && ++flown <= FLIGHT) return true;
+  if (S.heads(f).some((h) => { const q = toPx(cam, h.p); return q && h.r * q[2] > 14 && q[0] > 0 && q[0] < W && q[1] > 0 && q[1] < H; })) return true;
+  ray.near = 0.05; ray.far = 200;
+  let n = 0;
+  for (const p of wide) { ray.setFromCamera(p, cam); if (ray.intersectObject(scene, true).some(thing) && ++n > 1) return true; }
+  return false;
+};
+for (let f = 0, from = -1; scene && f <= N; f++) {
+  let shows = true;
+  if (f < N) { try { update(f); scene.updateMatrixWorld(true); shows = showsSomething(f); } catch (err) { setError = String(err?.message ?? err).slice(0, 160); break; } }
+  if (!shows && from < 0) from = f;
+  if (shows && from >= 0) { if (f - from > 1) add('empty', from, f - 1, 'only floor or sky in the picture (between two sets, or aimed past one)'); from = -1; }
 }
 
 const out = [];
