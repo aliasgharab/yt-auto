@@ -279,6 +279,7 @@ def _parent_gone(nc, row: dict) -> bool:
 
 
 def publish(cfg: dict, nc, now: datetime | None = None) -> dict:
+    from . import heal
     pc = pcfg(cfg)
     tz = ZoneInfo(pc["timezone"])
     now = now or datetime.now(tz)
@@ -326,6 +327,8 @@ def publish(cfg: dict, nc, now: datetime | None = None) -> dict:
                             f"no YouTube preview upload and no rendered video on disk or in the "
                             f"{(r.get('Format') or '').lower()}- release ({job / 'video.mp4'})")
                     vid = yt.upload(job)
+                    ids = {"Video ID": vid, "YouTube URL": youtube_url(vid, r.get("Format"))}   # now, or the next run uploads it twice
+                    heal.retry(lambda: nc.update_row(r["_id"], ids), tries=4, base=5, what="record the upload")
                 slots = (pc.get("slots_by_format") or {}).get((r.get("Format") or "short").lower()) or pc["slots"]
                 start = now
                 if r.get("Source") == "film-cut":   # a film's Short goes out after its film (it links to it)
@@ -349,7 +352,7 @@ def publish(cfg: dict, nc, now: datetime | None = None) -> dict:
                     r["Publish At"] = slot   # so this pass's Shorts can follow their film
                     vals.update({"Status": "Scheduled", "Publish At": slot})
                     summary["scheduled"] += 1
-                nc.update_row(r["_id"], vals)
+                heal.retry(lambda: nc.update_row(r["_id"], vals), tries=4, base=5, what="record the schedule")   # YouTube already has it
                 log.info("%s %r (%s) for %s", vals["Status"].lower(), title, vid, vals["Publish At"].isoformat())
             except Exception as e:
                 log.error("publish failed for %r: %s", title, e)
@@ -1268,6 +1271,10 @@ def nightly(cfg: dict, nc, count: int | None = None, build=None) -> list[dict]:
     t_start = _time.time()
     deadline = t_start + float(heal.hcfg(cfg)["budget_min"]) * 60
     cfg["_job_end"] = t_start + float(heal.hcfg(cfg)["job_min"]) * 60   # directors cut their timeout to fit (toon.py)
+    try:   # the CI job's own clock started at checkout, 10-25 min of installs ago: its 330 min cap counts those too
+        cfg["_job_end"] = min(cfg["_job_end"], float(os.environ["JOB_STARTED"]) + 322 * 60)
+    except (KeyError, ValueError):
+        pass
     guidance, feedback = _guidance(nc), _feedback(nc)
     recent = _recent_scripts(nc)
     try:   # titles already made: Notion is the memory on ephemeral runners (out/ starts empty there)

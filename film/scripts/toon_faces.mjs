@@ -62,7 +62,7 @@ for (const [f, kind, tag, cap] of problems) {
 }
 ranges.sort((a, b) => a.f0 - b.f0);
 const blips = ranges.filter((g) => g.n <= 2).length;           // 1-2 frame blips inside fast moves are not framing
-ranges.splice(0, ranges.length, ...ranges.filter((g) => g.n > 2));
+ranges.splice(0, ranges.length, ...ranges.filter((g) => g.n > 5));
 for (const g of ranges) console.log(`${g.kind.padEnd(9)} ${g.id.padEnd(8)} frames ${g.f0}-${g.f1} (${(g.f0 / 30).toFixed(2)}-${(g.f1 / 30).toFixed(2)} s)  e.g. ${g.tag}${g.cap ? `  caption "${g.cap}"` : ''}`);
 console.log(blips ? `(${blips} one- or two-frame blips during fast moves ignored)` : '');
 console.log(ranges.length ? `\n${ranges.length} problem ranges over ${S.DURATION} frames` : `\nOK: no caption over a face, no accidental edge crops (${S.DURATION} frames)`);

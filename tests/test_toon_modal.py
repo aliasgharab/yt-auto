@@ -51,9 +51,15 @@ def test_modal_error_falls_into_kaggle_handlers():
 
 
 def test_tcfg_modal_defaults_and_override():
-    assert toon.tcfg({})["modal"] == {"voice": True, "render": True, "month_cap_usd": 9.5}
-    t = toon.tcfg({"toon": {"modal": {"render": False}}})
-    assert t["modal"]["render"] is False and t["modal"]["voice"] is True
+    assert toon.tcfg({})["modal"] == {"voice": False, "render": False, "month_cap_usd": 9.5}   # owner, 2026-12-29: off
+    t = toon.tcfg({"toon": {"modal": {"render": True}}})
+    assert t["modal"]["render"] is True and t["modal"]["voice"] is False
+
+
+def test_modal_is_off_in_the_shipped_config():
+    from yt_auto.config import load_config
+    modal = toon.tcfg(load_config())["modal"]
+    assert modal["voice"] is False and modal["render"] is False
 
 
 def test_spend_limit_refusal_disables_modal_for_the_run(tmp_path, monkeypatch):

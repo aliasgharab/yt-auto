@@ -23,7 +23,10 @@ Agents working in this repo may, without asking:
 content and the budget meter straight to `main`, which protection would block.
 The CI-green rule above is the gate instead of protection.
 
-## Modal (GPU for toon voice + render, owner-approved 2026-12-21)
+## Modal: OFF (owner, 2026-12-29)
+
+The owner does not want Modal used. `toon.modal.voice` and `render` stay `false` in config.yaml; do not run it by hand either.
+Voice goes to Kaggle's free T4, then the runner's CPU. The notes below only apply if the owner turns it back on.
 
 - Workspace `kernelkids6`; local CLI profile `kernelkids6` (~/.modal.toml); CI secrets MODAL_TOKEN_ID/SECRET.
 - **Owner rule: never any out-of-pocket charge.** Stay inside the Starter plan's $30/month free credits.
@@ -31,7 +34,7 @@ The CI-green rule above is the gate instead of protection.
   usage at `toon.modal.month_cap_usd` (9.5). Dashboard (2026-12-21): usage limit $10, spend limit $0, $30/mo credits.
 - Usage vs the owner's estimate ($0.15-0.25 per video) is tracked in budget/modal.json (toon_modal.update_meter after
   every Modal job; weekly report line; at most one ntfy alert of each kind a month: avg > $0.30/video, or the month's pace > cap; the weekly line can lag one job behind billing).
-- Agents may run without asking (allowlisted in .claude/settings.local.json): `modal billing *`, `modal app *`,
+- Once it is on again, agents may run without asking (allowlisted in .claude/settings.local.json): `modal billing *`, `modal app *`,
   `modal run`/`deploy`/`serve`, `modal volume *`, `modal container *`, `modal profile *`, `modal token info`,
   read-only listings. Check `modal billing summary` before and after any manual GPU run.
 - Never leave anything running: no deployed apps with `min_containers`/keep-warm, no scheduled Modal functions;

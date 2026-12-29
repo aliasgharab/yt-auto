@@ -30,44 +30,84 @@ export type CamKey = {f: number; pos: V3; look: V3; fov: number; roll?: number; 
 export type Cam = {pos: V3; look: V3; fov: number; roll: number; flash?: number};
 export type Kick = {f: number; a: number};
 
-/** Camera from keys. Between keys: the key's ease (default smooth). A key with cut: true jumps (hard cut).
- *  Every frame also gets: a slow creep (push-in), a gentle roll drift, ~1 px handheld sway and damped impact kicks.
- *  Calm by default (measured 2026-12-20 on the Dec 17/18/20 renders): the old defaults put 18-21% of camera
- *  energy in the 3-6 Hz band and flipped roll up to 12 deg/frame inside kicks; the qa_motion shake gate
- *  (film/scripts/qa_motion.py) now fails a render that drifts back there. Stories may pass larger hand /
- *  rollDrift for a specific handheld beat, but keep the defaults calm. */
-export const camFromKeys = (K: CamKey[], f: number, opt: {creep?: number; rollDrift?: number; hand?: number; kicks?: Kick[]} = {}): Cam => {
-  const {creep = 0.0011, rollDrift = 0.45, hand = 0.0022, kicks = []} = opt;
-  let c: Cam;
-  if (f <= K[0].f) c = {pos: K[0].pos, look: K[0].look, fov: K[0].fov, roll: K[0].roll ?? 0};
-  else if (f >= K[K.length - 1].f) { const k = K[K.length - 1]; c = {pos: k.pos, look: k.look, fov: k.fov, roll: k.roll ?? 0}; }
-  else {
-    const i = K.findIndex((k, j) => f >= k.f && f < K[j + 1].f), a = K[i], b = K[i + 1];
-    if (b.cut) c = {pos: a.pos, look: a.look, fov: a.fov, roll: a.roll ?? 0};
-    else {
-      const t = E[b.ease ?? 'smooth']((f - a.f) / (b.f - a.f));
-      c = {pos: b.path ? spline([a.pos, ...b.path, b.pos], t) : lerp3(a.pos, b.pos, t), look: lerp3(a.look, b.look, t),
-        fov: lerp(a.fov, b.fov, t), roll: lerp(a.roll ?? 0, b.roll ?? 0, t)};
-    }
-  }
-  // creep: time since the last key, so every hold slowly pushes in
-  const last = [...K].reverse().find((k) => k.f <= f);
-  const since = last ? f - last.f : 0;
-  c = {...c, fov: c.fov * (1 - Math.min(0.12, creep * since))};
-  c.roll += rollDrift * Math.sin(f * 0.043 + 1.3) + rollDrift * 0.33 * Math.sin(f * 0.11);
-  // handheld sway at 1.1 + 2.0 Hz (the old 3.4 + 6.5 Hz pair read as vibration, not presence)
-  const n = (s: number) => Math.sin(f * 0.23 + s) * 0.65 + Math.sin(f * 0.41 + s * 2) * 0.35;
-  c.look = [c.look[0] + hand * n(1), c.look[1] + hand * n(2), c.look[2] + hand * n(3)];
-  // impact kicks: one damped wobble (peak ~2.8 deg per unit a, decaying over ~14 frames), never a per-frame flip
-  for (const k of kicks) {
-    const d = f - k.f;
-    if (d >= 0 && d < 14) {
-      const env = Math.sin(d * 1.15) * Math.exp(-d * 0.32);
-      c.look = [c.look[0] + env * k.a * 0.03, c.look[1] + env * k.a * 0.045, c.look[2]];
-      c.roll += env * k.a * 4.2;
-    }
-  }
+/** Handheld sway (px at 1080 wide) and the soft bump of an impact kick at a = 1: both are sizes ON SCREEN. */
+export const HAND_PX = 1.5, KICK_FRAMES = 18, KICK_ROLL = 0.9, KICK_PX = 14;
+
+/** How a camera eases. It has weight: `out`, `outHard`, `back` and `spring` are for props, on a camera they start at full
+ *  speed in one frame or overshoot, and both read as a jolt. The fast ones here still land early, but speed up over a few frames. */
+const camEase = (name: EaseName, t: number) => name === 'out' ? E.smooth(clamp(t) ** 0.75) : name === 'outHard' || name === 'back' || name === 'spring' ? E.smooth(clamp(t) ** 0.62) : E[name](t);
+
+const SOFT = [1, 4, 8, 11, 12, 11, 8, 4, 1];     // weights over +-4 frames
+/** Gives any camera function weight: averages it over +-4 frames, never across a cut (`cuts` = first frames of new shots).
+ *  camFromKeys does this already; wrap a hand-written camera (a follow, an orbit around a moving target) in it too. */
+export const smoothCam = (raw: (f: number) => Cam, f: number, cuts: number[] = []): Cam => {
+  const lo = Math.max(-Infinity, ...cuts.filter((x) => x <= f)), hi = Math.min(Infinity, ...cuts.filter((x) => x > f));
+  const c: Cam = {...raw(f), pos: [0, 0, 0], look: [0, 0, 0], fov: 0, roll: 0};
+  SOFT.forEach((w, j) => {
+    const k = raw(clamp(f + j - 4, lo, hi - 1)), v = w / 60;
+    for (let n = 0; n < 3; n++) { c.pos[n] += k.pos[n] * v; c.look[n] += k.look[n] * v; }
+    c.fov += k.fov * v; c.roll += k.roll * v;
+  });
   return c;
+};
+
+/** The most a key may tilt the horizon (deg). Shots that alternate +-3-5 deg every second read as a rocking boat. */
+export const MAX_ROLL = 1.5;
+const tilt = (k: CamKey) => clamp(k.roll ?? 0, -MAX_ROLL, MAX_ROLL);
+
+const keyCam = (K: CamKey[], f: number, creep: number): Cam => {
+  let c: Cam, zoom = 0;
+  const i = K.reduce((n, k, j) => (k.f <= f ? j : n), -1), a = K[Math.max(0, i)], b = K[i + 1];
+  if (i < 0 || !b || b.cut) c = {pos: a.pos, look: a.look, fov: a.fov, roll: tilt(a)};
+  else {
+    const t = camEase(b.ease ?? 'smooth', (f - a.f) / (b.f - a.f));
+    c = {pos: b.path ? spline([a.pos, ...b.path, b.pos], t) : lerp3(a.pos, b.pos, t), look: lerp3(a.look, b.look, t),
+      fov: lerp(a.fov, b.fov, t), roll: lerp(tilt(a), tilt(b), t)};
+  }
+  if (i >= 0) {   // creep: every hold slowly pushes in, and is fully released by the time the next key lands
+    zoom = Math.min(0.06, creep * (f - a.f));
+    if (b && !b.cut) zoom *= 1 - E.smooth(ramp(f, a.f + (b.f - a.f) * 0.4, b.f));
+  }
+  return {...c, fov: c.fov * (1 - zoom)};
+};
+
+/** Camera from keys. Between keys: the key's ease (default smooth). A key with cut: true jumps (hard cut).
+ *  Every frame also gets: a slow creep (push-in), a gentle roll drift, ~1.5 px handheld sway and soft impact kicks.
+ *  Rebuilt 2026-12-29 after viewers still saw shaking (scripts/toon_camera.mjs guards all of it):
+ *   - creep used to restart at every key, so the zoom snapped back up to 12% in ONE frame at each new shot
+ *     (32 snaps in lonelynums). It now eases back to zero before the next key arrives;
+ *   - a kick was a 5.5 Hz ring, several swings each. It is now one bump: out and back, never past zero;
+ *   - short moves reached full speed in one frame: the whole path now goes through smoothCam;
+ *   - sway and kicks were metres at the look point, so a macro shot shook ~5x harder than a wide one. They are now
+ *     pixels, the same at every distance and lens. `hand` is px at 1080 wide. */
+export const camFromKeys = (K: CamKey[], f: number, opt: {creep?: number; rollDrift?: number; hand?: number; kicks?: Kick[]} = {}): Cam => {
+  const {creep = 0.0007, rollDrift = 0.35, hand = HAND_PX, kicks = []} = opt;
+  let c = smoothCam((g) => keyCam(K, g, creep), f, K.filter((k) => k.cut).map((k) => k.f));
+  c.roll += rollDrift * Math.sin(f * 0.043 + 1.3) + rollDrift * 0.33 * Math.sin(f * 0.11);
+  // px at 1080 wide -> metres at the look point, for this lens and distance
+  const d = Math.hypot(c.pos[0] - c.look[0], c.pos[1] - c.look[1], c.pos[2] - c.look[2]);
+  const m = (d * Math.tan((c.fov * Math.PI) / 360)) / 960;
+  // handheld sway at 0.4 + 0.8 Hz: presence, not vibration
+  const n = (s: number) => Math.sin(f * 0.084 + s) * 0.65 + Math.sin(f * 0.168 + s * 2) * 0.35;
+  let env = 0;
+  for (const k of kicks) {
+    const u = (f - k.f) / KICK_FRAMES;
+    if (u > 0 && u < 1) env = Math.max(env, Math.min(1, k.a) * Math.sin(Math.PI * Math.sqrt(u)) ** 2);   // peaks at frame 4-5; overlapping kicks never stack
+  }
+  const sx = (hand * n(1) + env * KICK_PX * 0.5) * m, sy = (hand * n(2) + env * KICK_PX) * m;
+  const h = Math.hypot(c.look[0] - c.pos[0], c.look[2] - c.pos[2]) || 1;                                  // screen right, on the ground plane
+  c.look = [c.look[0] - ((c.look[2] - c.pos[2]) / h) * sx, c.look[1] + sy, c.look[2] + ((c.look[0] - c.pos[0]) / h) * sx];
+  c.roll += env * KICK_ROLL;
+  return c;
+};
+
+/** The lens for a camera: focus on the look point (or on `at`, the subject's world position, when the camera looks past it).
+ *  Blur grows smoothly with a longer lens. The old per-Short copies switched it 0 -> 7 -> 12 at fixed fovs, so the
+ *  background popped in and out of focus in the middle of a zoom. */
+export const lensFor = (c: Cam, at?: V3): {focus: number; cinf: number} => {
+  const t = at ?? c.look, l = Math.hypot(c.look[0] - c.pos[0], c.look[1] - c.pos[1], c.look[2] - c.pos[2]) || 1;
+  const depth = [0, 1, 2].reduce((n, k) => n + ((t[k] - c.pos[k]) * (c.look[k] - c.pos[k])) / l, 0);
+  return {focus: Math.max(0.2, depth), cinf: 12 * (1 - E.smooth(ramp(c.fov, 30, 46)))};
 };
 
 /** Idle life for every on-screen character: breathing bob, sway, head tilt (deterministic per seed). */

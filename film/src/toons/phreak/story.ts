@@ -4,7 +4,9 @@
 import * as THREE from 'three';
 import {Actor, FrameState, Light} from '../../toon/engine';
 import {drawToon, Outfit, Pose, poseKey} from '../../toon/cast';
-import {aim, at, blinkAt, Cam, camFromKeys, CamKey, clamp, E, EaseName, idle, lerp, lerp3, ramp, talk, V3, walk} from '../../toon/motion';
+import {aim, at, blinkAt, Cam, camFromKeys, CamKey, clamp, E, EaseName, idle, lensFor, lerp, lerp3, ramp, smoothCam, talk, V3, walk} from '../../toon/motion';
+import {headKeys, makeFades} from '../../toon/fade';
+import {captionAt} from '../../toon/captions';
 import {LIGHTS} from '../../toon/lights';
 import {BOOTH, buildWorld, DORM, DUCT, GLOBE, POLE, VAULT_Y, WIRE_Y, World} from './world';
 import wordsJson from '../../../public/voice/phreak.words.json';
@@ -232,7 +234,7 @@ function follow(f: number): Cam {
   const pos = p.clone().add(off).lerp(new THREE.Vector3(...end.pos), E.smooth(ramp(u, 0.72, 1)));
   return {pos: [pos.x, pos.y, pos.z], look: [look.x, look.y, look.z], fov: lerp(46, end.fov, ramp(u, 0.6, 1)), roll: -3 + 6 * Math.sin(u * 3.1)};
 }
-export function camAt(f: number): Cam {
+function rawCam(f: number): Cam {
   const base = camFromKeys(KEYS, f, {kicks: KICKS, creep: 0});
   if (f >= FLY[0] && f < FLY[1]) {
     // blend from the pull-back into the flight over its first frames
@@ -241,6 +243,8 @@ export function camAt(f: number): Cam {
   }
   return base;
 }
+/** the flight is hand-written, so it gets the kit's smoothing here (camFromKeys smooths itself) */
+export const camAt = (f: number): Cam => (f > FLY[0] - 8 && f < FLY[1] + 8 ? smoothCam(rawCam, f) : rawCam(f));
 
 // ---------- sections, light ----------
 const VAULT_LIGHT: Light = {sky: '#fff0d8', ground: '#8a7a9c', hemi: 1.45, sun: '#ffe2b0', sunI: 0.55, az: 60, el: 70,
@@ -555,21 +559,24 @@ function actors(f: number, sec: Section): Actor[] {
 }
 
 // ---------- the Short ----------
-const lensFor = (c: Cam): {focus: number; cinf: number} => {
-  const d = Math.hypot(c.pos[0] - c.look[0], c.pos[1] - c.look[1], c.pos[2] - c.look[2]);
-  return {focus: d, cinf: c.fov <= 34 ? 12 : c.fov <= 41 ? 7 : 0};
+const rawActors = (f: number): {acts: Actor[]; hs: Head[]} => { HEADS = []; const acts = actors(f, sectionAt(f, camAt(f))); return {acts, hs: HEADS}; };
+/** badly framed characters fade out with the kit's makeFades (never write your own: the copies flickered) */
+const fade = makeFades(DURATION, camAt, (f) => rawActors(f).hs, captionAt(WORDS));
+/** actors with their fades; actor() pushes exactly one head per actor, so the two lists line up */
+const cast = (f: number): {acts: Actor[]; hs: Head[]} => {
+  const {acts, hs} = rawActors(f), al = headKeys(hs).map(([k]) => fade(k, f));
+  return {acts: acts.map((a, i) => ({...a, alpha: (a.alpha ?? 1) * al[i]})), hs: hs.filter((_, i) => al[i] >= 0.3)};
 };
 /** heads on screen at f (world centre + radius): film/scripts/toon_faces.mjs checks captions and edges with it */
 export function heads(f: number): Head[] {
-  HEADS = []; const cam = camAt(f); actors(f, sectionAt(f, cam)); return HEADS;
+  return cast(f).hs;
 }
 export const PHREAK = {
   build: (e: Parameters<typeof buildWorld>[0]) => { W = buildWorld(e); return updateWorld; },
   frame: (f: number): FrameState => {
     const cam = camAt(f), sec = sectionAt(f, cam);
-    HEADS = [];
     const light = sec === 'vault' ? VAULT_LIGHT : sec === 'dorm' ? LIGHTS.interior : LIGHTS.golden;
     const shadowAt: V3 = sec === 'vault' ? V(0, 1, 0) : sec === 'dorm' ? D(0.5, 1, -1) : f >= FLY[0] + 10 && f < GLOBE_CUT ? [GLOBE[0] - 6, GLOBE[1], GLOBE[2]] : [0.5, 0.5, 1.2];
-    return {cam, light, dof: lensFor(cam), actors: actors(f, sec), shadowAt};
+    return {cam, light, dof: lensFor(cam), actors: cast(f).acts, shadowAt};
   },
 };

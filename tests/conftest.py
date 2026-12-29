@@ -78,6 +78,8 @@ def fake_module(monkeypatch):
 @pytest.fixture(autouse=True)
 def _no_real_helper(monkeypatch):
     """Never call the real free-model helper (opencode) from tests."""
+    from yt_auto import helper
+    monkeypatch.setattr(helper, "_DEAD_AT", {})   # one test's dead models must not skip another test's
     monkeypatch.setenv("YT_HELPER", "0")
 
 

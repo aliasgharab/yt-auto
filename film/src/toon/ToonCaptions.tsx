@@ -1,21 +1,10 @@
 // 1-2 word captions on word timings, hard swaps with an 88 -> 100% pop (film/TOON.md CAPTIONS).
 import React from 'react';
 import {useCurrentFrame} from 'remotion';
+import {chunks, Word} from './captions';
 import {CAPTION_FONT} from './ToonCanvas';
 
-export type Word = {w: string; s: number; e: number; f: number};
-
-/** Group words into 1-2 word chunks: short words ride with their neighbour, long words go alone. */
-export const chunks = (words: Word[]) => {
-  const out: {text: string; f0: number}[] = [];
-  for (let i = 0; i < words.length; i++) {
-    const a = words[i].w.replace(/^"|"$/g, ''), b = words[i + 1]?.w.replace(/^"|"$/g, '');
-    const endsSentence = /[.,!?]$/.test(a);
-    if (b && !endsSentence && (a.length <= 4 || b.length <= 3) && (a + b).length <= 12) { out.push({text: `${a} ${b}`, f0: words[i].f}); i++; }
-    else out.push({text: a, f0: words[i].f});
-  }
-  return out;
-};
+export {chunks, type Word};
 
 export const ToonCaptions: React.FC<{words: Word[]; accent?: string[]; y?: number}> = ({words, accent = [], y = 1300}) => {
   const f = useCurrentFrame();

@@ -28,7 +28,7 @@ from contextlib import contextmanager
 from datetime import date
 from pathlib import Path
 
-from .film import _run, check_sources, film_root, make_description, precheck_script, speech_coverage, write_srt
+from .film import _run, check_sources, film_root, kill_group, make_description, precheck_script, speech_coverage, write_srt
 
 FPS = 30
 PAUSE = 0.07                 # between lines (phreak: 0.06-0.07 s; TOON.md: no pause over ~0.45 s)
@@ -46,13 +46,15 @@ GENERIC_TAGS = {"fyp", "foryou", "foryoupage", "fy", "viral", "viralvideo", "tre
                 "xyzbca", "reels", "reel", "tiktok", "shorts", "youtubeshorts", "instagood", "follow", "like", "subscribe"}
 VOICE = {"ref": "tools/voice/refs/storyteller.wav", "exaggeration": 0.72, "cfg_weight": 0.32}
 CPU_GL = "swangle"
+FINISH_RESERVE_MIN = 60      # minutes a resume or repair leaves for the render, QA and upload after it
+CAMERA_LEFTOVERS = 12        # flagged moments a Short may still have after its repairs (Dec 2026 Shorts: 58-239)
 RUNNER_GL = "angle-egl"      # Mesa llvmpipe on a GPU-less runner
 DEFAULTS = {"director_model": "sonnet", "writer_model": "sonnet", "director_timeout_min": 150, "director_resume_min": 35,
-            "director_reserve_min": 60, "director_min_start_min": 45, "proxy_renders": 3, "reference": "phreak", "takes": 3,
+            "director_reserve_min": 90, "director_min_start_min": 45, "proxy_renders": 1, "reference": "phreak", "takes": 3,
             "retake_rounds": 2, "cpu_takes": 1, "fallback_gl": "auto", "concurrency": None, "repairs": 2,
             "kaggle": {"voice": True, "render": True, "voice_timeout_min": 60, "render_timeout_min": 90,
                        "queue_timeout_min": 20},
-            "modal": {"voice": True, "render": True, "month_cap_usd": 9.5}}
+            "modal": {"voice": False, "render": False, "month_cap_usd": 9.5}}   # off unless config.yaml turns it on (owner, 2026-12-29)
 
 
 def tcfg(cfg: dict) -> dict:
@@ -430,7 +432,10 @@ def write_script(cfg: dict, topic: str | None, past: list[str], guidance: str = 
 
 def _note(job: Path, **kw) -> None:
     p = Path(job) / "build.json"
-    data = json.loads(p.read_text()) if p.exists() else {}
+    try:
+        data = json.loads(p.read_text()) if p.exists() else {}
+    except ValueError:   # cut off by a killed job
+        data = {}
     data.update(kw)
     p.write_text(json.dumps(data, indent=1))
 
@@ -449,7 +454,7 @@ def stage_voice(cfg: dict, sc: dict, job: Path) -> dict:
     narr.parent.mkdir(exist_ok=True)
     narr.write_text(json.dumps(spec, indent=2, ensure_ascii=False))
     where = None
-    if t["modal"].get("voice", True):
+    if t["modal"].get("voice", False):
         cap = float(t["modal"]["month_cap_usd"])
         ok, why = toon_modal.available(cap)
         if ok:
@@ -494,7 +499,7 @@ def stage_voice(cfg: dict, sc: dict, job: Path) -> dict:
 
 DIRECTOR_TOOLS = ["Read", "Edit", "Write", "Glob", "Grep", "Bash(npx tsc:*)", "Bash(npx remotion still:*)",
                   "Bash(npx remotion render:*)", "Bash(node scripts/toon_faces.mjs:*)", "Bash(node scripts/toon_stills.mjs:*)",
-                  "Bash(node scripts/toon_joints.mjs:*)",
+                  "Bash(node scripts/toon_joints.mjs:*)", "Bash(node scripts/toon_camera.mjs:*)",
                   "Bash(python3 scripts/toon_sounds.py:*)", "Bash(python3 scripts/qa_motion.py:*)", "Bash(ffmpeg:*)",
                   "Bash(ffprobe:*)", "Bash(ls:*)", "Bash(mkdir:*)"]
 # A whole-video proxy takes ~40 min on the CI runner; repairs that started one ran out of time and lost the night
@@ -575,14 +580,15 @@ def _parse_stream(text: str) -> dict:
     return out
 
 
-def director_minutes(cfg: dict, want_min: float, now: float | None = None) -> float:
+def director_minutes(cfg: dict, want_min: float, now: float | None = None, reserve_min: float | None = None) -> float:
     """How long a director session may run: its configured timeout, cut so the render, QA and upload after it still
-    fit inside the CI job (cfg['_job_end'], set by the nightly; absent = no cap)."""
+    fit inside the CI job (cfg['_job_end'], set by the nightly; absent = no cap). `reserve_min` replaces the configured
+    reserve: a resume or a repair may use the slack the first session had to leave (FINISH_RESERVE_MIN)."""
     end = cfg.get("_job_end")
     if not end:
         return float(want_min)
     now = time.time() if now is None else now
-    left = (float(end) - now) / 60 - float(tcfg(cfg)["director_reserve_min"])
+    left = (float(end) - now) / 60 - float(tcfg(cfg)["director_reserve_min"] if reserve_min is None else reserve_min)
     return max(0.0, min(float(want_min), left))
 
 
@@ -641,7 +647,7 @@ def _claude_code(cfg: dict, prompt: str, timeout_s: int, what: str, *, slug: str
                                  "limit_min": round(limit_s / 60)}) + "\n")
             fh.flush()
             p = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=fh, stderr=subprocess.STDOUT, cwd=str(root),
-                                 env=env, text=True)
+                                 env=env, text=True, start_new_session=True)
             try:
                 p.stdin.write(text)
                 p.stdin.close()
@@ -656,8 +662,9 @@ def _claude_code(cfg: dict, prompt: str, timeout_s: int, what: str, *, slug: str
                     try:
                         p.wait(30)
                     except subprocess.TimeoutExpired:
-                        p.kill()
-                        p.wait()
+                        pass
+                    kill_group(p)   # and the renders it started: they kept the CPU from the next stage
+                    p.wait()
                     killed = True
                     break
                 if now - last >= 600:
@@ -677,7 +684,7 @@ def _claude_code(cfg: dict, prompt: str, timeout_s: int, what: str, *, slug: str
 
     info, killed = run([*base, "--session-id", sid], prompt, timeout_s)
     if killed and resume_prompt:
-        more = director_minutes(cfg, float(t["director_resume_min"]))
+        more = director_minutes(cfg, float(t["director_resume_min"]), reserve_min=FINISH_RESERVE_MIN)
         if more >= 10:
             print(f"  {what}: out of time after {timeout_s / 60:.0f} min ({info['tools']} tool calls); resuming the same "
                   f"session for up to {more:.0f} min to finish", flush=True)
@@ -699,9 +706,9 @@ def _claude_code(cfg: dict, prompt: str, timeout_s: int, what: str, *, slug: str
 
 RESUME_PROMPT = """TIME IS UP for polishing: you have about $minutes minutes left in this session. Keep everything you
 built. Do only what is still missing, in this order: `npx tsc --noEmit -p .` passes; the Short is registered in
-src/Root.tsx; `python3 scripts/toon_sounds.py $slug` has run; `node scripts/toon_faces.mjs $slug` once (fix only what it
-flags); at most ONE proxy render + `python3 scripts/qa_motion.py out/review/proxy.mp4`; then WRITE
-`src/toons/$slug/film.json` with the gate's numbers even if the gate did not pass (the pipeline's QA decides).
+src/Root.tsx; `python3 scripts/toon_sounds.py $slug` has run; `node scripts/toon_faces.mjs $slug` and
+`node scripts/toon_camera.mjs $slug` once (fix only what they flag); at most ONE proxy render + `python3 scripts/qa_motion.py out/review/proxy.mp4`; then WRITE
+`src/toons/$slug/film.json` even if the gate did not pass (the pipeline's QA decides).
 Reply with one line."""
 
 
@@ -730,12 +737,39 @@ def stage_direct(cfg: dict, sc: dict, timings: dict) -> dict:
     print(f"  director: Claude Code ({t['director_model']}) is building {comp} (up to {mins:.0f} min, "
           f"--gl={director_gl(cfg)})", flush=True)
     resume = string.Template(RESUME_PROMPT).safe_substitute(slug=slug, minutes=int(t["director_resume_min"]))
-    res = _claude_code(cfg, prompt, int(mins * 60), "toon director", slug=slug, resume_prompt=resume)
+    try:
+        res = _claude_code(cfg, prompt, int(mins * 60), "toon director", slug=slug, resume_prompt=resume)
+    except DirectorTimeout as e:
+        if not salvage(cfg, slug):
+            raise
+        print(f"  director: {e}; its Short is complete and type-checks, carrying on with it (QA decides)", flush=True)
+        res = {"turns": None, "tools": 0, "result": "salvaged after a timeout"}
     if not fj.exists():
         raise RuntimeError(f"toon director finished without writing {fj.relative_to(root)}: {res['result'][-1500:]}")
     print(f"  director: done in {res.get('turns') or '?'} turns, {res['tools']} tool calls", flush=True)
     _run(["npx", "tsc", "--noEmit", "-p", "."], root, timeout=600, what="type-check")
     return json.loads(fj.read_text())
+
+
+def salvage(cfg: dict, slug: str) -> bool:
+    """A director that ran out of time only for the last step (film.json) used to lose the whole night: the next one
+    cleared its work and started over. If everything the render needs is there and type-checks, keep it."""
+    root, ref = film_root(cfg), tcfg(cfg)["reference"]
+    d, comp = root / "src/toons" / slug, comp_id(slug)
+    have = all((d / n).exists() for n in ("story.ts", "world.ts", "Short.tsx")) \
+        and f'id="{comp}"' in (root / "src/Root.tsx").read_text() \
+        and re.search(rf"^def {re.escape(slug)}\(\):", (root / "scripts/toon_sounds.py").read_text(), re.M)
+    if not have or any(f"{ref}.words.json" in p.read_text() for p in d.glob("*.ts*")):   # still a copy of the reference
+        return False
+    try:
+        _run(["npx", "tsc", "--noEmit", "-p", "."], root, timeout=600, what="type-check")
+        stage_sounds(cfg, slug)
+        if faces_check(cfg, slug)[0] is None:   # the story does not run at all
+            return False
+    except (RuntimeError, OSError, subprocess.TimeoutExpired):
+        return False
+    (d / "film.json").write_text(json.dumps({"composition": comp, "format": "toon", "salvaged": True}, indent=1))
+    return True
 
 
 def director_gl(cfg: dict, env: dict | None = None) -> str:
@@ -797,7 +831,7 @@ def stage_repair(cfg: dict, sc: dict, issues: str, job: Path | None = None) -> N
     failed session or code that does not type-check restores the scenes as they were, then raises."""
     from .agents import load_prompt
     root = film_root(cfg)
-    mins = director_minutes(cfg, 60)
+    mins = director_minutes(cfg, 60, reserve_min=FINISH_RESERVE_MIN)
     if mins < 15:
         raise DirectorTimeout("toon repair", mins, "not enough of the CI job left to start it tonight")
     if not (root / "public/sfx" / f"{sc['slug']}_bed.wav").exists():   # not in git: on a fresh runner every still crashed
@@ -879,6 +913,33 @@ def joints_check(cfg: dict, slug: str) -> tuple[bool | None, str]:
     if res.returncode == 1 and "arm jumps over" in out:
         return False, out
     return None, out[-300:]
+
+
+def camera_check(cfg: dict, slug: str) -> tuple[bool | None, str]:
+    """`node scripts/toon_camera.mjs <slug>`: shaking, flickering characters, faces behind the set. Same returns as faces_check."""
+    try:
+        res = subprocess.run(["node", "scripts/toon_camera.mjs", slug], cwd=str(film_root(cfg)), capture_output=True,
+                             text=True, timeout=600)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        return None, f"{type(e).__name__}: {e}"
+    out = (res.stdout + res.stderr).strip()
+    if res.returncode == 0 and "OK" in out:
+        return True, out.splitlines()[-1]
+    if res.returncode == 1 and "camera problems over" in out:
+        return False, out
+    return None, out[-300:]
+
+
+def scene_problems(cfg: dict, slug: str) -> str:
+    """Everything the no-render checks flag, as one text for one repair session ("" = clean, or a check could not run)."""
+    out = []
+    for name, check in (("FACE CHECK (node scripts/toon_faces.mjs", faces_check), ("CAMERA CHECK (node scripts/toon_camera.mjs", camera_check),
+                        ("JOINT CHECK (node scripts/toon_joints.mjs", joints_check)):
+        ok, text = check(cfg, slug)
+        print(f"  {check.__name__}: {'OK' if ok else 'flagged' if ok is False else 'could not run: ' + text[-200:]}", flush=True)
+        if ok is False and not (check is joints_check and not out):   # arm snaps alone are not worth a repair session
+            out.append(f"{name} {slug}):\n{text[-3000:]}")
+    return "\n\n".join(out)
 
 
 def stage_sounds(cfg: dict, slug: str) -> None:
@@ -980,7 +1041,10 @@ def motion_gate(cfg: dict, video: Path, job: Path, force: bool = False) -> dict:
     """film/scripts/qa_motion.py on the final render; cached in job/qa_motion.json while newer than the video."""
     cache = Path(job) / "qa_motion.json"
     if not force and cache.exists() and cache.stat().st_mtime >= Path(video).stat().st_mtime:
-        return json.loads(cache.read_text())
+        try:
+            return json.loads(cache.read_text())
+        except ValueError:   # cut off by a killed job: measure again
+            pass
     cache.unlink(missing_ok=True)
     res = subprocess.run([sys.executable, str(film_root(cfg) / "scripts/qa_motion.py"), str(video), "--json", str(cache)],
                          capture_output=True, text=True, timeout=3600)
@@ -990,6 +1054,17 @@ def motion_gate(cfg: dict, video: Path, job: Path, force: bool = False) -> dict:
 
 
 # ---------------------------------------------------------------- 5. QA (called by agents.deterministic_checks)
+
+def could_not_run(name: str, out: str) -> str:
+    """The fail line for a check with no verdict. This machine's fault (no node, a timeout): hold the video and check it next
+    night. The script itself crashed: the Short's code is broken (a missing export, an exception), which only a repair fixes,
+    and holding it would wait forever."""
+    from .heal import UNSEEN
+    out = " ".join(out[-300:].split())
+    if re.match(r"(OSError|FileNotFoundError|PermissionError|TimeoutExpired): ", out):
+        return f"{UNSEEN.removeprefix('[fail] ')}: {name}: {out}"
+    return f"{name}: the Short's code crashed it: {out}"
+
 
 def qa_checks(cfg: dict, job: Path, add, facts: dict) -> None:
     """Toon gates: loudness -14 LUFS, speech heard, motion gate PASS, face check OK, no blank stretch, metadata."""
@@ -1016,7 +1091,7 @@ def qa_checks(cfg: dict, job: Path, add, facts: dict) -> None:
     gate = motion_gate(cfg, video, job)
     facts["qa_motion"] = gate.get("values")
     if gate.get("error"):
-        add("warn", f"motion gate could not run: {gate['error'][-300:]}")
+        add("warn", f"motion gate could not run: {gate['error'][-300:]}")   # the camera check below still covers shaking
     elif gate.get("passed"):
         add("ok", f"motion gate PASS ({motion_summary(gate)})")
     else:
@@ -1033,10 +1108,19 @@ def qa_checks(cfg: dict, job: Path, add, facts: dict) -> None:
         ok, out = faces_check(cfg, sc["slug"])
         facts["faces"] = out[-400:]
         if ok is None:
-            add("warn", f"face check could not run: {out[-300:]}")
+            add("fail", could_not_run("face check", out))
         else:
             add("ok" if ok else "fail", "face check OK: no caption over a face, no edge crops" if ok
                 else "face check: " + " | ".join(out.splitlines()[:6]))
+        ok, out = camera_check(cfg, sc["slug"])   # shaking, flicker, faces behind the set
+        facts["camera"] = out[-1500:]
+        if ok is None:
+            add("fail", could_not_run("camera check", out))
+        else:
+            # owner, 2026-12-20: small leftovers must not block a video. The repairs aim for zero; a handful only warns.
+            left = int((re.findall(r"(\d+) camera problems over", out) or [0])[-1])
+            add("ok" if ok else "fail" if left > CAMERA_LEFTOVERS else "warn", "camera check OK: steady, no flicker, no blocked faces" if ok
+                else "camera check: " + " | ".join(ln for ln in out.splitlines()[:12] if ln.strip()))
         ok, out = joints_check(cfg, sc["slug"])   # advisory: never blocks a video
         facts["joints"] = out[-200:]
         if ok:
@@ -1092,6 +1176,15 @@ def stage_thumbnails(cfg: dict, sc: dict, job: Path) -> list[Path]:
 def _reviewed(job: Path) -> bool:
     v, q = Path(job) / "video.mp4", Path(job) / "qa.json"
     return v.exists() and q.exists() and q.stat().st_mtime >= v.stat().st_mtime
+
+
+def passed_qa(job: Path) -> bool:
+    """The job holds a finished video whose own QA (newer than the video) was pass or warn."""
+    try:
+        return _reviewed(job) and (Path(job) / "metadata.json").exists() and \
+            json.loads((Path(job) / "qa.json").read_text()).get("verdict") in ("pass", "warn")
+    except (OSError, ValueError):
+        return False
 
 
 def persist_toon(cfg: dict, job: Path, sc: dict, release_only: bool = False) -> str | None:
@@ -1257,6 +1350,9 @@ def _build_toon(cfg: dict, topic, job, *, guidance, feedback, on_script, past, r
         (job / "job.json").write_text(json.dumps({"format": "toon", "style": "toon", "created": time.time()}))
     job = Path(job)
     box.update(sc=sc, job=job)
+    if not repair and passed_qa(job):   # resumed after its upload failed: the video is finished and judged, only send it
+        print("  finished video with a passed QA found, nothing to rebuild", flush=True)
+        return job
     if on_script:
         on_script(sc, job)
     slug = sc["slug"]
@@ -1279,18 +1375,18 @@ def _build_toon(cfg: dict, topic, job, *, guidance, feedback, on_script, past, r
         stage_repair(cfg, sc, repair, job)
         _done(t0)
 
-    t0 = _stage("face check (toon_faces.mjs)")
-    ok, out = faces_check(cfg, slug)
-    if ok is False:
-        print(f"  face check flagged frames, one repair pass:\n{out[-1200:]}", flush=True)
+    t0 = _stage("scene checks before the render (faces, camera, arms)")
+    todo = scene_problems(cfg, slug)
+    if todo:
+        print(f"  flagged, one repair pass:\n{todo[-2000:]}", flush=True)
         try:
-            stage_repair(cfg, sc, "FACE CHECK (node scripts/toon_faces.mjs " + slug + "):\n" + out[-3000:])
-            ok, out = faces_check(cfg, slug)
+            stage_repair(cfg, sc, todo)
+            todo = scene_problems(cfg, slug)
         except Exception as e:  # noqa: BLE001 - out of time / usage: render what we have, QA decides
             if not repair_gave_up(e):
                 raise
-            print(f"  face repair gave up: {type(e).__name__}: {str(e)[:300]}", flush=True)
-    print(f"  face check: {'OK' if ok else 'still flagged (QA decides)' if ok is False else 'could not run'}")
+            print(f"  scene repair gave up: {type(e).__name__}: {str(e)[:300]}", flush=True)
+    print(f"  scene checks: {'still flagged (QA decides)' if todo else 'done'}")
     _done(t0)
 
     t0 = _stage("music + sound effects (code-made)")

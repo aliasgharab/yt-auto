@@ -14,10 +14,12 @@ sources (each URL checked to load), a one-line disclosure and 3-5 hashtags. Both
 
 from __future__ import annotations
 
+import contextlib
 import json
 import math
 import os
 import re
+import signal
 import subprocess
 import sys
 import time
@@ -241,10 +243,40 @@ def composition_id(slug: str) -> str:
     return "Film" + "".join(p.capitalize() for p in re.split(r"[^a-z0-9]+", slug) if p)
 
 
+def kill_group(p: subprocess.Popen) -> None:
+    """Kill a process started with start_new_session=True and everything it started. Remotion gives Chrome its own process
+    group, so the children are looked up in /proc first and killed one by one."""
+    kids: dict[int, list[int]] = {}
+    for st in Path("/proc").glob("[0-9]*/stat"):
+        try:
+            kids.setdefault(int(st.read_text().rpartition(")")[2].split()[1]), []).append(int(st.parent.name))
+        except (OSError, ValueError, IndexError):   # it ended meanwhile
+            continue
+    todo, family = [p.pid], []
+    while todo:
+        family.append(todo.pop())
+        todo += kids.get(family[-1], [])
+    for pid in family:
+        with contextlib.suppress(OSError):
+            os.kill(pid, signal.SIGKILL)
+    with contextlib.suppress(OSError, AttributeError):   # AttributeError: no process groups on Windows
+        os.killpg(p.pid, signal.SIGKILL)
+
+
 def _run(cmd: list[str], cwd: Path, timeout: int, env: dict | None = None, what: str = "") -> str:
     print(f"  $ {' '.join(str(c) for c in cmd)[:160]}", flush=True)
-    res = subprocess.run([str(c) for c in cmd], cwd=str(cwd), capture_output=True, text=True, timeout=timeout,
-                         env={**os.environ, **(env or {})})
+    # its own process group: on a timeout the children die too. Killing only npx left Chrome rendering in the background,
+    # taking the CPU from the fallback render and writing the same output file.
+    p = subprocess.Popen([str(c) for c in cmd], cwd=str(cwd), stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                         env={**os.environ, **(env or {})}, start_new_session=True)
+    try:
+        out, err = p.communicate(timeout=timeout)
+    except BaseException:
+        kill_group(p)
+        with contextlib.suppress(subprocess.TimeoutExpired):
+            p.communicate(timeout=30)
+        raise
+    res = subprocess.CompletedProcess(cmd, p.returncode, out, err)
     if res.returncode != 0:
         raise RuntimeError(f"{what or cmd[0]} failed ({res.returncode}): {(res.stderr or res.stdout)[-2500:]}")
     return res.stdout

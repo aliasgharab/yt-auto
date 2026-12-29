@@ -25,11 +25,15 @@ This Short publishes automatically if you pass it, so judge it against the chann
   knees, a prop floating away from the hand that holds it, garbled shapes, black or frozen frames
 - more than one red ring, or a red ring around something that is not the trick object
 - anything that looks like a real person's photo/likeness or a known cartoon/brand character or logo
-- a frame that clearly shows something unrelated to the line being spoken
+- the wrong subject: what fills the frame is a sign, wall, table edge or bystander while the line is about someone or
+  something else, or the thing the line is about is hidden behind another object
+- a sign or label the line needs that is cut off, mirrored, or under the caption
+- a character that is half transparent (a ghost), or an object sliding across its face
 A hand on the mouth or ear in front of the face is a normal gesture, unless it hides the eyes or brows.
 Motion blur, depth of field, haze, roll and fast camera moves are intended. Do not report taste.
 
 Severity: "fail" = would embarrass the channel (caption over a face, anything drawn across a face's eyes or
-brows, garbled or broken figures, a copied character or logo, an empty or black frame). "warn" = noticeable but
+brows, garbled or broken figures, a copied character or logo, an empty or black frame, a main character that is see-through or
+hidden behind an object, the wrong subject in two or more frames). "warn" = noticeable but
 minor. This Short publishes on a pass OR a warn, so anything you would not want public is a fail.
 verdict = "fail" if any fail issue, else "warn" if any warn issue, else "pass".
