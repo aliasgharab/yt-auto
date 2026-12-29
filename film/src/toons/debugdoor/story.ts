@@ -117,7 +117,7 @@ const MO_L = L(-1.2, 0, 0.7), AD_L = L(1.9, 0, -1.3), OP_L = L(0.4, 0, 2.0), JUD
 const ST_L: V3[] = [L(-1.6, 0, 1.9), L(-2.4, 0, 2.3), L(-3.4, 0, 2.0)];
 const ST_BACK: V3[] = [L(-0.5, 0, 2.4), L(-1.3, 0, 2.9), L(-2.4, 0, 2.7)];
 const OP_M = Mp(1.0, 0, 1.2), AD_M = Mp(-1.2, 0, 1.5);
-const COOK = Dv(-0.4, 0, -1.2), DRIVER = Dv(2.0, 0, 2.5), POST = Dv(1.4, 1.5, 1.7);
+const COOK = Dv(-0.4, 0, -1.2), DRIVER = Dv(1.2, 0, 2.5), POST = Dv(1.4, 1.5, 1.7);
 const SCR_N = N(0, 0.99 + 0.23 * HERO_TERM.s, HERO_TERM.z + 0.236 * HERO_TERM.s);          // centre of the big screen
 SCR_N[0] = NIGHT[0];
 const RING_C: V3 = [SCR_N[0] - 0.116, 1.515, SCR_N[2] + 0.004];                              // the TO: line
@@ -167,7 +167,7 @@ const SHOTS: Shot[] = [
   // "and thousands of computers obeyed": pull back, the swarm
   sh(98, MOH_N, {Y: 940, R: 82, fov: 46, az: -10, el: 5, roll: 1}, {move: 14, drift: {pos: [0.05, 0.05, -0.3], roll: -1}}),
   // CONTEXT (lab): whip in, macro on the admin's mug, then the pull-back reveal
-  sh(149, [AD_L[0] + 0.45, 1.25, AD_L[2]], {Y: 900, R: 170, r: 0.14, fov: 34, az: -12, el: 2, roll: 1}, {move: 24, ease: 'smooth'}),
+  sh(149, [AD_L[0] + 0.45, 1.25, AD_L[2]], {Y: 900, R: 170, r: 0.14, fov: 34, az: -12, el: 2, roll: 1}, {move: 8, ease: 'linear'}),
   sh(211, L(0.0, 1.3, 0.0), {Y: 900, R: 78, r: 0.25, fov: 50, az: 6, el: 6, roll: -1}, {move: 16, ease: 'smooth', drift: {pos: [0.1, 0, -0.4], roll: 1}}),
   // "Robert Morris, a Cornell student": orbit round Morris and his floppy
   sh(287, MOH_L, {Y: 920, R: 200, fov: 38, az: -28, el: 2, roll: 1}, {move: 12, drift: {orbit: 12}}),
@@ -189,21 +189,21 @@ const SHOTS: Shot[] = [
   sh(878, Mp(0.0, 1.4, -1.0), {Y: 940, R: 62, r: 0.25, fov: 52, az: 6, el: 5, roll: -1}, {move: 16, ease: 'smooth', drift: {pos: [-0.2, 0, -0.5], roll: 1}}),
   sh(946, OPH_M, {Y: 900, R: 205, fov: 38, az: 10, el: 1, roll: 1}, {move: 12, drift: {orbit: -8}}),
   // YOU SEE (night): whip to the TO: line, the red ring, the x-ray dive, back to the keys
-  sh(984, RING_C, {Y: 900, R: 240, r: 0.2, fov: 34, az: 4, el: 1, roll: 0}, {move: 24, ease: 'smooth', drift: {pos: [0.02, 0, -0.1], orbit: 5}}),
+  sh(984, RING_C, {Y: 900, R: 240, r: 0.2, fov: 34, az: 4, el: 1, roll: 0}, {move: 8, ease: 'linear', drift: {pos: [0.02, 0, -0.1], orbit: 5}}),
   sh(1030, RING_C, {Y: 900, R: 285, r: 0.2, fov: 30, az: -26, el: 3, roll: 1}, {move: 12, drift: {pos: [0, 0, -0.15], orbit: 12}}),
   sh(1072, MOH_N, {Y: 940, R: 160, fov: 40, az: 18, el: 2, roll: -1}, {move: 14, drift: {orbit: -10}}),
   // the analogy (drive-through): whip, wide with the cars, then the whisper and the flip
-  sh(1100, [0.6, 1.4, 0.0].map((v, i) => v + DRIVE[i]) as V3, {Y: 940, R: 70, r: 0.25, fov: 48, az: -8, el: 4, roll: 1}, {move: 24, ease: 'smooth', drift: {pos: [0.2, 0, -0.5], roll: -1}}),
+  sh(1100, [0.6, 1.4, 0.0].map((v, i) => v + DRIVE[i]) as V3, {Y: 940, R: 70, r: 0.25, fov: 48, az: -8, el: 4, roll: 1}, {move: 8, ease: 'linear', drift: {pos: [0.2, 0, -0.5], roll: -1}}),
   sh(1156, [(COOK[0] + DRIVER[0]) / 2, 1.45, 0.4].map((v, i) => (i === 0 ? v : v)) as V3, {Y: 940, R: 76, r: 0.25, fov: 46, az: 6, el: 3, roll: -1}, {move: 12, drift: {pos: [0, 0, -0.4], orbit: 8}}),
   // ESCALATION (lab): whip, macro on the terminal and the worm, the copies
-  sh(1198, L(-0.4, 1.35, -2.8), {Y: 900, R: 190, r: 0.25, fov: 34, az: -12, el: 2, roll: 1}, {move: 24, ease: 'smooth', drift: {orbit: -6}}),
+  sh(1198, L(-0.4, 1.35, -2.8), {Y: 900, R: 190, r: 0.25, fov: 34, az: -12, el: 2, roll: 1}, {move: 8, ease: 'linear', drift: {orbit: -6}}),
   sh(1262, OPH_L, {Y: 900, R: 190, fov: 38, az: -14, el: 2, roll: -1}, {move: 12, drift: {orbit: 8}}),
   sh(1288, L(-0.5, 1.3, -2.6), {Y: 920, R: 120, r: 0.35, fov: 40, az: -18, el: 3, roll: 1}, {move: 12, drift: {pos: [0, 0, -0.3], orbit: 8}}),
   // "Copies pile up. Machines choke.": the pile, tilt up to the students
   sh(1368, PILE_A, {Y: 900, R: 200, r: 0.35, fov: 38, az: 10, el: -8, roll: 0}, {move: 12, drift: {pos: [0, 0.1, -0.1]}}),
   sh(1399, S1H, {Y: 900, R: 175, fov: 38, az: 8, el: 4, roll: 1}, {move: 14, drift: {orbit: 8}}),
   // TWIST (court): hard cut, the gavel, the stunned admin
-  sh(CUT2, MOH_C, {Y: 930, R: 160, fov: 40, az: 12, el: 2, roll: -1}, {cut: true, move: 0, drift: {orbit: 8}}),
+  sh(CUT2, MOH_C, {Y: 930, R: 160, fov: 38, az: 12, el: 2, roll: -1}, {cut: true, move: 0, drift: {orbit: 8}}),
   sh(1484, [-2.0, 1.35, -0.7].map((v, i) => v + LAB[i]) as V3, {Y: 940, R: 88, r: 0.25, fov: 44, az: 8, el: 4, roll: 1}, {move: 12, drift: {pos: [0, 0, -0.3]}}),
   sh(1509, ADH_C, {Y: 900, R: 190, fov: 38, az: -12, el: 2, roll: -1}, {move: 12, drift: {orbit: 8}}),
   // "three years probation, four hundred hours": follow the sweeping, then the whisperers
@@ -227,7 +227,7 @@ function keysFrom(shots: Shot[], end: number): CamKey[] {
       const orb = d.orbit ?? (i % 2 ? 1 : -1) * Math.min(12, 0.22 * (dEnd - from));
       const fwd: V3 = [s.look[0] - s.pos[0], s.look[1] - s.pos[1], s.look[2] - s.pos[2]];
       K.push({f: dEnd, pos: add3(orbitAbout(s.pos, s.look, orb), d.pos ?? lerp3([0, 0, 0], fwd, 0.03)),
-        look: add3(s.look, d.look ?? [0, 0, 0]), fov: s.fov + (d.fov ?? -0.4), roll: (s.roll ?? 0) + (d.roll ?? 0), ease: 'smooth'});
+        look: add3(s.look, d.look ?? [0, 0, 0]), fov: s.fov + (d.fov ?? 0), roll: (s.roll ?? 0) + (d.roll ?? 0), ease: 'smooth'});
     }
   });
   return K;
@@ -343,7 +343,7 @@ function updateWorld(f: number) {
   w.gavel.rotation.z = (1 - E.in(gt)) * 0.9 * (f < B.convicted + 4 ? 1 : 0);
   const sw = sweepAt(f), sweeping = f >= B.his && f < LS(13);
   show(w.broom, sweeping);
-  w.broom.position.set(sw.x + 0.55 + 0.25 * sw.ph, 0, sw.z + 0.1); w.broom.rotation.z = 0.35 + 0.1 * sw.ph;
+  w.broom.position.set(sw.x + 0.45 + 0.25 * sw.ph, 0, sw.z + 0.1); w.broom.rotation.z = -(0.3 + 0.08 * sw.ph);
   w.dust.forEach((d, i) => {
     const ph = ((f - B.his + i * 11) % 40) / 40;
     if (!sweeping) { d.position.set(0, -50, 0); return; }
@@ -417,9 +417,10 @@ function actors(f: number, sec: number): Actor[] {
       armL: laugh ? 'hip' : 'hang', lean: laugh ? sine(f, 14, 6) : 0, look: -0.4}, f, 4));
     // students: nod, chuckle, back away from the pile, whisper, wide-eyed
     const sideOf = (i: number): V3 => f < B.copies10 + 18 ? ST_L[i] : f < CUT2 ? lerp3(ST_L[i], ST_BACK[i], E.smooth(ramp(f, B.copies10 + 18, B.choke + 16))) : ST_L[i];
-    if (f < CUT2 - 1 || f >= B.his) {
+    if ((f < CUT2 - 1 && (f < 392 || f >= 472)) || f >= B.his) {
       const back = f >= B.copies10 + 18 && f < CUT2;
       ['sa', 'sb', 'sc'].forEach((id, i) => {
+        if (i === 1 && f >= B.his && f < 1640) return;       // sb stands off-screen behind the lens here: spawning him mid-fade flickered
         const t = f >= B.copies10 + 18 && f < CUT2 ? E.smooth(ramp(f, B.copies10 + 18, B.choke + 16)) : 0;
         const mv = back && t > 0 && t < 1;
         const whisper = f >= B.service - 40 && f < LS(13) && i < 2;
@@ -441,13 +442,13 @@ function actors(f: number, sec: number): Actor[] {
         lean: sweeping ? 4 + 3 * Math.sin(f * 0.2) : 0}, f, 1));
     }
     // operator: glances at Morris, groans at the copies
-    if (f < CUT2 - 1) {
+    if (f < CUT2 - 1 && (f < 548 || f >= 1198)) {
       const glance = f >= LS(2) && f < B.crawls;
       const opEx = at<Pose['expr']>([[0, 'neutral'], [LS(2), 'think'], [B.asks, 'worried'], [B.infected, 'shock'], [B.copies9, 'bored'], [B.choke, 'worried']], f);
       out.push(actor('operator', OP_L, {expr: opEx, armR: 'hip', armL: f >= B.copies9 ? 'up' : 'hang', look: glance ? -0.9 : 0.2, lean: f >= B.copies9 ? sine(f, 30, 3) : 0}, f, 8));
     }
     // the judge, behind the bench
-    if (f >= CUT2 && f < LS(13)) {
+    if (f >= CUT2 && f < 1570) {
       const hit = f >= B.convicted - 7 && f < B.convicted + 6;
       out.push(actor('judge', JUDGE, {expr: at<Pose['expr']>([[0, 'deadpan'], [B.convicted - 6, 'angry'], [B.act, 'deadpan']], f), armR: f < B.convicted + 4 ? 'up' : 'hold', armL: 'hold',
         look: 0.5, talk: f < B.convicted ? talk(f, B.first, B.convicted) * 0.4 : 0, lean: hit ? 3 : 0}, f, 9));
