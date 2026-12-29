@@ -84,3 +84,12 @@ def test_rig_pose_blends_turn_smoothly():
                          capture_output=True, text=True, timeout=300)
     assert res.returncode == 0, res.stdout + res.stderr
     assert "OK:" in res.stdout
+
+
+@pytest.mark.skipif(not shutil.which("node") or not (FILM / "node_modules" / "esbuild").exists(),
+                    reason="needs node and film/node_modules/esbuild")
+def test_reference_short_has_no_arm_jumps():
+    """New Shorts copy phreak's cast wiring: if its arms snap, theirs do too."""
+    res = subprocess.run(["node", "scripts/toon_joints.mjs", "phreak"], cwd=FILM,
+                         capture_output=True, text=True, timeout=300)
+    assert res.returncode == 0, res.stdout + res.stderr

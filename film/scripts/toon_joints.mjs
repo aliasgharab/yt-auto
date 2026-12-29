@@ -47,6 +47,13 @@ if (arg === '--rig') {
 const S = await load(join(FILM, 'src/toons', arg, 'story.ts'), arg);
 const short = Object.values(S).find((v) => v && typeof v.frame === 'function');
 if (!short) { console.error(`${arg}: no exported Short with frame(f)`); process.exit(2); }
+// a render tab may start at any frame: the first frame ever drawn must equal the same frame drawn later
+const drawn = (f) => JSON.stringify(short.frame(f).actors.map((a) => [a.key, a.x, a.y, a.z, a.alpha ?? 1]));
+const START = Math.floor(S.DURATION * 0.36), first = drawn(START);
+if (first !== drawn(START)) {
+  console.log(`arm-jump  frame ${START} differs the second time it is drawn: work makeArms/makeFades out before touching shared state (see rawActors in the reference)\n\n1 arm jumps over ${S.DURATION} frames`);
+  process.exit(1);
+}
 const jumps = [];
 let prev = new Map();
 for (let f = 0; f < S.DURATION; f++) {

@@ -38,7 +38,8 @@ DO
    on this machine and the pipeline renders and gates the full video right after you finish. The gate's limits: hard
    cuts <= 2 (an uncovered jump between two sets counts as one), roll flip p99 <= 4 deg/frame, camera shake <= 1.2 px/frame and <= 4.5 in the worst 2 s (calm the
    camera via the kit defaults; fade culled actors with `alpha`, never pop them).
-   If you touched arms, `node scripts/toon_joints.mjs $slug` shows arms that snap.
+   If you touched arms, `node scripts/toon_joints.mjs $slug` shows arms that snap
+   (fix: wire up `makeArms` from `src/toon/cast.ts` as `src/toons/$reference/story.ts` does, or use `arm()`).
 GPU RULE: `--gl=$gl` only (CPU: llvmpipe on the CI runner, swangle elsewhere); never any other `--gl` mode.
 TIME: about $minutes minutes; fix the listed problems only. RENDERS RUN IN THE FOREGROUND: each render or
 stills command is ONE Bash call you wait for. Never `ScheduleWakeup`, `Monitor`, or poll with `pgrep`/`while`

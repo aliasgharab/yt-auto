@@ -50,9 +50,9 @@ We match the craft bar; the cast, sets, stories and sound are always our own.
   whistle, think, angry, sly, deadpan, wink, bored.
 - Arm poses (`Arm`, no others exist): hang, hip, up, wave, point, mouth, ear, shrug, cross, hold, lean. The kit
   knows each pose's elbow; `mouth` and `ear` put the hand in front of the face.
-- **Arms turn, never snap**: change arm poses with the kit's eased timeline,
-  `{...arm('R', [[0, 'hang'], [B.reveal - 3, 'point']], f)}` (8 frames by default), never with a bare
-  `armR: cond ? 'up' : 'hang'` (older Shorts, the reference included, do that: don't copy it). A gesture
+- **Arms turn, never snap**: keep the reference's `makeArms` wiring (`easedArms` in `actor()`), then just name the
+  pose an arm wants, `armR: cond ? 'up' : 'hang'`: every switch becomes an 8-frame movement. `arm('R', [[0, 'hang'],
+  [B.reveal - 3, 'point']], f)` does the same for one arm by hand. Shorts older than the reference snap: don't copy those. A gesture
   that repeats (a wave, a laugh) blends `armR` -> `armR2` with `mixR` 0..1 as a sine of 15+ frames per cycle
   between two NEARBY poses (up/wave, hold/hip, point/wave); never quantise a blend coarser than 0.02.
   `node scripts/toon_joints.mjs <slug>` lists every arm that snaps.

@@ -66,11 +66,46 @@ export const armJoints = (a: Arm, b?: Arm, t = 0): {el: Pt; hand: Pt} => {
   return {el, hand: [el[0] + f * Math.cos(fo), el[1] + f * Math.sin(fo)]};
 };
 /** Eased arm timeline: [[frame, pose], ...] -> the pose at f, turning into each new pose over `ease` frames that start at
- *  its frame. Spread it: {...arm('R', [[0, 'hang'], [B.reveal - 3, 'point']], f)}. Never switch arm poses with a bare ternary. */
+ *  its frame. Spread it: {...arm('R', [[0, 'hang'], [B.reveal - 3, 'point']], f)}. Without makeArms below, never switch arm poses with a bare ternary. */
 export const arm = (side: 'L' | 'R', tl: [number, Arm][], f: number, ease = 8): Partial<Pose> => {
   let i = 0; tl.forEach(([k], n) => { if (f >= k) i = n; });
   const t = i ? Math.min(1, (f - tl[i][0] + 1) / ease) : 1, m = t * t * (3 - 2 * t), from = tl[Math.max(0, i - 1)][1], to = tl[i][1];
   return side === 'L' ? {armL: from, armL2: to, mixL: m} : {armR: from, armR2: to, mixR: m};
+};
+
+export type ArmTarget = {key: string; p: [number, number, number]; pose: Pose};
+/** Turns pose switches into movement for a whole Short, worked out once. `posesAt(f)` = every character of frame f with the
+ *  arms it WANTS; the result gives the arms to draw. A switch takes `ease` frames; one that comes sooner waits for the turn
+ *  before it. A character that appears, or jumps to another place, starts in its pose. An arm the Short blends itself
+ *  (armL2/armR2) is left alone. */
+export const makeArms = (duration: number, posesAt: (f: number) => ArmTarget[], ease = 8) => {
+  type Turn = {from: Arm; to: Arm; n: number};
+  let all: Map<string, Partial<Pose>>[] | null = null;
+  return (key: string, f: number): Partial<Pose> => {
+    if (!all) {
+      const frames: Map<string, Partial<Pose>>[] = [];
+      let live = new Map<string, {p: number[]; L: Turn; R: Turn}>();
+      for (let g = 0; g < duration; g++) {
+        const now: typeof live = new Map(), res = new Map<string, Partial<Pose>>();
+        for (const {key: k, p, pose} of posesAt(g)) {
+          const was = live.get(k), kept = was && Math.hypot(...p.map((v, i) => v - was.p[i])) <= 0.4 ? was : null;
+          const next = (want: Arm, t?: Turn): Turn => !t ? {from: want, to: want, n: ease}
+            : t.n < ease ? {...t, n: t.n + 1} : t.to !== want ? {from: t.to, to: want, n: 1} : t;
+          const L = next(pose.armL ?? 'hang', kept?.L), R = next(pose.armR ?? 'hang', kept?.R);
+          const mix = ({n}: Turn) => { const t = n / ease; return t * t * (3 - 2 * t); };
+          const turning = (t: Turn) => t.from !== t.to && t.n < ease;
+          now.set(k, {p, L, R});
+          res.set(k, {
+            ...(pose.armL2 ? {} : turning(L) ? {armL: L.from, armL2: L.to, mixL: mix(L)} : {armL: L.to}),
+            ...(pose.armR2 ? {} : turning(R) ? {armR: R.from, armR2: R.to, mixR: mix(R)} : {armR: R.to}),
+          });
+        }
+        live = now; frames.push(res);
+      }
+      all = frames;
+    }
+    return all[Math.max(0, Math.min(duration - 1, Math.round(f)))].get(key) ?? {};
+  };
 };
 
 // ---------- primitives ----------
