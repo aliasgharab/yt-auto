@@ -157,7 +157,7 @@ const SHOTS: Shot[] = [
   macro(668, WATCH, [0, 0.1, 3.0], 36, 1, 11, {pos: [0.1, 0.05, -0.1]}),
   face(700, hd(DAN_L, 'dan'), {X: 470, Y: 890, R: 205, fov: 38, az: -14, el: 1, roll: -1}, 12),
   // L6
-  macro(752, KEYB, [0.9, 0.9, 4.2], 38, 1, 12, {pos: [-0.1, 0, -0.1]}),
+  face(752, hd(DAN_L, 'dan'), {X: 560, Y: 900, R: 175, fov: 38, az: 16, el: 1, roll: 1}, 12),                 // Dan types the fake address
   face(800, hd(SKEP_L, 'skeptic'), {X: 540, Y: 880, R: 150, fov: 40, az: 8, el: 1, roll: 1}, 12),
   // L7: the toy street
   {f: 822, pos: [NET[0] + 8.5, 1.5, 3.2], look: [NB_NET[0] + 1.5, 0.9, -1.8], fov: 36, roll: 1, move: 9, drift: {pos: [-1.2, 0.1, -0.4], orbit: -6}},
@@ -171,15 +171,15 @@ const SHOTS: Shot[] = [
   face(1062, hd(BOSS_D, 'boss'), {X: 520, Y: 880, R: 150, fov: 40, az: 6, el: 1, roll: 1}, 12),
   macro(1092, [DESK[0], 0.85, -2.2], [0.3, 0.5, 3.5], 36, -1, 11, {pos: [0, 0, -0.1]}),                         // the new race
   // L10: the glass boardroom
-  face(1114, hd(Bd(-2.0, -3.4), 'crowd'), {X: 540, Y: 880, R: 105, fov: 44, az: 22, el: 2, roll: 1}, 14, {orbit: 12}),
+  face(1114, hd(Bd(-2.0, -3.4), 'crowd'), {X: 540, Y: 880, R: 105, fov: 44, az: 6, el: 10, roll: 1}, 14, {orbit: 12}),
   face(1172, hd(BOSS_B, 'boss'), {X: 540, Y: 880, R: 175, fov: 40, az: 10, el: 1, roll: -1}, 12),
   // L11
   face(1237, hd(DAN_B, 'dan'), {X: 700, Y: 900, R: 120, fov: 44, az: -12, el: 3, roll: -1}, 12),
   macro(1280, WB, [0.5, -0.3, 5.5], 42, 1, 12, {pos: [-0.1, 0, -0.1]}),
   macro(1306, BTN, [0.8, 0.9, 3.4], 36, -1, 10, {pos: [0, 0, -0.1]}),
-  face(1336, hd(DAN_B, 'dan'), {X: 540, Y: 880, R: 200, fov: 38, az: -16, el: 1, roll: 1}, 12),
+  face(1336, hd(DAN_B, 'dan'), {X: 540, Y: 880, R: 200, fov: 38, az: -4, el: 1, roll: 1}, 12),
   // L12: the ONE red ring, then the x-ray dive into the page
-  macro(1346, NBD, [0.4, 0.1, 6.6], 42, -1, 14, {pos: [0.1, 0, 0.1]}),
+  macro(1346, NBD, [0.4, 0.1, 6.6], 42, -1, 20, {pos: [0.1, 0, 0.1]}),
   macro(1378, [NB_DESK[0], NBD[1] - 0.1, NB_DESK[2]], [0.3, 0.2, 3.0], 34, 1, 9, {pos: [0, 0, -0.1]}),
   face(1428, clerkHead, {X: 540, Y: 870, R: 180, fov: 38, az: -14, el: 1, roll: -1}, 12),
   // L13: the analogy
@@ -189,10 +189,12 @@ const SHOTS: Shot[] = [
   // L14: the biggest spectacle
   {f: 1592, pos: [BANK[0] + 0.5, 2.6, 5.8], look: [BANK[0], 2.4, BANK[2] + 2.0], fov: 46, roll: -1, move: 14, drift: {pos: [0, 0.3, -0.5]}},
   {f: 1624, pos: [BANK[0] - 0.6, 1.5, BANK[2] + 5.8], look: [BANK[0], 1.9, BANK[2] + 1.0], fov: 40, roll: 1, move: 12, drift: {pos: [0.2, 0.05, -0.8]}},
-  {f: 1652, pos: [BANK[0] + 0.05, 1.5, BANK[2] + 1.9], look: [BANK[0], 1.35, BANK[2] - 1.4], fov: 38, roll: 0, move: 14, drift: {pos: [0, 0, -0.15]}},
+  {f: 1652, pos: [BANK[0] + 1.5, 1.9, BANK[2] + 6.2], look: [BANK[0] - 0.2, 1.6, BANK[2] + 0.6], fov: 40, roll: 0, move: 14, drift: {pos: [-0.3, 0, -0.9]}},
 ];
+const SOFT = new Set([584, 700, 1062, 1306, 1346]);
 function keysFrom(shots: Shot[], end: number): CamKey[] {
   const K: CamKey[] = [];
+  shots = shots.map((s) => (SOFT.has(s.f) ? {...s, ease: 'smooth' as EaseName, move: Math.max(s.move ?? 16, 24)} : s));
   shots.forEach((s, i) => {
     const next = shots[i + 1], nf = next ? next.f : end;
     const arrive = s.f + (s.move === 0 ? 0 : Math.max(s.move ?? 16, 16));
@@ -316,7 +318,7 @@ function updateWorld(f: number) {
   show(nn.fake, false);
   const dr = E.smooth(ramp(f, B.swings - 2, B.swings + 22));
   w.door.rotation.y = -1.9 * dr;
-  (w.doorLight.material as THREE.MeshBasicMaterial).opacity = 0.9 * dr; w.doorLight.visible = dr > 0.02;
+  (w.doorLight.material as THREE.MeshBasicMaterial).opacity = 0.3 * dr; w.doorLight.visible = dr > 0.02;
   w.bills.forEach((b, i) => {
     const t = (f - (B.swings + 6 + i * 2)) / 30;
     if (t < 0 || t > 1.8) { b.position.set(0, -50, 0); return; }
@@ -367,7 +369,7 @@ function actors(f: number, sec: Section): Actor[] {
     if (f >= B.its - 4) { const sw = walkTo(D(5.0, 1.4), STR_D, B.its - 4, B.sticky - 8, f);
       out.push(actor('stranger', sw.p, {expr: f >= B.sticky - 6 ? 'sly' : 'neutral', walk: sw.w, armL: f >= B.number ? 'hip' : 'hang', armR: f >= B.sticky ? 'point' : 'hang', look: -0.6}, f, 8)); }
   } else if (sec === 'board') {
-    const slots = [Bd(-2.0, -3.4), Bd(-0.4, -3.4), Bd(1.2, -3.4), Bd(2.2, -3.0)], ids = ['crowd', 'crowd2', 'crowd3', 'skeptic'];
+    const slots = [Bd(-2.0, -3.4), Bd(-0.4, -3.4), Bd(1.2, -3.4), Bd(5.1, -3.0)], ids = ['crowd', 'crowd2', 'crowd3', 'skeptic'];
     ids.forEach((id, i) => {
       const w0 = B.weeks + i * 12, wk = walkTo(Bd(-8.5 + i * 0.6, -2.4), slots[i], w0, w0 + 70, f);
       const press = f >= B.everyone + 12 && f < B.everyone + 34;
@@ -404,7 +406,7 @@ const cast = (f: number): {acts: Actor[]; hs: Head[]} => {
 };
 /** heads on screen at f (world centre + radius): film/scripts/toon_faces.mjs checks captions and edges with it */
 export function heads(f: number): Head[] { return cast(f).hs; }
-void BUTTON; void NB_NET; void lensFor;
+void BUTTON; void NB_NET; void KEYB; void lensFor;
 export const FAKEPAGE = {
   build: (e: Parameters<typeof buildWorld>[0]) => { W = buildWorld(e); return updateWorld; },
   frame: (f: number): FrameState => {

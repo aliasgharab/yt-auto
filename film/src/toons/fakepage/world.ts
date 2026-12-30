@@ -184,7 +184,7 @@ export function buildWorld(e: ToonEngine): World {
   const tbl = grp([0, 0, -1.0], br); box(tbl, 7.2, 0.16, 2.4, M.oak, 0, 0.86, 0); for (const x of [-3.2, 3.2]) box(tbl, 0.3, 0.8, 1.6, M.dark, x, 0.4, 0);
   const chairs: THREE.Object3D[] = [];
   for (let i = 0; i < 8; i++) { const c = grp(i < 4 ? [-3.0 + i * 2.0, 0, 1.0] : [i < 6 ? -4.6 : 4.6, 0, -1.0 + (i % 2) * 1.1], br); box(c, 0.8, 0.12, 0.8, T('#3a3a52'), 0, 0.55, 0); box(c, 0.8, 0.5, 0.1, T('#3a3a52'), 0, 0.95, 0.4); cyl(c, 0.05, 0.5, M.metal, 0, 0.27, 0); chairs.push(c); }
-  for (const x of [-2.2, 1.0, 3.0]) { const lp = grp([x, 1.0, -0.2], br); box(lp, 0.6, 0.04, 0.42, M.gray, 0, 0, 0); const lid = box(lp, 0.6, 0.1, 0.04, M.gray, 0, 0.05, -0.2); lid.rotation.x = -0.2; }
+  for (const x of [] as number[]) { const lp = grp([x, 1.0, -0.2], br); box(lp, 0.6, 0.04, 0.42, M.gray, 0, 0, 0); const lid = box(lp, 0.6, 0.1, 0.04, M.gray, 0, 0.05, -0.2); lid.rotation.x = -0.2; }
   { const pj = grp([-0.9, 0.94, -1.0], br); cyl(pj, 0.12, 0.2, T('#a8d8f0', {transparent: true, opacity: 0.55}), 0, 0.2, 0); }
   const clock = grp([-5.2, 3.7, -5.3], br); cyl(clock, 0.5, 0.08, M.light, 0, 0, 0, 28).rotation.x = Math.PI / 2; const clockHand = grp([0, 0, 0.07], clock); box(clockHand, 0.05, 0.4, 0.03, M.dark, 0, 0.18, 0, false);
   const patchBoard = board(br, 'PATCH DAY', -2.6, 3.0, -5.25, 3.2, 0.95, {bg: '#fbfbf6', fg: '#2f5fb0', border: '#2f5fb0'});
