@@ -1,0 +1,125 @@
+{
+ "duration": 56.47,
+ "lines": [
+  {
+   "text": "He asked the internet for a page that doesn't exist, and nearly stole every bank.",
+   "start": 0.0,
+   "end": 4.33,
+   "startFrame": 0,
+   "endFrame": 130,
+   "take": 0
+  },
+  {
+   "text": "Two thousand eight. Dan Kaminsky finds a crack in the internet's phone book.",
+   "start": 4.4,
+   "end": 7.93,
+   "startFrame": 132,
+   "endFrame": 238,
+   "take": 0
+  },
+  {
+   "text": "Every provider keeps a notebook of addresses. Ask once, and it remembers for hours.",
+   "start": 8.0,
+   "end": 12.91,
+   "startFrame": 240,
+   "endFrame": 387,
+   "take": 0
+  },
+  {
+   "text": "Engineers laugh. \"Hack a notebook? Good luck, genius.\"",
+   "start": 12.98,
+   "end": 16.7,
+   "startFrame": 389,
+   "endFrame": 501,
+   "take": 0
+  },
+  {
+   "text": "A forger must guess a secret number first. One in sixty-five thousand.",
+   "start": 16.77,
+   "end": 20.85,
+   "startFrame": 503,
+   "endFrame": 626,
+   "take": 0
+  },
+  {
+   "text": "The boss shrugs. \"You'd need years of guessing.\"",
+   "start": 20.92,
+   "end": 23.62,
+   "startFrame": 628,
+   "endFrame": 709,
+   "take": 0
+  },
+  {
+   "text": "Dan stays calm. Then one night, he types a fake address.",
+   "start": 23.69,
+   "end": 27.32,
+   "startFrame": 711,
+   "endFrame": 820,
+   "take": 0
+  },
+  {
+   "text": "Then another. Then thousands, every second.",
+   "start": 27.39,
+   "end": 30.05,
+   "startFrame": 822,
+   "endFrame": 902,
+   "take": 1
+  },
+  {
+   "text": "Wait, why would a fake page break a real bank?",
+   "start": 30.12,
+   "end": 32.87,
+   "startFrame": 904,
+   "endFrame": 986,
+   "take": 0
+  },
+  {
+   "text": "Because the notebook has never seen it. So every guess is a brand new race.",
+   "start": 32.94,
+   "end": 37.07,
+   "startFrame": 988,
+   "endFrame": 1112,
+   "take": 0
+  },
+  {
+   "text": "Weeks later, he quietly flies in rivals from every big tech company.",
+   "start": 37.14,
+   "end": 41.16,
+   "startFrame": 1114,
+   "endFrame": 1235,
+   "take": 0
+  },
+  {
+   "text": "Secret meeting. Secret patch. Everyone fixes it the same day.",
+   "start": 41.23,
+   "end": 44.99,
+   "startFrame": 1237,
+   "endFrame": 1350,
+   "take": 0
+  },
+  {
+   "text": "You see, the forged reply also says, I run the bank's whole address book.",
+   "start": 45.06,
+   "end": 49.45,
+   "startFrame": 1352,
+   "endFrame": 1484,
+   "take": 0
+  },
+  {
+   "text": "It's like a receptionist who trusts any sticky note with the right number.",
+   "start": 49.52,
+   "end": 53.01,
+   "startFrame": 1486,
+   "endFrame": 1590,
+   "take": 0
+  },
+  {
+   "text": "And the bank's front door swings open onto a stranger's empty room.",
+   "start": 53.08,
+   "end": 56.4,
+   "startFrame": 1592,
+   "endFrame": 1692,
+   "take": 0
+  }
+ ]
+}

@@ -1,0 +1,75 @@
+{
+  "voice": {
+    "ref": "tools/voice/refs/storyteller.wav",
+    "exaggeration": 0.72,
+    "cfg_weight": 0.32
+  },
+  "captions": {
+    "merge": {
+      "two thousand eight": "2008",
+      "sixty-five thousand": "65,000"
+    }
+  },
+  "lines": [
+    {
+      "text": "He asked the internet for a page that doesn't exist, and nearly stole every bank.",
+      "pause": 0.07
+    },
+    {
+      "text": "Two thousand eight. Dan Kaminsky finds a crack in the internet's phone book.",
+      "pause": 0.07
+    },
+    {
+      "text": "Every provider keeps a notebook of addresses. Ask once, and it remembers for hours.",
+      "pause": 0.07
+    },
+    {
+      "text": "Engineers laugh. \"Hack a notebook? Good luck, genius.\"",
+      "pause": 0.07
+    },
+    {
+      "text": "A forger must guess a secret number first. One in sixty-five thousand.",
+      "pause": 0.07
+    },
+    {
+      "text": "The boss shrugs. \"You'd need years of guessing.\"",
+      "pause": 0.07
+    },
+    {
+      "text": "Dan stays calm. Then one night, he types a fake address.",
+      "pause": 0.07
+    },
+    {
+      "text": "Then another. Then thousands, every second.",
+      "pause": 0.07
+    },
+    {
+      "text": "Wait, why would a fake page break a real bank?",
+      "pause": 0.07
+    },
+    {
+      "text": "Because the notebook has never seen it. So every guess is a brand new race.",
+      "pause": 0.07
+    },
+    {
+      "text": "Weeks later, he quietly flies in rivals from every big tech company.",
+      "pause": 0.07
+    },
+    {
+      "text": "Secret meeting. Secret patch. Everyone fixes it the same day.",
+      "pause": 0.07
+    },
+    {
+      "text": "You see, the forged reply also says, I run the bank's whole address book.",
+      "pause": 0.07
+    },
+    {
+      "text": "It's like a receptionist who trusts any sticky note with the right number.",
+      "pause": 0.07
+    },
+    {
+      "text": "And the bank's front door swings open onto a stranger's empty room.",
+      "pause": 0.07
+    }
+  ]
+}
