@@ -2461,6 +2461,83 @@ def debugdoor():
     return mix * 0.9
 
 
+def fakepage():
+    """Fake page, real bank: a light ukulele-ish bed at 120 bpm (D-A-Bm-G), brighter chords at the twist, SFX on the words."""
+    cue, lines = cues('fakepage')
+    F = lambda fr: fr / FPS  # noqa: E731
+    end = lines[-1]['endFrame'] + 30
+    total = end / FPS + 0.3
+    twist = F(cue(9, 'because') - 4)
+    music = bed(total, 120, ['D', 'A', 'Bm', 'G'], bright_from=F(cue(12, 'you')),
+                sections=[(F(cue(3, 'engineers')), ['Bm', 'G', 'D', 'A']), (twist, ['Em', 'A', 'D', 'Bm']), (F(cue(10, 'weeks')), ['G', 'D', 'A', 'Bm'])])
+    fx = np.zeros_like(music)
+    hit_ = lambda fr, sig, v: add(fx, sig, F(fr), v)  # noqa: E731
+    for k in range(5):                                                         # typing at the keyboard
+        hit_(8 + k * 9, click(), 0.4)
+    hit_(cue(0, 'exist') + 2, hit(), 0.6)                                       # the bank door cracks
+    add(fx, whoosh(0.35), F(cue(0, 'exist') - 4) - 0.1, 0.45)
+    hit_(cue(0, 'stole'), boing(0.4, 320, 160), 0.4)                            # the spit take
+    add(fx, whoosh(0.4), F(cue(1, '2008') - 14) - 0.1, 0.6)                     # wipe to the desk
+    hit_(cue(1, 'kaminsky'), glock(1568, 0.6), 0.3)
+    hit_(cue(1, 'crack'), pizz(220, 0.5), 0.5)
+    hit_(cue(2, 'every') - 2, step(), 0.3)
+    for k in range(5):
+        hit_(cue(2, 'addresses') - 12 + k * 4, click(), 0.35)                  # pen scratches
+    hit_(cue(2, 'ask'), thud(120), 0.5)                                         # cover closes
+    hit_(cue(2, 'ask') + 2, glock(2093, 0.5), 0.3)
+    add(fx, whoosh(0.4), F(cue(3, 'engineers') - 16) - 0.1, 0.5)
+    for fr in (cue(3, 'engineers') + 4, cue(3, 'laugh') + 4, cue(3, 'laugh') + 10):
+        hit_(fr, blip(900, 1300, 0.1), 0.25)                                    # snickers
+    hit_(cue(3, 'hack') - 3, pizz(330, 0.3), 0.4)                               # shoulder tap
+    for k, n in enumerate([880, 988, 880, 784]):
+        hit_(cue(3, 'good') + k * 4, glock(n, 0.4), 0.18)                       # tiny violin
+    add(fx, whoosh(0.4), F(cue(4, 'forger') - 14) - 0.1, 0.5)
+    hit_(cue(4, 'secret') - 2, chime(), 0.35)                                   # sticky note up
+    hit_(cue(4, 'one'), glock(1319, 0.5), 0.25)
+    hit_(cue(5, 'boss') - 4, thud(100), 0.5)                                    # hard cut
+    for fr in range(cue(5, 'shrugs') + 4, cue(5, 'years'), 6):
+        hit_(fr, click(), 0.25)                                                 # watch ticks
+    hit_(cue(5, 'years') + 4, boing(0.4, 200, 110), 0.3)
+    hit_(cue(6, 'types') - 2, click(), 0.8)
+    hit_(cue(6, 'address') + 2, click(), 0.9)                                   # enter
+    hit_(cue(6, 'address') + 4, chime(), 0.3)
+    add(fx, whoosh(0.7), F(cue(7, 'another') - 8) - 0.1, 0.8)                   # speed whip to the street
+    for k in range(18):
+        hit_(cue(7, 'another') + 4 + k * 3, blip(700 + 40 * (k % 5), 1400, 0.06), 0.14)   # packets
+    hit_(cue(8, 'wait') - 2, pizz(262, 0.4), 0.4)
+    hit_(cue(8, 'bank') - 2, glock(1568, 0.5), 0.2)
+    hit_(cue(9, 'because') - 4, pizz(196, 0.6), 0.5)                            # the twist
+    hit_(cue(9, 'never'), boing(0.5, 240, 130), 0.3)
+    add(fx, whoosh(0.35), F(cue(9, 'brand') - 10) - 0.1, 0.4)
+    hit_(cue(9, 'brand'), step(), 0.3)                                          # pen drops
+    for k in range(4):
+        hit_(cue(9, 'race') - 2 + k * 5, blip(500, 900, 0.1), 0.2)              # toy cars
+    add(fx, whoosh(0.5), F(cue(10, 'weeks') - 14) - 0.1, 0.6)
+    for fr in range(cue(10, 'weeks') + 6, cue(10, 'company'), 11):
+        hit_(fr, step(), 0.2)
+    hit_(cue(11, 'secret') - 2, glock(1760, 0.4), 0.25)
+    hit_(cue(11, 'patch'), chime(), 0.3)
+    hit_(cue(11, 'everyone') + 12, register(), 0.5)                             # the big button
+    hit_(cue(11, 'day'), glock(2093, 0.8), 0.3)
+    add(fx, whoosh(0.6, up=False), F(cue(12, 'you') - 10) - 0.1, 0.8)           # x-ray dive
+    hit_(cue(12, 'you'), chime(), 0.5)                                          # the red ring
+    hit_(cue(12, 'forged'), boing(0.45, 150, 260), 0.35)                        # note slides in
+    hit_(cue(12, 'run'), glock(1319, 0.5), 0.25)
+    hit_(cue(13, "it's"), pizz(294, 0.4), 0.4)
+    hit_(cue(13, 'sticky'), click(), 0.7)
+    hit_(cue(13, 'number'), register(), 0.4)
+    add(fx, whoosh(0.5), F(cue(14, 'and') - 12) - 0.1, 0.6)
+    hit_(cue(14, 'swings'), boing(0.7, 120, 220), 0.5)                          # the door swings open
+    hit_(cue(14, 'swings') + 3, chime(), 0.6)
+    for k in range(8):
+        hit_(cue(14, 'swings') + 6 + k * 3, coin(2000 + 150 * k), 0.14)         # bills pour out
+    hit_(cue(14, 'room') + 2, pizz(147, 0.9), 0.5)                              # the empty room
+    mix = music * 0.5 + fx
+    mix = mix[: int(total * SR)]
+    mix /= np.max(np.abs(mix)) + 1e-9
+    return mix * 0.9
+
+
 def save(name, x):
     os.makedirs(OUT, exist_ok=True)
     y = (np.clip(x, -1, 1) * 32767).astype(np.int16)
