@@ -2672,6 +2672,112 @@ def darkradar():
     return mix * 0.9
 
 
+def passfolder():
+    """The Sony hack: a jaunty D-major pluck bed at 104 bpm that turns minor at the red skull and hollow for the wiper."""
+    cue, lines = cues('passfolder')
+    F = lambda fr: fr / FPS  # noqa: E731
+    end = lines[-1]['endFrame'] + 26
+    total = end / FPS + 0.3
+    music = bed(total, 104, ['D', 'Bm', 'G', 'A'], quiet=[(F(cue(19, 'sits')), F(cue(19, 'skull')))],
+                sections=[(F(lines[8]['startFrame']), ['G', 'A', 'Bm', 'A']),                  # the folder: curious
+                          (F(cue(11, 'skull') - 6), ['Bm', 'Em', 'F#m', 'E7']),                # the skull: minor
+                          (F(lines[16]['startFrame']), ['D', 'A', 'Bm', 'G']),                 # the movie earns money: relief
+                          (F(lines[17]['startFrame']), ['Bm', 'F#m', 'Em', 'Bm'])])            # you see: the mechanism, hollow
+    fx = np.zeros_like(music)
+    hit_ = lambda fr, sig, v: add(fx, sig, F(fr), v)  # noqa: E731
+    wh = lambda fr, d=0.4, v=0.4, up=True: add(fx, whoosh(d, up), max(0, F(fr) - 0.1), v)  # noqa: E731
+    # L0 hook: two clicks, the vault door groans open
+    hit_(cue(0, 'password') - 2, click(), 0.8)
+    hit_(cue(0, 'password') + 6, click(), 0.8)
+    wh(22, 0.35, 0.35)
+    hit_(cue(0, 'falls') - 6, boing(0.6, 120, 70), 0.5)
+    hit_(cue(0, 'falls') + 4, chime(), 0.45)
+    # L1-L3 the lobby
+    hit_(cue(1, 'release'), glock(1318.5, 0.6), 0.3)
+    wh(cue(1, 'release') - 4, 0.45, 0.35)
+    hit_(cue(2, 'act'), pizz(147, 0.6), 0.5)
+    for fr in (cue(2, 'war') - 3,):
+        hit_(fr, hit(), 0.4)
+    for k, q in enumerate(['hollywood', 'laughs']):
+        hit_(cue(3, q), boing(0.3, 330 + 60 * k, 220), 0.25)
+    hit_(cue(3, 'guards'), thud(100), 0.5)
+    hit_(cue(3, 'gift'), register(), 0.3)
+    wh(cue(3, 'gift') - 6, 0.35, 0.3)
+    wh(cue(4, 'adds') - 6, 0.3, 0.3)
+    for k in range(5):
+        hit_(cue(4, 'clicks') + k * 5, click(), 0.35)                        # he keeps typing
+    hit_(cue(5, 'person'), glock(1568, 0.5), 0.3)
+    # L6 the email flies, the click
+    wh(cue(6, 'sends') - 4, 0.6, 0.45)
+    hit_(cue(6, 'click'), click(), 0.9)
+    hit_(cue(6, 'click') + 2, chime(), 0.35)
+    # L7 tiptoe: soft steps, a squeak of cheese
+    for fr in range(cue(7, 'tiptoeing'), cue(7, 'mouse'), 9):
+        hit_(fr, step(), 0.2)
+    hit_(cue(7, 'cheese'), blip(1500, 2200, 0.12), 0.3)
+    # L8-L9 the folder
+    hit_(cue(8, 'finds'), glock(1046.5, 0.6), 0.25)
+    wh(cue(8, 'spreadsheets') - 10, 0.35, 0.3)
+    for k in range(4):
+        hit_(cue(8, 'spreadsheets') + k * 7, blip(700 + 120 * k, 1100 + 120 * k, 0.1), 0.25)
+    hit_(cue(9, 'wait'), pizz(196, 0.5), 0.5)
+    hit_(cue(9, 'keys'), glock(2093, 0.6), 0.25)
+    hit_(cue(9, 'password'), boing(0.4, 200, 120), 0.3)
+    # L10 files stream: a row of whooshes and blips
+    for k in range(10):
+        hit_(cue(10, 'copies') + k * 6, blip(900, 500, 0.08), 0.2)
+    wh(cue(10, 'copies') - 4, 0.5, 0.3)
+    # L11 the red skull
+    wh(cue(11, 'then') - 6, 0.5, 0.6, up=False)
+    hit_(cue(11, 'skull'), hit(), 0.8)
+    hit_(cue(11, 'skull') + 2, siren(), 0.18)
+    hit_(cue(11, 'screen') - 2, thud(130), 0.5)                              # the coffee drops
+    hit_(cue(11, 'guardians'), glock(523.3, 1.0), 0.25)
+    # L12 monitors go dark one row at a time
+    for k in range(6):
+        hit_(cue(12, '3000') + 24 + k * 17, thud(70 + 8 * k), 0.4)
+    wh(cue(12, 'servers') - 4, 0.6, 0.35, up=False)
+    # L13 the leaks: paper wings
+    for k in range(9):
+        hit_(cue(13, 'emails') + k * 6, blip(1800, 2400, 0.05), 0.15)
+    wh(cue(13, 'emails') - 6, 0.6, 0.35)
+    hit_(cue(13, 'online'), glock(1568, 0.5), 0.2)
+    # L14 pens, paper, poster
+    for k in range(8):
+        hit_(cue(14, 'pens') + k * 5, click(), 0.25)
+    hit_(cue(14, 'pulls'), boing(0.5, 300, 100), 0.4)
+    hit_(cue(14, 'pulls') + 8, thud(90), 0.5)
+    # L15 the FBI
+    hit_(cue(15, 'fbi'), glock(784, 0.6), 0.3)
+    wh(cue(15, 'code') + 2, 0.35, 0.3)
+    hit_(cue(15, 'addresses'), blip(600, 1400, 0.2), 0.35)
+    # L16 coins into the bucket
+    for k in range(26):
+        add(fx, coin(2200 + rng.uniform(-400, 500)), F(cue(16, 'online') - 6 + k * 2.2 + 17) + rng.uniform(0, 0.02), 0.15)
+    hit_(cue(16, 'earns'), register(), 0.45)
+    # L17 you see: the ring chime, the dive, the key opens doors
+    hit_(cue(17, 'you'), chime(), 0.5)
+    wh(cue(17, 'stolen') + 4, 0.6, 0.6, up=False)
+    for k in range(4):
+        hit_(cue(17, 'stolen') + 22 + k * 20, boing(0.3, 250 - 20 * k, 400 - 20 * k), 0.3)
+    hit_(cue(17, 'server'), glock(1568, 0.8), 0.3)
+    # L18 the wiper scribbles
+    wh(cue(18, 'with') - 6, 0.5, 0.45)
+    for k in range(22):
+        hit_(cue(18, 'wiper') + k * 4, blip(300 + 80 * (k % 2), 400 + 80 * (k % 3), 0.06), 0.18)
+    hit_(cue(18, 'page'), glock(523.3, 1.0), 0.2)
+    # L19 the ending: the folder opens, the skull grins
+    wh(lines[19]['startFrame'] - 8, 0.5, 0.45, up=False)
+    hit_(cue(19, 'open'), boing(0.5, 150, 260), 0.35)
+    hit_(cue(19, 'skull'), hit(), 0.7)
+    hit_(cue(19, 'grins'), siren(), 0.15)
+    hit_(cue(19, 'grins') + 4, glock(261.6, 1.4), 0.25)
+    mix = music * 0.5 + fx
+    mix = mix[: int(total * SR)]
+    mix /= np.max(np.abs(mix)) + 1e-9
+    return mix * 0.9
+
+
 def save(name, x):
     os.makedirs(OUT, exist_ok=True)
     y = (np.clip(x, -1, 1) * 32767).astype(np.int16)

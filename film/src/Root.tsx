@@ -7,6 +7,7 @@ import {ToonHotziphone, ToonHotziphone_DURATION} from './toons/hotziphone/Short'
 import {ToonCillies, ToonCillies_DURATION} from './toons/cillies/Short';
 import {ToonOldradar, ToonOldradar_DURATION} from './toons/oldradar/Short';
 import {ToonDarkradar, ToonDarkradar_DURATION} from './toons/darkradar/Short';
+import {ToonPassfolder, ToonPassfolder_DURATION} from './toons/passfolder/Short';
 import {ToonVenonapile, ToonVenonapile_DURATION} from './toons/venonapile/Short';
 import {ToonRingingclone, ToonRingingclone_DURATION} from './toons/ringingclone/Short';
 import {ToonMove37, ToonMove37_DURATION} from './toons/move37/Short';
@@ -92,6 +93,7 @@ export const RemotionRoot: React.FC = () => {
         <Composition id="ToonDebugdoor" component={ToonDebugdoor} defaultProps={{thumb: false}} durationInFrames={ToonDebugdoor_DURATION} fps={30} width={1080} height={1920} />
         <Composition id="ToonFakepage" component={ToonFakepage} defaultProps={{thumb: false}} durationInFrames={ToonFakepage_DURATION} fps={30} width={1080} height={1920} />
         <Composition id="ToonDarkradar" component={ToonDarkradar} defaultProps={{thumb: false}} durationInFrames={ToonDarkradar_DURATION} fps={30} width={1080} height={1920} />
+        <Composition id="ToonPassfolder" component={ToonPassfolder} defaultProps={{thumb: false}} durationInFrames={ToonPassfolder_DURATION} fps={30} width={1080} height={1920} />
         {/* TOONS (yt-auto's toon builder adds new <Composition> lines above this marker) */}
       </Folder>
       <Folder name="Style-tests">
