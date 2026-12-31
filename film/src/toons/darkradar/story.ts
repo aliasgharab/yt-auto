@@ -130,7 +130,7 @@ const D_HOOK = CAB(0.45, 0, -0.85), D_SW = CAB(1.05, 0, -0.95), D_SCR = CAB(0.35
 const CM_CAB = CAB(-1.9, 0, -0.3), CA_CAB = CAB(2.9, 0, 0.5);
 const D_TARP: V3 = [-2.2, 0, 0.3], CM_ROCK: V3 = [-0.4, 0, 0.5];
 const D_TRL: V3 = [2.4, 0, 0.6], CM_TRL: V3 = [0.4, 0, 1.6];
-const D_N: V3 = [2.4, 0, 0.9], CM_N: V3 = [0.2, 0, 1.4], D_WIN: V3 = [3.2, 0, -0.6];
+const D_N: V3 = [2.4, 0, 0.9], CM_N: V3 = [0.2, 0, 1.4], D_WIN: V3 = [1.4, 0, 0.2];
 const SIGN_P: V3 = [-8.6, 1.8, 3.0];
 
 // ---------- the convoy ----------
@@ -224,8 +224,8 @@ const SHOTS: Shot[] = [
   {f: B.stealth11 + 4, ...FA('dani', D_SCR, {X: 520, Y: 830, R: 200, fov: 38, az: 14, el: 2, roll: -1}), move: 10, drift: {pos: [0.05, 0, -0.1], roll: 1}},
   // ---- NIGHT: the jet crosses, the shot ----
   {f: B.on12 - 6, ...low(jetNow(B.on12 + 30), 30, 6, 52, 1), move: 8, drift: {pos: [0.3, 0.1, -0.3], roll: -1}},
-  {f: B.jet12 - 3, ...FA('crewman', CM_N, {X: 540, Y: 800, R: 190, fov: 38, az: -14, el: -6, roll: 1}), move: 10, drift: {pos: [0.05, 0, -0.1], roll: -1}},
-  {f: B.dani13 - 8, ...FA('dani', D_WIN, {X: 460, Y: 820, R: 200, fov: 38, az: 18, el: 2, roll: -1}), move: 10, drift: {pos: [0.05, 0, -0.1], roll: 1}},
+  {f: B.jet12 - 3, ...low(jetNow(B.crosses + 40), 19, -14, 50, -1), move: 10, drift: {pos: [0.2, 0.1, -0.3], roll: 1}},
+  {f: B.dani13 - 2, ...FA('dani', D_WIN, {X: 460, Y: 820, R: 200, fov: 38, az: 18, el: 2, roll: -1}), move: 10, drift: {pos: [0.05, 0, -0.1], roll: 1}},
   {f: B.targeting - 3, ...orb([FT[0], 4.1, FT[2] + 0.5], 8.5, -24, 10, 48, 1), move: 10, drift: {pos: [0.2, 0.1, -0.3], roll: -1}},
   {f: B.fires - 4, ...orb([LAUNCH[0] + 0.5, 2.2, LAUNCH[2]], 9.5, 22, 8, 48, -1), move: 10, drift: {pos: [0.2, 0.1, -0.3], roll: 1}},
   {f: B.f117b - 4, ...low(mid(JH, [2, 7, -8]), 24, 8, 54, 1), move: 10, drift: {pos: [0.2, 0.2, -0.3], roll: -1}},
@@ -233,19 +233,19 @@ const SHOTS: Shot[] = [
   {f: B.packs - 4, ...orb([8.0, 1.5, 0.2], 9.5, -26, 8, 48, 1), move: 11, drift: {pos: [0.3, 0.1, -0.3], roll: -1}},
   {f: B.joker - 4, ...FA('crewman', [0.9, 0, 1.4], {X: 450, Y: 820, R: 210, fov: 38, az: 12, el: 2, roll: 1}), move: 10, drift: {pos: [0.04, 0, -0.1], roll: -1}},
   // ---- ROAD again: 78 days ----
-  {f: B.campaign - 10, ...orb(RD(-6, 1.6, 0.3), 14, 6, 4, 50, -1), move: 11, drift: {pos: [0.4, 0.1, -0.3], roll: 1}},
-  {f: B.d78 - 4, ...orb(RD(2.0, 1.9, 3.2), 5.6, 12, 3, 44, 1), move: 10, drift: {pos: [0.1, 0.03, -0.15], roll: -1}},
+  {f: B.campaign - 10, ...orb(convoyPos(1, B.campaign + 40), 12, 8, 4, 48, -1, [0, 1.4, 0]), move: 11, drift: {pos: [0.4, 0.1, -0.3], roll: 1}},
+  {f: B.d78 - 4, ...orb(convoyPos(0, B.d78 + 40), 8, 12, 4, 44, 1, [0, 1.4, 0]), move: 10, drift: {pos: [0.1, 0.03, -0.15], roll: -1}},
   {f: B.his16 + 2, ...orb(convoyPos(2, B.his16 + 40), 8.5, -26, 8, 46, -1, [0, 1.6, 0]), move: 10, drift: {pos: [0.2, 0.05, -0.2], roll: 1}},
   // ---- "You see,": the red ring on the old screen, then the x-ray dive to the jet ----
   {f: B.you17 - 14, ...orb(SCREEN_W, 3.0, 8, 2, 40, 1), move: 11, drift: {pos: [0.08, 0, -0.15], roll: -1}},
-  {f: B.stealth17 - 1, ...orb(JD, 17, 16, -14, 52, -1, [0, 0.4, 0]), move: 9, drift: {pos: [0.3, 0.1, -0.4], roll: 1, orbit: 18}},
+  {f: B.stealth17 - 1, ...orb(JD, 10, 16, -6, 50, -1, [0, 0.1, 0]), move: 9, drift: {pos: [0.3, 0.1, -0.4], roll: 1, orbit: 18}},
   {f: B.flat - 6, ...orb(JD, 8.5, -30, 22, 42, 1, [0, 0.4, 0]), move: 10, drift: {pos: [0.2, 0.05, -0.2], roll: -1, orbit: 18}},
   {f: B.bounce - 6, ...orb(mid(JD, DISH_TOP), 24, 22, -4, 50, -1), move: 10, drift: {pos: [0.2, 0.1, -0.3], roll: 1}},
   // ---- ANALOGY: the mirror and the flashlight ----
-  {f: B.like18 - 6, ...orb(AN(-0.8, 1.2, 1.2), 7.5, 10, 5, 50, 1), move: 10, drift: {pos: [0.25, 0.05, -0.3], roll: -1, orbit: 16}},
-  {f: B.mirror + 12, ...FA('kid', KIDP, {X: 540, Y: 830, R: 210, r: 0.226, fov: 38, az: -8, el: 4, roll: 1}), move: 10, drift: {pos: [0.05, 0, -0.1], roll: -1}},
+  {f: B.like18 - 6, ...orb(AN(-0.8, 1.0, 1.2), 3.6, -70, 6, 56, 1), move: 10, drift: {pos: [0.25, 0.05, -0.3], roll: -1, orbit: 16}},
+  {f: B.mirror + 12, ...orb(AN(-0.3, 1.0, 1.4), 3.4, -75, 8, 56, 1), move: 10, drift: {pos: [0.05, 0, -0.1], roll: -1}},
   // ---- NIGHT: short waves, long waves ----
-  {f: B.that19 - 6, ...orb(mid(JD, DISH_TOP), 22, -18, -2, 50, -1), move: 10, trk: undefined, drift: {pos: [0.2, 0.1, -0.3], roll: 1}},
+  {f: B.that19 - 6, ...orb(JD, 14, -18, 4, 46, -1, [0, 0.4, 0]), move: 10, trk: undefined, drift: {pos: [0.2, 0.1, -0.3], roll: 1}},
   {f: B.short19 + 4, ...orb(JD, 8, 24, 18, 40, 1, [0, 0.4, 0]), move: 10, drift: {pos: [0.2, 0.05, -0.2], roll: -1, orbit: 16}},
   {f: B.long20 - 6, ...orb(mid(JD, DISH_TOP), 26, 28, 2, 52, -1), move: 10, drift: {pos: [0.3, 0.1, -0.3], roll: 1}},
   {f: B.panels20 - 4, ...orb(JD, 11, -26, 4, 44, 1, [0, 0.4, 0]), move: 10, drift: {pos: [0.2, 0, -0.25], roll: -1, orbit: 14}},
@@ -484,8 +484,8 @@ function updateWorld(f: number) {
   w.fat.forEach((m, i) => {
     const on = sec === 'field' && f >= B.long20 - 4 && f < B.old21 - 6;
     if (!on) { m.visible = false; return; }
-    const ph = (((f - B.long20) / 64 + i / w.fat.length) % 1 + 1) % 1, d = sub(JD, src), p = lerp3(src, [JD[0] + d[0] * 0.15, JD[1] + d[1] * 0.15, JD[2] + d[2] * 0.15], ph);
-    m.visible = true; m.position.set(...p); orient(m, d, Z_AXIS); m.scale.setScalar(0.5 + ph * 2.4);
+    const ph = (((f - B.long20) / 64 + i / w.fat.length) % 1 + 1) % 1, d = sub(JD, src), p = lerp3(src, [JD[0] + d[0] * 0.4, JD[1] + d[1] * 0.4, JD[2] + d[2] * 0.4], ph);
+    m.visible = true; m.position.set(...p); orient(m, d, Z_AXIS); m.scale.setScalar(0.4 + ph * 1.0);
   });
   w.echo.forEach((m, i) => {
     const on = sec === 'field' && f >= B.echo - 6 && f < B.old21 - 6;
@@ -613,7 +613,31 @@ const rawActors = (f: number): {acts: Actor[]; hs: Head[]} => {
   const acts = actors(f, sectionAt(f)); return {acts, hs: HEADS};
 };
 const easedArms = makeArms(DURATION, (f) => { EASED = false; rawActors(f); EASED = true; return WANTED; });
-const fade = makeFades(DURATION, camAt, (f) => rawActors(f).hs, captionAt(WORDS));
+const baseFade = makeFades(DURATION, camAt, (f) => rawActors(f).hs, captionAt(WORDS));
+/** the kit's fade, with good gaps under 45 frames filled in (its 24-frame rest still reads as a flicker to the camera check) */
+let fadeCurves: Map<string, Float32Array> | null = null;
+const fade = (key: string, f: number): number => {
+  if (!fadeCurves) {
+    fadeCurves = new Map();
+    const keys = new Set<string>();
+    for (let g = 0; g < DURATION; g += 15) headKeys(rawActors(g).hs).forEach(([k]) => keys.add(k));
+    for (const k of keys) {
+      const hide = new Uint8Array(DURATION);
+      for (let g = 0; g < DURATION; g++) hide[g] = baseFade(k, g) < 0.5 ? 1 : 0;
+      for (let i = 0; i < DURATION;) {
+        let j = i; while (j < DURATION && hide[j] === hide[i]) j++;
+        if (!hide[i] && j - i < 45 && i > 0 && j < DURATION) hide.fill(1, i, j);
+        i = j;
+      }
+      // a slow 16-frame fade (slope under the flicker check's 0.12/frame), so a short hide is never read as a flicker
+      const near = new Float32Array(DURATION).fill(1e6);
+      for (let i = 0, d = 1e6; i < DURATION; i++) { d = hide[i] ? 0 : d + 1; near[i] = d; }
+      for (let i = DURATION - 1, d = 1e6; i >= 0; i--) { d = hide[i] ? 0 : d + 1; near[i] = Math.min(near[i], d); }
+      fadeCurves.set(k, near.map((d) => E.smooth(clamp(d / 16))));
+    }
+  }
+  return fadeCurves.get(key)?.[Math.max(0, Math.min(DURATION - 1, Math.round(f)))] ?? baseFade(key, f);
+};
 const cast = (f: number): {acts: Actor[]; hs: Head[]} => {
   const {acts, hs} = rawActors(f), al = headKeys(hs).map(([k]) => fade(k, f));
   return {acts: acts.map((a, i) => ({...a, alpha: (a.alpha ?? 1) * al[i]})), hs: hs.filter((_, i) => al[i] >= 0.3)};
