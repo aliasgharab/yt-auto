@@ -141,7 +141,7 @@ const SHOTS: Shot[] = [
   // L0 hook: frame 0 is the trick happening; banner FOLDER: PASSWORD over the desk, hacker, vault door
   {f: 0, ...aim(HAC_H, {X: 640, Y: 1060, R: 72, fov: 52, az: 8, el: 3, roll: -1}), move: 0, drift: {pos: [0.2, 0, -0.5], orbit: -4}},
   {f: 22, pos: A(1.2, 1.62, -1.1), look: A(1.7, 1.5, -2.66), fov: 34, roll: 1, move: 12, drift: {pos: [0.1, 0, -0.2], roll: -1}},
-  {f: 72, pos: A(-0.4, 1.6, 1.3), look: A(-2.9, 1.8, -3.3), fov: 44, roll: -1, move: 12, drift: {pos: [-0.3, 0.1, -0.3], orbit: 9}},
+  {f: 58, pos: A(0.3, 1.5, 1.0), look: A(-2.0, 1.6, -3.4), fov: 42, roll: -1, move: 14, drift: {pos: [-0.2, 0.05, -0.3], orbit: 5}},
   // L1 lobby
   {f: LS(1) - 4, ...aim(EXEC_LH, {X: 600, Y: 900, R: 115, fov: 42, az: -15, el: 2, roll: 1}), move: 10, drift: {pos: [0.1, 0, -0.2]}},
   {f: B.release - 4, pos: L(-1.0, 2.1, -0.3), look: L(-1.0, 2.3, -3.4), fov: 38, roll: -1, move: 12, drift: {pos: [0.7, 0.1, 2.4], look: [0.3, -0.1, 0], orbit: 0}},
@@ -173,7 +173,7 @@ const SHOTS: Shot[] = [
   {f: B.folder9 - 6, pos: A(0.2, 1.7, 0.6), look: A(1.7, 1.5, -2.66), fov: 36, roll: 1, move: 12, drift: {pos: [0.3, 0, -0.6]}},
   // L10
   {f: LS(10) - 2, ...aim(HAC_H, {X: 500, Y: 870, R: 210, fov: 38, az: 12, el: 1, roll: -1}), move: 10, drift: {pos: [0, 0, -0.2]}},
-  {f: B.copies + 24, pos: A(2.6, 1.3, 2.4), look: A(2.8, 1.0, -1.4), fov: 42, roll: 1, move: 12, drift: {pos: [0.3, 0, -0.4], orbit: -6}},
+  {f: B.copies + 24, ...aim(HAC_H, {X: 540, Y: 900, R: 200, fov: 40, az: -38, el: 1, roll: 1}), move: 12, drift: {orbit: -6}},
   // L11 office (the morning)
   {f: LS(11) - 2, ...aim(CLK_OH, {X: 540, Y: 900, R: 76, fov: 54, az: 14, el: 4, roll: -1}), move: 10, drift: {pos: [-0.2, 0, -0.4], orbit: 8}},
   {f: B.skull + 4, ...aim(EXEC_OH, {X: 420, Y: 900, R: 150, fov: 42, az: -10, el: 1, roll: 1}), move: 12, drift: {orbit: 6}},
@@ -202,12 +202,12 @@ const SHOTS: Shot[] = [
   // L18 inside the drive
   {f: LS(18) - 2, pos: Dr(0, 3.2, 6.0), look: Dr(0, 1.3, -1.0), fov: 48, roll: -1, move: 10, drift: {pos: [0, 0, 0], orbit: 0, fov: 0}},
   {f: B.wiper - 4, pos: Dr(-1.5, 1.6, 5.0), look: Dr(0, 1.2, 1.2), fov: 34, roll: 1, move: 12, drift: {pos: [0.4, 0, -0.3], orbit: 0}},
-  {f: B.drive + 2, pos: Dr(0, 1.4, 3.4), look: Dr(0, 1.3, 1.2), fov: 28, roll: -1, move: 12, drift: {pos: [0, 0, -0.3], orbit: 0}},
+  {f: B.drive + 2, pos: Dr(0.9, 1.9, 6.0), look: Dr(0, 1.2, 1.2), fov: 36, roll: -1, move: 12, drift: {pos: [-0.3, 0, -0.3], orbit: 0}},
   {f: B.page - 4, pos: Dr(3.0, 2.2, 5.4), look: Dr(0, 1.4, 1.2), fov: 40, roll: 1, move: 12, drift: {pos: [-0.8, 0.1, 0.3], orbit: 0}},
   // L19 ending
-  {f: LS(19) - 2, pos: Bk(0, 1.7, 3.8), look: Bk(0, 1.5, -2.2), fov: 46, roll: -1, move: 10, drift: {pos: [0, 0, -0.5], orbit: 6}},
-  {f: B.open19 - 8, pos: Bk(0.3, 1.6, 1.0), look: Bk(0, 1.5, -2.3), fov: 36, roll: 1, move: 12, drift: {pos: [0, 0.05, -0.4], orbit: 0}},
-  {f: B.skull19 - 4, pos: Bk(0, 2.0, 3.6), look: Bk(0, 2.0, -2.3), fov: 40, roll: 0, move: 14, drift: {pos: [0, 0, -0.35], fov: -1, roll: 0, orbit: 0}},
+  {f: LS(19) - 2, pos: Bk(0, 1.7, 7.0), look: Bk(0, 1.6, 0.3), fov: 46, roll: -1, move: 10, drift: {pos: [0, 0, -0.4], orbit: 3}},
+  {f: B.open19 - 8, pos: Bk(0.2, 1.6, 5.2), look: Bk(0, 1.6, 0.3), fov: 38, roll: 1, move: 12, drift: {pos: [0, 0.05, -0.3], orbit: 0}},
+  {f: B.skull19 - 4, pos: Bk(0, 2.0, 6.2), look: Bk(0, 2.0, 0.3), fov: 40, roll: 0, move: 14, drift: {pos: [0, 0, -0.35], fov: -1, roll: 0, orbit: 0}},
 ];
 function keysFrom(shots: Shot[], end: number): CamKey[] {
   const K: CamKey[] = [];
@@ -420,7 +420,7 @@ function actors(f: number, sec: SetId): Actor[] {
       lean: dark ? 8 * Math.sin(f * 0.25) : 0, look: -0.4}, f, 6));
     out.push(actor('staffB', ST_B, {expr: dark ? 'shock' : 'neutral', armL: typ ? alt(f + 9, 'hold', 'hip', 18) : 'up', armR: typ ? 'hold' : 'up', look: 0.5, lean: dark ? -6 * Math.sin(f * 0.22) : 0}, f, 7));
   } else if (sec === 'blackout') {
-    if (f < B.fbi - 6 || f >= B.fbi - 6) {
+    if (f < LS(16)) {
       const wrap = f < B.staff;
       out.push(actor('exec', f >= B.staff ? EXEC_B2 : EXEC_B, {expr: at<Pose['expr']>([[0, 'shock'], [B.salaries, 'worried'], [B.staff, 'worried'], [B.pulls, 'angry'], [B.fbi, 'think']], f),
         armL: wrap ? 'mouth' : f >= B.pulls - 12 && f < B.theaters ? 'up' : 'hang', armR: wrap ? 'mouth' : f >= B.pulls - 12 && f < B.theaters ? 'up' : 'hang', look: wrap ? 0 : -0.7, lean: wrap ? 6 * Math.sin(f * 0.3) : 0}, f, 4));
@@ -444,6 +444,8 @@ const rawActors = (f: number): {acts: Actor[]; hs: Head[]} => {
   const acts = actors(f, sectionAt(camAt(f))); return {acts, hs: HEADS};
 };
 const easedArms = makeArms(DURATION, (f) => { EASED = false; rawActors(f); EASED = true; return WANTED; });
+/** blur follows the lens through a short trailing average, so a fast zoom never pops the background blur */
+const softLens = (f: number, cam: Cam) => { const l = lensFor(cam); let s = 0; for (let k = 0; k < 8; k++) s += lensFor(camAt(Math.max(0, f - k))).cinf; return {...l, cinf: s / 8}; };
 const fade = makeFades(DURATION, camAt, (f) => rawActors(f).hs, captionAt(WORDS));
 const cast = (f: number): {acts: Actor[]; hs: Head[]} => {
   const {acts, hs} = rawActors(f), al = headKeys(hs).map(([k]) => fade(k, f));
@@ -459,6 +461,6 @@ export const PASSFOLDER = {
   frame: (f: number): FrameState => {
     const cam = camAt(f), sec = sectionAt(cam);
     const o = {attic: ATT, lobby: LOB, office: OFF, blackout: BLK, corridor: COR, drive: DRV}[sec];
-    return {cam, light: LIGHT[sec], dof: lensFor(cam), actors: cast(f).acts, shadowAt: [o[0], 1, o[2] - 0.5]};
+    return {cam, light: LIGHT[sec], dof: softLens(f, cam), actors: cast(f).acts, shadowAt: [o[0], 1, o[2] - 0.5]};
   },
 };

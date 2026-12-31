@@ -209,7 +209,7 @@ export function buildWorld(e: ToonEngine): World {
   const mapRing = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({color: '#2a55d8', depthTest: false, depthWrite: false, transparent: true, fog: false, side: THREE.DoubleSide}));
   mapRing.renderOrder = 40; mapRing.frustumCulled = false; mapRing.userData.ndSkip = true; mapRing.visible = false; S.add(mapRing);
   // the hero monitor of the ending: a big black screen, the open folder, the skull
-  const hero = new THREE.Group(); hero.position.set(0, 0, -2.2); O2.R.add(hero);
+  const hero = new THREE.Group(); hero.position.set(0, 0, 0.4); O2.R.add(hero);
   box(hero, 3.2, 0.9, 1.0, M.dark, 0, 0.45, 0); box(hero, 2.9, 1.9, 0.2, T('#6a6a7c'), 0, 1.9, -0.3); plane(hero, 2.7, 1.7, scr.black, 0, 1.9, -0.19);
   const hf = folder3D(hero, 0, 1.3, -0.1, 1.9, true); const skull = skull3D(0.9); skull.position.set(0, 1.7, -0.1); skull.visible = false; hero.add(skull);
   const skullGlow = plane(hero, 3.6, 3.6, new THREE.MeshBasicMaterial({map: P.tex(P.radial('214,42,58', 0.6)), transparent: true, depthWrite: false, fog: false}), 0, 1.9, 0.05); skullGlow.userData.ndSkip = true; skullGlow.visible = false;
@@ -244,7 +244,7 @@ export function buildWorld(e: ToonEngine): World {
   box(page, 2.2, 2.9, 0.05, T('#fffbe8'), 0, 0, 0); for (let i = 0; i < 9; i++) box(page, 1.7 - (i % 3) * 0.2, 0.07, 0.06, T('#2a2432'), -0.1, 1.15 - i * 0.28, 0.02);
   board(page, 'PASSWORDS', 0, 1.0, 0.05, 1.5, 0.4, {bg: '#fff7da', fg: '#2a2432', border: '#2a2432'});
   const scribble = e.add(new THREE.PlaneGeometry(2.2, 2.9), new THREE.MeshBasicMaterial({color: '#fff', transparent: true, depthWrite: false, fog: false}), 0, 0, 0.04, page, false);
-  { const [c, g] = P.canvas(220, 290); g.strokeStyle = '#0c0a10'; g.lineWidth = 16; g.lineCap = 'round'; g.beginPath(); for (let y = 0; y < 15; y++) { const yy = 10 + y * 19; g.moveTo(y % 2 ? 210 : 10, yy); g.lineTo(y % 2 ? 10 : 210, yy + 9); g.lineTo(y % 2 ? 210 : 10, yy + 18); } g.stroke();
+  { const [c, g] = P.canvas(220, 290); g.strokeStyle = '#0c0a10'; g.lineWidth = 9; g.lineCap = 'round'; g.beginPath(); for (let y = 0; y < 15; y++) { const yy = 10 + y * 19; g.moveTo(y % 2 ? 210 : 10, yy); g.lineTo(y % 2 ? 10 : 210, yy + 9); g.lineTo(y % 2 ? 210 : 10, yy + 18); } g.stroke();
     (scribble.material as THREE.MeshBasicMaterial).map = P.tex(c); (scribble.material as THREE.MeshBasicMaterial).needsUpdate = true; }
   const pen = new THREE.Group(); D.add(pen); { const b = box(pen, 0.2, 1.2, 0.2, T('#14101c'), 0, 0.6, 0); b.rotation.z = 0.3; e.add(new THREE.ConeGeometry(0.1, 0.3, 8), T('#14101c'), 0.18, -0.15, 0, pen).rotation.z = Math.PI + 0.3; for (const x of [-0.05, 0.1]) e.add(new THREE.SphereGeometry(0.04, 8, 6), T('#fff'), x, 0.85, 0.11, pen, false); }
   const wipeLines: THREE.Mesh[] = [];
