@@ -1,0 +1,97 @@
+{
+  "voice": {
+    "ref": "tools/voice/refs/storyteller.wav",
+    "exaggeration": 0.72,
+    "cfg_weight": 0.32
+  },
+  "captions": {
+    "merge": {
+      "twenty fourteen": "2014",
+      "three thousand": "3,000",
+      "eight hundred": "800",
+      "forty million dollars": "$40M"
+    }
+  },
+  "lines": [
+    {
+      "text": "He opens a folder named Password, and an entire film studio falls open.",
+      "pause": 0.07
+    },
+    {
+      "text": "In twenty fourteen, Sony is about to release a comedy about killing North Korea's leader.",
+      "pause": 0.07
+    },
+    {
+      "text": "Pyongyang calls the movie an act of war.",
+      "pause": 0.07
+    },
+    {
+      "text": "\"Hack Hollywood?\" his rival laughs. \"They have guards, lawyers, and a gift shop.\"",
+      "pause": 0.07
+    },
+    {
+      "text": "\"Nobody clicks fake emails,\" the rival adds.",
+      "pause": 0.07
+    },
+    {
+      "text": "\"Relax,\" the hacker says. \"I need one person to click one email.\"",
+      "pause": 0.07
+    },
+    {
+      "text": "First, he sends fake emails with a poisoned link. Employees click.",
+      "pause": 0.07
+    },
+    {
+      "text": "Weeks later, he is inside, tiptoeing through the network like a mouse in a cheese shop.",
+      "pause": 0.07
+    },
+    {
+      "text": "Then he finds a folder named Password. Inside are spreadsheets full of passwords.",
+      "pause": 0.07
+    },
+    {
+      "text": "Wait, a studio worth billions keeps its keys in a folder called Password?",
+      "pause": 0.07
+    },
+    {
+      "text": "Yes. He copies everything, one quiet night at a time.",
+      "pause": 0.07
+    },
+    {
+      "text": "Then one morning, a red skull appears on every screen. Hackers call themselves Guardians of Peace.",
+      "pause": 0.07
+    },
+    {
+      "text": "Three thousand computers and eight hundred servers go black, drives wiped clean.",
+      "pause": 0.07
+    },
+    {
+      "text": "Then the leaks. Private emails, unreleased films, salaries, all posted online.",
+      "pause": 0.07
+    },
+    {
+      "text": "Staff go back to pens and paper. Sony pulls the comedy from theaters.",
+      "pause": 0.07
+    },
+    {
+      "text": "The FBI traces the code to old North Korean tools, and a few slipped-up network addresses.",
+      "pause": 0.07
+    },
+    {
+      "text": "Sony releases it online anyway. It earns about forty million dollars.",
+      "pause": 0.07
+    },
+    {
+      "text": "You see, stolen passwords open every door in the building, even the server room.",
+      "pause": 0.07
+    },
+    {
+      "text": "With those keys, the wiper writes junk over each hard drive. It is like scribbling over a page instead of tearing it out.",
+      "pause": 0.07
+    },
+    {
+      "text": "The folder named Password sits open on a black screen, and the skull grins out of it.",
+      "pause": 0.07
+    }
+  ]
+}

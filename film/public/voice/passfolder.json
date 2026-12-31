@@ -1,0 +1,165 @@
+{
+ "duration": 85.46,
+ "lines": [
+  {
+   "text": "He opens a folder named Password, and an entire film studio falls open.",
+   "start": 0.0,
+   "end": 4.15,
+   "startFrame": 0,
+   "endFrame": 125,
+   "take": 0
+  },
+  {
+   "text": "In twenty fourteen, Sony is about to release a comedy about killing North Korea's leader.",
+   "start": 4.22,
+   "end": 8.74,
+   "startFrame": 127,
+   "endFrame": 262,
+   "take": 0
+  },
+  {
+   "text": "Pyongyang calls the movie an act of war.",
+   "start": 8.81,
+   "end": 10.99,
+   "startFrame": 264,
+   "endFrame": 330,
+   "take": 1
+  },
+  {
+   "text": "\"Hack Hollywood?\" his rival laughs. \"They have guards, lawyers, and a gift shop.\"",
+   "start": 11.06,
+   "end": 15.64,
+   "startFrame": 332,
+   "endFrame": 469,
+   "take": 2
+  },
+  {
+   "text": "\"Nobody clicks fake emails,\" the rival adds.",
+   "start": 15.71,
+   "end": 18.35,
+   "startFrame": 471,
+   "endFrame": 550,
+   "take": 0
+  },
+  {
+   "text": "\"Relax,\" the hacker says. \"I need one person to click one email.\"",
+   "start": 18.42,
+   "end": 22.25,
+   "startFrame": 553,
+   "endFrame": 668,
+   "take": 1
+  },
+  {
+   "text": "First, he sends fake emails with a poisoned link. Employees click.",
+   "start": 22.32,
+   "end": 26.44,
+   "startFrame": 670,
+   "endFrame": 793,
+   "take": 1
+  },
+  {
+   "text": "Weeks later, he is inside, tiptoeing through the network like a mouse in a cheese shop.",
+   "start": 26.51,
+   "end": 30.6,
+   "startFrame": 795,
+   "endFrame": 918,
+   "take": 0
+  },
+  {
+   "text": "Then he finds a folder named Password. Inside are spreadsheets full of passwords.",
+   "start": 30.67,
+   "end": 35.39,
+   "startFrame": 920,
+   "endFrame": 1062,
+   "take": 0
+  },
+  {
+   "text": "Wait, a studio worth billions keeps its keys in a folder called Password?",
+   "start": 35.46,
+   "end": 39.49,
+   "startFrame": 1064,
+   "endFrame": 1185,
+   "take": 1
+  },
+  {
+   "text": "Yes. He copies everything, one quiet night at a time.",
+   "start": 39.56,
+   "end": 43.12,
+   "startFrame": 1187,
+   "endFrame": 1294,
+   "take": 2
+  },
+  {
+   "text": "Then one morning, a red skull appears on every screen. Hackers call themselves Guardians of Peace.",
+   "start": 43.19,
+   "end": 48.78,
+   "startFrame": 1296,
+   "endFrame": 1463,
+   "take": 2
+  },
+  {
+   "text": "Three thousand computers and eight hundred servers go black, drives wiped clean.",
+   "start": 48.85,
+   "end": 53.09,
+   "startFrame": 1466,
+   "endFrame": 1593,
+   "take": 2
+  },
+  {
+   "text": "Then the leaks. Private emails, unreleased films, salaries, all posted online.",
+   "start": 53.16,
+   "end": 57.88,
+   "startFrame": 1595,
+   "endFrame": 1736,
+   "take": 0
+  },
+  {
+   "text": "Staff go back to pens and paper. Sony pulls the comedy from theaters.",
+   "start": 57.95,
+   "end": 61.56,
+   "startFrame": 1738,
+   "endFrame": 1847,
+   "take": 2
+  },
+  {
+   "text": "The FBI traces the code to old North Korean tools, and a few slipped-up network addresses.",
+   "start": 61.63,
+   "end": 66.72,
+   "startFrame": 1849,
+   "endFrame": 2002,
+   "take": 1
+  },
+  {
+   "text": "Sony releases it online anyway. It earns about forty million dollars.",
+   "start": 66.79,
+   "end": 70.69,
+   "startFrame": 2004,
+   "endFrame": 2121,
+   "take": 1
+  },
+  {
+   "text": "You see, stolen passwords open every door in the building, even the server room.",
+   "start": 70.76,
+   "end": 74.81,
+   "startFrame": 2123,
+   "endFrame": 2244,
+   "take": 2
+  },
+  {
+   "text": "With those keys, the wiper writes junk over each hard drive. It is like scribbling over a page instead of tearing it out.",
+   "start": 74.88,
+   "end": 81.09,
+   "startFrame": 2246,
+   "endFrame": 2433,
+   "take": 0
+  },
+  {
+   "text": "The folder named Password sits open on a black screen, and the skull grins out of it.",
+   "start": 81.16,
+   "end": 85.39,
+   "startFrame": 2435,
+   "endFrame": 2562,
+   "take": 0
+  }
+ ]
+}
