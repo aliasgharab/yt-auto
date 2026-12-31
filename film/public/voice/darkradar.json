@@ -1,0 +1,189 @@
+{
+ "duration": 85.79,
+ "lines": [
+  {
+   "text": "The jet is invisible to radar, yet an old Soviet radar finds it.",
+   "start": 0.0,
+   "end": 3.94,
+   "startFrame": 0,
+   "endFrame": 118,
+   "take": 1
+  },
+  {
+   "text": "March nineteen ninety-nine. NATO bombs Serbia, and the F-117 stealth fighter flies over like a ghost.",
+   "start": 4.01,
+   "end": 10.3,
+   "startFrame": 120,
+   "endFrame": 309,
+   "take": 0
+  },
+  {
+   "text": "Commander Zoltan Dani runs one missile battery with decades-old gear.",
+   "start": 10.37,
+   "end": 14.25,
+   "startFrame": 311,
+   "endFrame": 428,
+   "take": 8
+  },
+  {
+   "text": "Any crewman could joke: \"Old rockets against a ghost plane? Cute.\"",
+   "start": 14.32,
+   "end": 17.89,
+   "startFrame": 430,
+   "endFrame": 537,
+   "take": 1
+  },
+  {
+   "text": "Dani stays calm. His radar stays mostly off.",
+   "start": 17.96,
+   "end": 20.65,
+   "startFrame": 539,
+   "endFrame": 620,
+   "take": 5
+  },
+  {
+   "text": "Radars get hunted, so he switches on for a few seconds, then shuts down.",
+   "start": 20.72,
+   "end": 24.52,
+   "startFrame": 622,
+   "endFrame": 736,
+   "take": 1
+  },
+  {
+   "text": "Each pulse tells the enemy exactly where he is.",
+   "start": 24.59,
+   "end": 27.06,
+   "startFrame": 738,
+   "endFrame": 812,
+   "take": 2
+  },
+  {
+   "text": "Stay on too long, and anti-radar missiles find you.",
+   "start": 27.13,
+   "end": 30.27,
+   "startFrame": 814,
+   "endFrame": 908,
+   "take": 0
+  },
+  {
+   "text": "In the first days, he keeps moving between sites. Pack the trailers. Drive. Repeat.",
+   "start": 30.34,
+   "end": 35.02,
+   "startFrame": 910,
+   "endFrame": 1051,
+   "take": 2
+  },
+  {
+   "text": "Another joke: \"Are we a missile battery or a moving company?\"",
+   "start": 35.09,
+   "end": 38.37,
+   "startFrame": 1053,
+   "endFrame": 1151,
+   "take": 0
+  },
+  {
+   "text": "Wait, how do you shoot a plane that nobody can see?",
+   "start": 38.44,
+   "end": 40.99,
+   "startFrame": 1153,
+   "endFrame": 1230,
+   "take": 1
+  },
+  {
+   "text": "His old early-warning radar uses long waves. Stealth was not built for those.",
+   "start": 41.06,
+   "end": 45.64,
+   "startFrame": 1232,
+   "endFrame": 1369,
+   "take": 2
+  },
+  {
+   "text": "On March twenty-seventh, the jet crosses his range.",
+   "start": 45.71,
+   "end": 48.18,
+   "startFrame": 1371,
+   "endFrame": 1445,
+   "take": 3
+  },
+  {
+   "text": "Dani switches the targeting radar on. He fires two missiles.",
+   "start": 48.25,
+   "end": 51.54,
+   "startFrame": 1448,
+   "endFrame": 1546,
+   "take": 0
+  },
+  {
+   "text": "The F-117 is hit. Then his crew packs up and moves.",
+   "start": 51.61,
+   "end": 55.45,
+   "startFrame": 1548,
+   "endFrame": 1664,
+   "take": 2
+  },
+  {
+   "text": "The joker crewman goes quiet.",
+   "start": 55.52,
+   "end": 57.13,
+   "startFrame": 1666,
+   "endFrame": 1714,
+   "take": 0
+  },
+  {
+   "text": "The campaign lasts seventy-eight days, and his moving battery survives all of it.",
+   "start": 57.2,
+   "end": 61.34,
+   "startFrame": 1716,
+   "endFrame": 1840,
+   "take": 0
+  },
+  {
+   "text": "You see, stealth is a shape, not magic.",
+   "start": 61.41,
+   "end": 63.85,
+   "startFrame": 1842,
+   "endFrame": 1916,
+   "take": 2
+  },
+  {
+   "text": "Flat tilted panels bounce radar waves away, like tilting a mirror so the flashlight beam misses your eyes.",
+   "start": 63.92,
+   "end": 69.39,
+   "startFrame": 1918,
+   "endFrame": 2082,
+   "take": 1
+  },
+  {
+   "text": "That trick works on short waves from modern radars.",
+   "start": 69.46,
+   "end": 72.08,
+   "startFrame": 2084,
+   "endFrame": 2162,
+   "take": 2
+  },
+  {
+   "text": "Long waves are wider than those panels. They wash over the jet, and some echo straight back.",
+   "start": 72.15,
+   "end": 76.82,
+   "startFrame": 2164,
+   "endFrame": 2305,
+   "take": 1
+  },
+  {
+   "text": "The old radar finds a rough blip. Then the missile radar locks on for just a few seconds.",
+   "start": 76.89,
+   "end": 81.41,
+   "startFrame": 2307,
+   "endFrame": 2442,
+   "take": 0
+  },
+  {
+   "text": "The invisible jet drops through the dark, and an old green radar screen still glows.",
+   "start": 81.48,
+   "end": 85.72,
+   "startFrame": 2444,
+   "endFrame": 2572,
+   "take": 2
+  }
+ ]
+}

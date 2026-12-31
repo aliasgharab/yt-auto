@@ -1,0 +1,109 @@
+{
+  "voice": {
+    "ref": "tools/voice/refs/storyteller.wav",
+    "exaggeration": 0.72,
+    "cfg_weight": 0.32
+  },
+  "captions": {
+    "merge": {
+      "nineteen ninety-nine": "1999",
+      "twenty-seventh": "27th",
+      "two missiles": "2 missiles",
+      "seventy-eight days": "78 days"
+    }
+  },
+  "lines": [
+    {
+      "text": "The jet is invisible to radar, yet an old Soviet radar finds it.",
+      "pause": 0.07
+    },
+    {
+      "text": "March nineteen ninety-nine. NATO bombs Serbia, and the F-117 stealth fighter flies over like a ghost.",
+      "pause": 0.07
+    },
+    {
+      "text": "Commander Zoltan Dani runs one missile battery with decades-old gear.",
+      "pause": 0.07
+    },
+    {
+      "text": "Any crewman could joke: \"Old rockets against a ghost plane? Cute.\"",
+      "pause": 0.07
+    },
+    {
+      "text": "Dani stays calm. His radar stays mostly off.",
+      "pause": 0.07
+    },
+    {
+      "text": "Radars get hunted, so he switches on for a few seconds, then shuts down.",
+      "pause": 0.07
+    },
+    {
+      "text": "Each pulse tells the enemy exactly where he is.",
+      "pause": 0.07
+    },
+    {
+      "text": "Stay on too long, and anti-radar missiles find you.",
+      "pause": 0.07
+    },
+    {
+      "text": "In the first days, he keeps moving between sites. Pack the trailers. Drive. Repeat.",
+      "pause": 0.07
+    },
+    {
+      "text": "Another joke: \"Are we a missile battery or a moving company?\"",
+      "pause": 0.07
+    },
+    {
+      "text": "Wait, how do you shoot a plane that nobody can see?",
+      "pause": 0.07
+    },
+    {
+      "text": "His old early-warning radar uses long waves. Stealth was not built for those.",
+      "pause": 0.07
+    },
+    {
+      "text": "On March twenty-seventh, the jet crosses his range.",
+      "pause": 0.07
+    },
+    {
+      "text": "Dani switches the targeting radar on. He fires two missiles.",
+      "pause": 0.07
+    },
+    {
+      "text": "The F-117 is hit. Then his crew packs up and moves.",
+      "pause": 0.07
+    },
+    {
+      "text": "The joker crewman goes quiet.",
+      "pause": 0.07
+    },
+    {
+      "text": "The campaign lasts seventy-eight days, and his moving battery survives all of it.",
+      "pause": 0.07
+    },
+    {
+      "text": "You see, stealth is a shape, not magic.",
+      "pause": 0.07
+    },
+    {
+      "text": "Flat tilted panels bounce radar waves away, like tilting a mirror so the flashlight beam misses your eyes.",
+      "pause": 0.07
+    },
+    {
+      "text": "That trick works on short waves from modern radars.",
+      "pause": 0.07
+    },
+    {
+      "text": "Long waves are wider than those panels. They wash over the jet, and some echo straight back.",
+      "pause": 0.07
+    },
+    {
+      "text": "The old radar finds a rough blip. Then the missile radar locks on for just a few seconds.",
+      "pause": 0.07
+    },
+    {
+      "text": "The invisible jet drops through the dark, and an old green radar screen still glows.",
+      "pause": 0.07
+    }
+  ]
+}
