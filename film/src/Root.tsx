@@ -1,6 +1,7 @@
 import {Composition, Folder} from 'remotion';
 import {ToonPurifierfree, ToonPurifierfree_DURATION} from './toons/purifierfree/Short';
 import {ToonPhreak, PHREAK_DURATION} from './toons/phreak/Phreak';
+import {ToonLorenztwice, ToonLorenztwice_DURATION} from './toons/lorenztwice/Short';
 import {ToonFakepage, ToonFakepage_DURATION} from './toons/fakepage/Short';
 import {ToonDebugdoor, ToonDebugdoor_DURATION} from './toons/debugdoor/Short';
 import {ToonHotziphone, ToonHotziphone_DURATION} from './toons/hotziphone/Short';
@@ -94,6 +95,7 @@ export const RemotionRoot: React.FC = () => {
         <Composition id="ToonFakepage" component={ToonFakepage} defaultProps={{thumb: false}} durationInFrames={ToonFakepage_DURATION} fps={30} width={1080} height={1920} />
         <Composition id="ToonDarkradar" component={ToonDarkradar} defaultProps={{thumb: false}} durationInFrames={ToonDarkradar_DURATION} fps={30} width={1080} height={1920} />
         <Composition id="ToonPassfolder" component={ToonPassfolder} defaultProps={{thumb: false}} durationInFrames={ToonPassfolder_DURATION} fps={30} width={1080} height={1920} />
+        <Composition id="ToonLorenztwice" component={ToonLorenztwice} defaultProps={{thumb: false}} durationInFrames={ToonLorenztwice_DURATION} fps={30} width={1080} height={1920} />
         {/* TOONS (yt-auto's toon builder adds new <Composition> lines above this marker) */}
       </Folder>
       <Folder name="Style-tests">

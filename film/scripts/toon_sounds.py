@@ -2778,6 +2778,125 @@ def passfolder():
     return mix * 0.9
 
 
+def lorenztwice():
+    """The Lorenz cipher sent twice: a light 104 bpm G-major pluck bed, a minor turn at the strip desk (twist), curious at
+    "You see,", bright at the end. ~8 SFX hits per 10 s cued from the word timings."""
+    cue, lines = cues('lorenztwice')
+    F = lambda fr: fr / FPS  # noqa: E731
+    end = int(json_words_last()) + 42
+    total = end / FPS + 0.3
+    twist, see, fin = F(lines[12]['startFrame'] - 10), F(lines[17]['startFrame'] - 6), F(lines[23]['startFrame'] - 6)
+    music = bed(total, 104, ['G', 'Em', 'C', 'D'], quiet=[(F(cue(11, 'wait')), F(cue(11, 'how')))],
+                bright_from=fin, sections=[(twist, ['Em', 'C', 'Am', 'Bm']), (see, ['F', 'G', 'Em', 'Am']), (F(lines[21]['startFrame']), ['C', 'G', 'F', 'G']),
+                                           (F(lines[22]['startFrame']), ['Em', 'C', 'Am', 'Bm']), (fin, ['C', 'G', 'Am', 'F'])])
+    fx = np.zeros_like(music)
+    hit_ = lambda fr, sig, v: add(fx, sig, F(fr), v)  # noqa: E731
+    who = lambda fr, d=0.4, v=0.4, up=True: add(fx, whoosh(d, up), max(0, F(fr) - 0.1), v)  # noqa: E731
+    # L0 hook: the teleprinter hammers, the tape chatters, a yawn
+    for fr in range(0, 128, 6):
+        hit_(fr, click(), 0.3)
+    who(cue(0, 'by') - 2, 0.35); who(cue(0, 'too') - 4, 0.35, 0.3)
+    hit_(cue(0, 'too'), boing(0.5, 150, 90), 0.3)
+    hit_(cue(0, 'cost'), pizz(196, 0.5), 0.5)
+    # L1-L2: date plate, send key, the cut to Vienna
+    who(cue(1, 'august') - 4, 0.35); hit_(cue(1, 'august'), glock(1568, 0.5), 0.3)
+    hit_(cue(1, 'sends'), click(), 0.6); who(cue(1, 'sends') - 4, 0.5, 0.4)
+    hit_(cue(1, 'vienna'), whistle(0.25, 1800), 0.12)
+    hit_(lines[2]['startFrame'], pizz(262, 0.4), 0.5)
+    for k in range(6):
+        hit_(cue(2, 'garbles') - 20 + k * 4, click(), 0.25)                   # the garbled page crackles
+    hit_(cue(2, 'garbles'), boing(0.5, 120, 70), 0.4)
+    # L3-L6: pipe, note, groan, wheels, fast typing, two tapes
+    who(lines[3]['startFrame'] - 10, 0.45, 0.4)
+    hit_(cue(3, 'just'), glock(1318.5, 0.4), 0.22); hit_(cue(3, 'nobody'), pizz(196, 0.5), 0.4)
+    hit_(cue(4, 'groans'), boing(0.5, 140, 80), 0.4)
+    for k in range(4):
+        hit_(cue(4, 'wheel') + k * 5, ratchet(3), 0.3)
+    for fr in range(cue(4, 'types'), cue(4, 'again') + 16, 5):
+        hit_(fr, click(), 0.25)
+    for fr in range(lines[5]['startFrame'], lines[5]['endFrame'], 4):
+        hit_(fr, click(), 0.2)
+    hit_(cue(5, 'drops'), pizz(330, 0.3), 0.35); hit_(cue(5, 'swaps'), pizz(294, 0.3), 0.35)
+    who(lines[6]['startFrame'] - 4, 0.5, 0.45)
+    hit_(cue(6, 'costs'), pizz(165, 0.6), 0.5); hit_(cue(6, 'secrets'), glock(1046.5, 0.5), 0.25)
+    # L7-L9: the sea crossing, the clerks, the name label, the crate
+    who(lines[7]['startFrame'] - 14, 0.6, 0.5)
+    for k in range(5):
+        hit_(lines[7]['startFrame'] - 6 + k * 14, glock([523.25, 659.25, 783.99, 987.77, 1174.66][k], 0.5), 0.14)
+    for fr in range(cue(7, 'british') + 30, cue(7, 'british') + 60, 7):
+        hit_(fr, step(), 0.3)
+    hit_(cue(8, 'john') - 2, glock(1568, 0.6), 0.3)
+    hit_(cue(8, 'never'), pizz(220, 0.5), 0.45)
+    who(lines[9]['startFrame'] - 8, 0.4, 0.4)
+    hit_(cue(9, 'germans') + 20, hit(), 0.55)                                 # the crate lands
+    hit_(cue(9, 'trust'), chime(), 0.3)
+    # L10-L11: the skeptic
+    for fr in range(lines[10]['startFrame'] - 30, lines[10]['startFrame'] + 6, 7):
+        hit_(fr, step(), 0.3)
+    hit_(cue(10, 'folds'), boing(0.4, 180, 110), 0.3)
+    hit_(cue(10, 'unbreakable'), hit(), 0.4)
+    hit_(cue(11, 'wait'), glock(2093, 0.5), 0.2)
+    hit_(cue(11, 'seen'), boing(0.5, 300, 200), 0.3)
+    # L12-L16: strips slide, the split, guesses, the key unrolls
+    who(lines[12]['startFrame'] - 14, 0.6, 0.5, False)
+    hit_(cue(12, 'lays'), boing(0.4, 200, 130), 0.3)
+    for fr in range(cue(12, 'lays'), cue(12, 'side') + 12, 4):
+        hit_(fr, step(), 0.18)
+    hit_(cue(12, 'letter'), glock(1318.5, 0.5), 0.25)
+    hit_(cue(13, 'match'), glock(1046.5, 0.5), 0.2)
+    hit_(cue(13, 'split'), click(), 0.9); hit_(cue(13, 'split') + 2, chime(), 0.3)
+    hit_(cue(13, 'lazy'), pizz(196, 0.5), 0.4)
+    hit_(cue(14, 'guesses') + 4, glock(1568, 0.4), 0.25); hit_(cue(14, 'another') + 2, glock(1760, 0.4), 0.25)
+    for fr in range(cue(14, 'pencil'), cue(14, 'faster') + 30, 3):
+        hit_(fr, click(), 0.18)
+    who(lines[14]['startFrame'] - 3, 0.4, 0.4)
+    hit_(cue(15, 'out'), whoosh(0.9), 0.4)
+    for k in range(12):
+        hit_(cue(15, 'out') + 4 + k * 7, glock(523.25 * 2 ** ((k % 5) / 5), 0.3), 0.12)
+    hit_(cue(15, 'all') + 10, chime(), 0.4)
+    hit_(cue(16, 'never'), pizz(147, 0.6), 0.4)
+    hit_(cue(16, 'machine'), boing(0.6, 160, 90), 0.3)
+    # L17-L22: "You see," dive, ring, tiles, cancel, slides, the tailor
+    add(fx, whoosh(0.7, up=False), F(lines[17]['startFrame'] - 8) - 0.1, 0.8)
+    hit_(cue(17, 'see'), chime(), 0.45)
+    for k in range(10):
+        hit_(cue(17, 'adds') + 2 + k * 4, coin(1800 + 120 * k), 0.14)
+    hit_(cue(17, 'every'), glock(1568, 0.5), 0.25)
+    who(lines[18]['startFrame'] - 3, 0.4, 0.4)
+    for k in range(8):
+        hit_(cue(18, 'cancel') - 6 + k * 4, glock(1568 - 90 * k, 0.4), 0.14)
+    hit_(cue(18, 'cancel') + 20, boing(0.5, 120, 260), 0.3)
+    who(lines[19]['startFrame'] - 3, 0.45, 0.4)
+    hit_(cue(19, 'two'), glock(1046.5, 0.6), 0.22); hit_(cue(19, 'projector'), click(), 0.5)
+    hit_(cue(20, 'unravels'), chime(), 0.4)
+    hit_(cue(20, 'key'), glock(2093, 0.6), 0.3)
+    who(lines[21]['startFrame'] - 8, 0.5, 0.45)
+    hit_(cue(21, 'like'), pizz(262, 0.4), 0.4)
+    for k in range(6):
+        hit_(cue(21, 'lie') + k * 9, click(), 0.3)                            # stitches
+    hit_(cue(21, 'seams'), glock(1318.5, 0.6), 0.3)
+    who(lines[22]['startFrame'] - 12, 0.5, 0.45)
+    hit_(cue(22, 'others'), pizz(330, 0.4), 0.4)
+    hit_(cue(22, 'reconstruct'), glock(1568, 0.5), 0.25)
+    # L23: the strips slide into line, the lazy letters light up, the punchline holds clean
+    who(lines[23]['startFrame'] - 6, 0.5, 0.4)
+    for fr in range(cue(23, 'slide'), cue(23, 'line') + 6, 4):
+        hit_(fr, step(), 0.15)
+    hit_(cue(23, 'line') + 4, click(), 0.7)
+    hit_(cue(23, 'lazy') - 2, chime(), 0.35)
+    hit_(cue(23, 'bare'), glock(2093, 0.9), 0.3)
+    hit_(cue(23, 'bare') + 4, chime(), 0.45)
+    mix = music * 0.5 + fx
+    mix = mix[: int(total * SR)]
+    mix /= np.max(np.abs(mix)) + 1e-9
+    return mix * 0.9
+
+
+def json_words_last():
+    import json
+    return json.load(open(os.path.join(VOICE, 'lorenztwice.words.json')))[-1]['f']
+
+
 def save(name, x):
     os.makedirs(OUT, exist_ok=True)
     y = (np.clip(x, -1, 1) * 32767).astype(np.int16)
