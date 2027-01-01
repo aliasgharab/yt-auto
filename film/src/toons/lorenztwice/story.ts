@@ -176,15 +176,14 @@ const SHOTS: Shot[] = [
   S(B.swaps - 4, [OP[0] - 1.6, 1.05, -2.1], {Y: 860, R: 200, r: 0.5, fov: 40, az: -28, el: 6, roll: -2}, 12, {pos: [0.08, 0.02, -0.15]}),     // tape 2 starts
   // L6
   S(LS(6) - 4, [OP[0] - 1.5, 1.0, -2.1], {Y: 900, R: 100, r: 0.8, fov: 46, az: 8, el: 8, roll: 2}, 13, {pos: [0.2, 0.05, -0.3]}),                 // two tapes side by side
-  S(B.costs - 3, OPH, {X: 500, Y: 840, R: 160, fov: 40, az: -20, el: 2, roll: -2}, 12, {pos: [0.05, 0, -0.15]}),
-  // L7 to the British office: waves over the sea, the clerks rush in
+  S(B.costs - 3, OPH, {X: 500, Y: 840, R: 160, fov: 40, az: 20, el: 2, roll: -2}, 12, {pos: [0.05, 0, -0.15]}),  // L7 to the British office: waves over the sea, the clerks rush in
   {f: LS(7) - 14, pos: [O_OFF[0] + 2.7, 1.8, 4.6], look: [O_OFF[0] + 2.3, 2.3, -9], fov: 46, roll: -1, move: 14, drift: {pos: [-0.5, 0.1, -0.4], roll: 1.5, orbit: 0}},
   S(B.british - 6, CLAH, {X: 500, Y: 840, R: 170, fov: 40, az: -14, el: 2, roll: 2}, 12, {pos: [0.08, 0, -0.15]}),
   // L8
   S(LS(8) - 2, TLH, {X: 560, Y: 810, R: 200, fov: 38, az: 10, el: 2, roll: -2}, 12, {pos: [0.06, 0, -0.15]}),
-  S(B.never8 - 6, TLH, {X: 520, Y: 830, R: 150, fov: 42, az: -22, el: 1, roll: 2}, 12, {orbit: 12}),
-  // L9: the crate slides in
+  S(B.never8 - 6, TLH, {X: 520, Y: 830, R: 150, fov: 42, az: -22, el: 1, roll: 2}, 12, {orbit: 12}),  // L9: the crate slides in
   S(LS(9) - 6, [O_OFF[0] + 0.9, 0.5, 1.3], {Y: 900, R: 250, r: 0.6, fov: 42, az: 0, el: 6, roll: -2}, 12, {pos: [0.1, 0, -0.2]}),
+  S(LS(9) + 36, [O_OFF[0] + 0.9, 0.46, 1.4], {Y: 880, R: 250, r: 0.55, fov: 41, az: 12, el: 5, roll: 2}, 13, {pos: [0.05, 0, -0.12]}),
   S(B.high - 4, [O_OFF[0] + 0.9, 0.42, 1.55], {Y: 840, R: 250, r: 0.5, fov: 40, az: 24, el: 4, roll: 2}, 12, {orbit: -10}),
   // L10
   S(LS(10) - 2, SKOH, {X: 560, Y: 820, R: 190, fov: 40, az: -20, el: 2, roll: -2}, 12, {pos: [0.06, 0, -0.15]}),
@@ -192,6 +191,7 @@ const SHOTS: Shot[] = [
   S(B.go + 2, TLH, {X: 540, Y: 830, R: 190, fov: 38, az: -8, el: 1, roll: -2}, 12, {pos: [0.05, 0, -0.15]}),
   // L11
   S(LS(11) - 2, CLAH, {X: 520, Y: 830, R: 200, fov: 40, az: 10, el: 2, roll: 2}, 12, {orbit: 14}),
+  S(LS(11) + 38, TLH, {X: 540, Y: 830, R: 180, fov: 40, az: -16, el: 2, roll: -2}, 12, {pos: [0.05, 0, -0.12]}),
   // L12 to the strip desk
   S(LS(12) - 14, [O_DSK[0], TOP + 0.07, -1.33], {Y: 880, R: 270, r: 0.3, fov: 38, az: 0, el: 52, roll: 0}, 14, {pos: [0.05, 0, -0.1], orbit: 6}),
   S(B.lays - 1, [O_DSK[0], TOP + 0.07, -1.33], {Y: 880, R: 270, r: 0.4, fov: 42, az: 30, el: 40, roll: 0}, 12, {orbit: -8, fov: 0}),                   // strips slide together
@@ -208,6 +208,7 @@ const SHOTS: Shot[] = [
   S(B.all15 - 5, [O_DSK[0], 1.35, -2.3], {Y: 780, R: 105, r: 0.5, fov: 46, az: 0, el: 6, roll: -2}, 12, {pos: [0.05, 0.05, -0.2]}),             // the clerks cheer
   // L16
   S(LS(16) - 3, TLDH, {X: 540, Y: 800, R: 140, fov: 44, az: 0, el: 2, roll: 2}, 13, {pos: [0.05, 0.05, -0.3]}),
+  S(LS(16) + 34, SKDH, {X: 520, Y: 830, R: 190, fov: 40, az: 16, el: 2, roll: -2}, 12, {pos: [0.05, 0, -0.12]}),
   // L17 "You see,": x-ray dive into the strips, the red ring
   S(LS(17) - 8, STRIPC, {Y: 820, R: 300, r: 0.3, fov: 34, az: 0, el: 74, roll: 0}, 12, {orbit: 8}),
   S(B.secret - 6, STRIPC, {Y: 840, R: 290, r: 0.28, fov: 34, az: -24, el: 30, roll: -2}, 12, {orbit: 10}),
@@ -215,11 +216,12 @@ const SHOTS: Shot[] = [
   S(LS(18) - 3, [stripX(27), TOP + 0.1, -1.33], {Y: 860, R: 260, r: 0.2, fov: 34, az: 72, el: 12, roll: 2}, 12, {orbit: -10}),
   S(B.cancel - 14, STRIPC, {Y: 860, R: 290, r: 0.3, fov: 34, az: 0, el: 80, roll: 0}, 12, {orbit: 6}),
   // L19 slides on a projector
-  S(LS(19) - 2, SLIDES, {Y: 800, R: 240, r: 0.6, fov: 38, az: 22, el: 4, roll: -2}, 18, {orbit: -14}),
+  S(LS(19) - 2, SLIDES, {Y: 800, R: 240, r: 0.6, fov: 38, az: 22, el: 4, roll: -2}, 26, {orbit: -14}),
   S(B.two19 + 12, SLIDES, {Y: 810, R: 200, r: 0.4, fov: 34, az: 32, el: 2, roll: -2}, 12, {orbit: 10}),                                      // closer on the slide
   S(B.projector - 8, SLIDES, {Y: 820, R: 250, r: 0.6, fov: 38, az: -26, el: 6, roll: 2}, 12, {orbit: 12}),
   // L20
   S(LS(20) - 2, SLIDES, {Y: 800, R: 270, r: 0.5, fov: 34, az: 0, el: 2, roll: 2}, 12, {pos: [0.04, 0, -0.1]}),
+  S(LS(20) + 44, SLIDES, {Y: 820, R: 270, r: 0.5, fov: 33, az: -20, el: 4, roll: 2}, 14, {pos: [0.04, 0, -0.1]}),
   S(B.unravels + 4, [SLIDES[0], SLIDES[1] + 0.05, SLIDES[2]], {Y: 840, R: 290, r: 0.3, fov: 32, az: 10, el: 2, roll: -2}, 12, {pos: [0.03, 0, -0.08]}),
   // L21 the analogy: the tailor's loft
   S(LS(21) - 8, SEAM, {Y: 820, R: 250, r: 0.9, fov: 40, az: 6, el: 3, roll: 2}, 14, {orbit: 10}),
