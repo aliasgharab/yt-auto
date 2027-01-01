@@ -2892,6 +2892,100 @@ def lorenztwice():
     return mix * 0.9
 
 
+def stuxnet():
+    """Stuxnet: a light, sneaky pluck bed at 108 bpm in D minor-ish; the twist (the plant) turns bright, "You see," goes curious,
+    the x-ray dive and the burglars get their own progressions, the ending drops to a tense single pulse."""
+    cue, lines = cues('stuxnet')
+    F = lambda fr: fr / FPS  # noqa: E731
+    LS = lambda i: lines[i]['startFrame']  # noqa: E731
+    end = lines[-1]['endFrame'] + 22
+    total = end / FPS + 0.3
+    music = bed(total, 108, ['Am', 'F', 'C', 'G'], bright_from=F(LS(10)),
+                sections=[(F(LS(1)), ['F', 'G', 'Em', 'Am']),            # "You see,": curious
+                          (F(LS(6)), ['Dm', 'Am', 'E7', 'Am']),          # the stolen stamp: escalation
+                          (F(LS(10)), ['C', 'G', 'Am', 'F']),            # the twist: bright and busy
+                          (F(LS(12)), ['Em', 'Am', 'Dm', 'E7']),         # x-ray dive
+                          (F(LS(13)), ['C', 'Am', 'F', 'G']),            # the burglars: sneaky
+                          (F(LS(15)), ['Am', 'Dm', 'E7', 'Am'])],        # the machines die
+                quiet=[(F(cue(16, 'apart') + 2), F(end - 6))])
+    fx = np.zeros_like(music)
+    hit_ = lambda fr, sig, v: add(fx, sig, max(0.0, F(fr)), v)  # noqa: E731
+    wh = lambda fr, d=0.35, v=0.4, up=True: add(fx, whoosh(d, up), max(0.0, F(fr) - 0.1), v)  # noqa: E731
+    # L0 hook: the drive slides in, a click, the centrifuges rattle, a crack, the NORMAL screen chimes
+    hit_(cue(0, 'slid') + 3, click(), 0.8)
+    for k in range(6):
+        hit_(cue(0, 'and') + 2 + k * 5, shaker(0.05), 0.35)
+    wh(cue(0, 'and') - 9, 0.45, 0.45)
+    hit_(cue(0, 'shredded'), hit(), 0.7)
+    wh(cue(0, 'every') - 6, 0.3, 0.35)
+    hit_(cue(0, 'fine'), chime(), 0.35)
+    # L1: the ring draws, pull back, the phone
+    hit_(LS(1), glock(1568, 0.6), 0.35)
+    wh(cue(1, 'antivirus') - 34, 0.5, 0.45, up=False)
+    hit_(cue(1, 'call') - 3, ratchet(5, 0.05), 0.4)
+    # L2: the monitor reboots (blips)
+    for k in range(4):
+        hit_(LS(2) + 8 + k * 24, blip(), 0.3)
+    hit_(cue(2, 'keep'), pizz(196, 0.4), 0.4)
+    # L3-L5: the laugh, the snicker, the plug slides out, the code scrolls
+    hit_(LS(3), pizz(262, 0.3), 0.5)
+    for k in range(5):
+        hit_(LS(3) + 6 + k * 9, shaker(0.1), 0.4)
+    hit_(cue(4, 'genius') - 2, boing(0.4, 200, 120), 0.4)
+    wh(LS(5) - 6, 0.35, 0.35)
+    for k in range(5):
+        hit_(cue(5, 'opens') + k * 5, click(), 0.3)
+    # L6-L7: the stamp glows, four holes open
+    hit_(cue(6, 'stamp') - 2, chime(), 0.5)
+    wh(cue(6, 'stolen') - 3, 0.5, 0.4, up=False)
+    for k in range(4):
+        hit_(cue(7, '4') + k * 9, thud(), 0.45)
+    hit_(cue(7, 'nobody'), pizz(220, 0.4), 0.4)
+    # L8: the worm races and hops, stops at the Siemens box
+    wh(LS(8) - 2, 0.7, 0.5)
+    for k in range(5):
+        hit_(cue(8, 'worm') + 6 + k * 11, blip(700, 1100, 0.1), 0.35)
+    hit_(cue(8, 'siemens') + 2, glock(1318.5, 0.6), 0.4)
+    hit_(cue(8, 'siemens') + 4, thud(), 0.5)
+    # L9-L10: the scratch, the hand-over, the guard chews
+    hit_(cue(9, 'wait'), glock(1760, 0.5), 0.3)
+    wh(LS(10) - 8, 0.5, 0.45)
+    hit_(cue(10, 'rides'), step(), 0.35)
+    hit_(cue(10, 'rides') + 14, step(), 0.35)
+    hit_(cue(10, 'into') + 8, click(), 0.8)
+    for k in range(4):
+        hit_(cue(10, 'natanz') + k * 6, shaker(0.06), 0.3)
+    # L11: the whip to the dial, the needle climbs, past safe
+    wh(LS(11) - 8, 0.4, 0.5)
+    add(fx, whistle(1.0, 900), F(cue(11, 'spins')), 0.12)
+    hit_(cue(11, 'way'), siren(), 0.25)
+    hit_(cue(11, 'way') + 2, hit(), 0.6)
+    # L12: the x-ray dive
+    wh(LS(12) - 16, 0.6, 0.6, up=False)
+    for k in range(6):
+        hit_(cue(12, 'records') + k * 8, blip(1200, 1700, 0.08), 0.25)
+    # L13: the monitor, the reveal, tiptoe steps
+    wh(cue(13, 'like') - 6, 0.5, 0.45, up=False)
+    hit_(LS(13), chime(), 0.3)
+    for fr in range(cue(13, 'burglars') - 6, cue(13, 'past') + 10, 12):
+        hit_(fr, pizz(147, 0.2), 0.3)
+    # L14-L15: the engineer shrugs, the cylinders crack one by one
+    hit_(cue(14, 'blame'), pizz(196, 0.5), 0.4)
+    for k in range(8):
+        hit_(LS(15) + 4 + k * 5, hit(), 0.3 + 0.04 * k)
+    hit_(cue(15, 'die'), thud(), 0.6)
+    # L16: a low hum, then the last one bursts
+    hit_(cue(16, 'green'), chime(), 0.3)
+    add(fx, whoosh(0.9), F(cue(16, 'spins')), 0.4)
+    hit_(cue(16, 'apart') - 1, hit(), 1.0)
+    hit_(cue(16, 'apart') + 1, boing(0.6, 160, 70), 0.5)
+    hit_(cue(16, 'apart') + 16, glock(2093, 1.0), 0.3)
+    mix = music * 0.5 + fx
+    mix = mix[: int(total * SR)]
+    mix /= np.max(np.abs(mix)) + 1e-9
+    return mix * 0.9
+
+
 def json_words_last():
     import json
     return json.load(open(os.path.join(VOICE, 'lorenztwice.words.json')))[-1]['f']
