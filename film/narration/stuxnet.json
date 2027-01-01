@@ -1,0 +1,86 @@
+{
+  "voice": {
+    "ref": "tools/voice/refs/storyteller.wav",
+    "exaggeration": 0.72,
+    "cfg_weight": 0.32
+  },
+  "captions": {
+    "merge": {
+      "a thousand": "1,000",
+      "twenty-ten": "2010",
+      "four": "4",
+      "fourteen hundred ten hertz": "1410 Hz",
+      "about a thousand": "~1,000"
+    }
+  },
+  "lines": [
+    {
+      "text": "One thumb drive slid into one laptop, and a thousand centrifuges shredded themselves while every screen said fine.",
+      "pause": 0.07
+    },
+    {
+      "text": "You see, it's twenty-ten, and a tiny antivirus shop in Belarus gets a strange call.",
+      "pause": 0.07
+    },
+    {
+      "text": "A customer in Iran says his computers keep rebooting.",
+      "pause": 0.07
+    },
+    {
+      "text": "\"Rebooting? Windows does that for free,\" a coworker jokes.",
+      "pause": 0.07
+    },
+    {
+      "text": "\"Try unplugging it, genius.\"",
+      "pause": 0.07
+    },
+    {
+      "text": "The researcher doesn't laugh. He opens the code.",
+      "pause": 0.07
+    },
+    {
+      "text": "Weeks later, he finds a driver signed with a stolen, real company stamp.",
+      "pause": 0.07
+    },
+    {
+      "text": "Then four secret Windows holes nobody had ever reported.",
+      "pause": 0.07
+    },
+    {
+      "text": "Then the worm checks every machine for one exact Siemens controller, and ignores the rest.",
+      "pause": 0.07
+    },
+    {
+      "text": "Wait, a virus that skips millions of computers to hunt one?",
+      "pause": 0.07
+    },
+    {
+      "text": "Yes. It rides thumb drives into the Natanz plant and waits.",
+      "pause": 0.07
+    },
+    {
+      "text": "Then it spins the motors to fourteen hundred ten hertz, way past safe.",
+      "pause": 0.07
+    },
+    {
+      "text": "You see, first it records minutes of normal readings.",
+      "pause": 0.07
+    },
+    {
+      "text": "Then it replays them to the control room, like a security camera looping footage of an empty hallway while burglars stroll past.",
+      "pause": 0.07
+    },
+    {
+      "text": "Engineers stare at calm numbers and blame bad parts.",
+      "pause": 0.07
+    },
+    {
+      "text": "About a thousand machines die this way.",
+      "pause": 0.07
+    },
+    {
+      "text": "Green lights glow on every screen while the last centrifuge spins itself apart.",
+      "pause": 0.07
+    }
+  ]
+}

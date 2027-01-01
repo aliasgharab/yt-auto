@@ -1,0 +1,141 @@
+{
+ "duration": 66.43,
+ "lines": [
+  {
+   "text": "One thumb drive slid into one laptop, and a thousand centrifuges shredded themselves while every screen said fine.",
+   "start": 0.0,
+   "end": 6.41,
+   "startFrame": 0,
+   "endFrame": 192,
+   "take": 0
+  },
+  {
+   "text": "You see, it's twenty-ten, and a tiny antivirus shop in Belarus gets a strange call.",
+   "start": 6.48,
+   "end": 12.26,
+   "startFrame": 194,
+   "endFrame": 368,
+   "take": 2
+  },
+  {
+   "text": "A customer in Iran says his computers keep rebooting.",
+   "start": 12.33,
+   "end": 15.3,
+   "startFrame": 370,
+   "endFrame": 459,
+   "take": 0
+  },
+  {
+   "text": "\"Rebooting? Windows does that for free,\" a coworker jokes.",
+   "start": 15.37,
+   "end": 19.04,
+   "startFrame": 461,
+   "endFrame": 571,
+   "take": 0
+  },
+  {
+   "text": "\"Try unplugging it, genius.\"",
+   "start": 19.11,
+   "end": 20.76,
+   "startFrame": 573,
+   "endFrame": 623,
+   "take": 0
+  },
+  {
+   "text": "The researcher doesn't laugh. He opens the code.",
+   "start": 20.83,
+   "end": 23.55,
+   "startFrame": 625,
+   "endFrame": 706,
+   "take": 0
+  },
+  {
+   "text": "Weeks later, he finds a driver signed with a stolen, real company stamp.",
+   "start": 23.62,
+   "end": 27.32,
+   "startFrame": 709,
+   "endFrame": 820,
+   "take": 0
+  },
+  {
+   "text": "Then four secret Windows holes nobody had ever reported.",
+   "start": 27.39,
+   "end": 30.74,
+   "startFrame": 822,
+   "endFrame": 922,
+   "take": 0
+  },
+  {
+   "text": "Then the worm checks every machine for one exact Siemens controller, and ignores the rest.",
+   "start": 30.81,
+   "end": 35.62,
+   "startFrame": 924,
+   "endFrame": 1069,
+   "take": 1
+  },
+  {
+   "text": "Wait, a virus that skips millions of computers to hunt one?",
+   "start": 35.69,
+   "end": 39.1,
+   "startFrame": 1071,
+   "endFrame": 1173,
+   "take": 0
+  },
+  {
+   "text": "Yes. It rides thumb drives into the Natanz plant and waits.",
+   "start": 39.17,
+   "end": 43.1,
+   "startFrame": 1175,
+   "endFrame": 1293,
+   "take": 0
+  },
+  {
+   "text": "Then it spins the motors to fourteen hundred ten hertz, way past safe.",
+   "start": 43.17,
+   "end": 47.22,
+   "startFrame": 1295,
+   "endFrame": 1417,
+   "take": 1
+  },
+  {
+   "text": "You see, first it records minutes of normal readings.",
+   "start": 47.29,
+   "end": 50.42,
+   "startFrame": 1419,
+   "endFrame": 1513,
+   "take": 0
+  },
+  {
+   "text": "Then it replays them to the control room, like a security camera looping footage of an empty hallway while burglars stroll past.",
+   "start": 50.49,
+   "end": 56.7,
+   "startFrame": 1515,
+   "endFrame": 1701,
+   "take": 0
+  },
+  {
+   "text": "Engineers stare at calm numbers and blame bad parts.",
+   "start": 56.77,
+   "end": 59.9,
+   "startFrame": 1703,
+   "endFrame": 1797,
+   "take": 0
+  },
+  {
+   "text": "About a thousand machines die this way.",
+   "start": 59.97,
+   "end": 62.03,
+   "startFrame": 1799,
+   "endFrame": 1861,
+   "take": 0
+  },
+  {
+   "text": "Green lights glow on every screen while the last centrifuge spins itself apart.",
+   "start": 62.1,
+   "end": 66.36,
+   "startFrame": 1863,
+   "endFrame": 1991,
+   "take": 0
+  }
+ ]
+}
