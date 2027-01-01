@@ -158,11 +158,12 @@ const SHOTS: Shot[] = [
   S(B.august - 4, [OP[0], 1.5, -2.3], {Y: 860, R: 210, r: 0.55, fov: 40, az: 18, el: 8, roll: -2}, 12, {pos: [0.15, 0, -0.2]}),                   // printer + date plate
   S(B.german - 3, OPH, {X: 560, Y: 820, R: 180, fov: 40, az: -18, el: 2, roll: 2}, 12, {pos: [-0.1, 0, -0.15]}),                                  // the operator in Athens
   S(B.sends - 4, [OP[0] - 1.3, 0.95, -2.0], {Y: 880, R: 105, r: 0.7, fov: 46, az: 30, el: 8, roll: -2}, 13, {pos: [0.2, 0.05, -0.3]}),            // pull back: the huge tape
+  S(B.vienna - 9, OPH, {X: 540, Y: 830, R: 170, fov: 38, az: -30, el: 2, roll: -2}, 12, {pos: [0.05, 0, -0.12]}),                                  // he watches the tape leave
   // L2 hard cut to Vienna
   S(CUT1, RCH, {Y: 820, R: 170, fov: 40, az: 12, el: 2, roll: 2}, 0, {pos: [0.05, 0, -0.2]}, {cut: true}),
   S(B.garbles - 26, RCH, {X: 560, Y: 780, R: 225, fov: 36, az: -14, el: 2, roll: -2}, 12, {pos: [-0.04, 0, -0.1]}),
   // L3 back to the hut: pipe, note, sigh
-  S(LS(3) - 10, COH, {X: 560, Y: 850, R: 200, fov: 38, az: 16, el: 0, roll: -2}, 14, {pos: [0.06, 0, -0.15]}),
+  S(LS(3) - 20, COH, {X: 560, Y: 850, R: 200, fov: 38, az: 16, el: 0, roll: -2}, 14, {pos: [0.06, 0, -0.15]}),
   S(B.just - 4, COH, {X: 780, Y: 800, R: 125, fov: 50, az: 22, el: -4, roll: 2}, 12, {pos: [0.12, 0, -0.2]}),                                    // points at SEND AGAIN
   S(B.nobody - 3, OPH, {X: 520, Y: 840, R: 190, fov: 38, az: 24, el: 2, roll: -2}, 12, {pos: [0.05, 0, -0.15]}),
   // L4
@@ -193,9 +194,11 @@ const SHOTS: Shot[] = [
   S(LS(11) - 2, CLAH, {X: 520, Y: 830, R: 200, fov: 40, az: 10, el: 2, roll: 2}, 12, {orbit: 14}),
   // L12 to the strip desk
   S(LS(12) - 14, [O_DSK[0], TOP + 0.07, -1.33], {Y: 880, R: 270, r: 0.3, fov: 38, az: 0, el: 52, roll: 0}, 14, {pos: [0.05, 0, -0.1], orbit: 6}),
+  S(B.lays - 1, [O_DSK[0], TOP + 0.07, -1.33], {Y: 880, R: 270, r: 0.4, fov: 42, az: 30, el: 40, roll: 0}, 12, {orbit: -8, fov: 0}),                   // strips slide together
   S(B.side + 2, TLDH, {X: 540, Y: 760, R: 120, fov: 48, az: 6, el: 16, roll: -2}, 13, {pos: [0.2, 0.05, -0.3]}),
   // L13
   S(B.match - 6, MIS, {Y: 860, R: 260, r: 0.2, fov: 36, az: 8, el: 58, roll: 2}, 12, {orbit: 10}),
+  S(B.split - 2, TLDH, {X: 540, Y: 830, R: 175, fov: 40, az: 20, el: 2, roll: 2}, 12, {pos: [0.05, 0, -0.12]}),
   S(B.lazy13 - 22, CLADH, {X: 540, Y: 830, R: 190, fov: 40, az: 14, el: 2, roll: -2}, 12, {pos: [0.06, 0, -0.15]}),
   // L14
   S(LS(14) - 3, [O_DSK[0], TOP + 0.09, -1.15], {Y: 860, R: 240, r: 0.4, fov: 38, az: -10, el: 42, roll: -2}, 12, {orbit: -10}),
@@ -213,6 +216,7 @@ const SHOTS: Shot[] = [
   S(B.cancel - 14, STRIPC, {Y: 860, R: 290, r: 0.3, fov: 34, az: 0, el: 80, roll: 0}, 12, {orbit: 6}),
   // L19 slides on a projector
   S(LS(19) - 2, SLIDES, {Y: 800, R: 240, r: 0.6, fov: 38, az: 22, el: 4, roll: -2}, 18, {orbit: -14}),
+  S(B.two19 + 12, SLIDES, {Y: 810, R: 200, r: 0.4, fov: 34, az: 32, el: 2, roll: -2}, 12, {orbit: 10}),                                      // closer on the slide
   S(B.projector - 8, SLIDES, {Y: 820, R: 250, r: 0.6, fov: 38, az: -26, el: 6, roll: 2}, 12, {orbit: 12}),
   // L20
   S(LS(20) - 2, SLIDES, {Y: 800, R: 270, r: 0.5, fov: 34, az: 0, el: 2, roll: 2}, 12, {pos: [0.04, 0, -0.1]}),
@@ -223,12 +227,13 @@ const SHOTS: Shot[] = [
   S(B.seams - 6, SEAM, {Y: 850, R: 270, r: 0.5, fov: 36, az: -8, el: 2, roll: 2}, 12, {pos: [0.05, 0, -0.12]}),
   // L22 back to the desk: the machine sketch, Tiltman nods
   S(LS(22) - 10, [O_DSK[0], TOP + 0.1, -0.7], {Y: 880, R: 210, r: 0.6, fov: 40, az: 0, el: 44, roll: -2}, 14, {orbit: 10}),
+  S(B.later + 23, CLADH, {X: 520, Y: 830, R: 190, fov: 42, az: 22, el: 2, roll: -2}, 12, {pos: [0.05, 0, -0.12]}),
   S(B.reconstruct - 2, TLDH, {X: 540, Y: 820, R: 170, fov: 40, az: -14, el: 2, roll: 2}, 12, {pos: [0.05, 0, -0.15]}),
   // L23 ending: the strips slide into line, the differing letters glow, a clean held punchline
   S(LS(23) - 4, MIS, {Y: 880, R: 270, r: 0.3, fov: 36, az: 6, el: 56, roll: -2}, 13, {orbit: 8}),
   S(B.lazy23 - 10, [stripX(33), TOP + 0.08, -1.33], {Y: 880, R: 290, r: 0.3, fov: 34, az: -6, el: 74, roll: 0}, 13, {pos: [0.02, 0, -0.08], fov: -1, roll: 0}),
 ];
-function keysFrom(shots: Shot[], end: number): CamKey[] {
+export const SHOT_FRAMES = SHOTS.map((s) => s.f);function keysFrom(shots: Shot[], end: number): CamKey[] {
   const K: CamKey[] = [];
   shots.forEach((s, i) => {
     const next = shots[i + 1], nf = next ? next.f : end;
