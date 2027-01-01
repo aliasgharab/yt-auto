@@ -1,0 +1,111 @@
+{
+  "voice": {
+    "ref": "tools/voice/refs/storyteller.wav",
+    "exaggeration": 0.72,
+    "cfg_weight": 0.32
+  },
+  "captions": {
+    "merge": {
+      "four thousand": "4000",
+      "nineteen forty-one": "1941"
+    }
+  },
+  "lines": [
+    {
+      "text": "Retype four thousand letters by hand, and you'd cut corners too. He did, and it cost Germany.",
+      "pause": 0.07
+    },
+    {
+      "text": "August, nineteen forty-one. A German operator in Athens sends a huge message to Vienna.",
+      "pause": 0.07
+    },
+    {
+      "text": "Four thousand characters. The other end garbles it.",
+      "pause": 0.07
+    },
+    {
+      "text": "A bored colleague yawns. \"Just send it again. Nobody's checking.\"",
+      "pause": 0.07
+    },
+    {
+      "text": "He groans. Same machine, same wheel settings. He types it all again.",
+      "pause": 0.07
+    },
+    {
+      "text": "He's tired, so he shortens words. Drops a letter here. Swaps a phrase there.",
+      "pause": 0.07
+    },
+    {
+      "text": "His shortcut saves him a few minutes. It costs his side a great many secrets.",
+      "pause": 0.07
+    },
+    {
+      "text": "Two messages. One key. British listeners catch both.",
+      "pause": 0.07
+    },
+    {
+      "text": "In Britain, John Tiltman gets both. He has never seen the machine.",
+      "pause": 0.07
+    },
+    {
+      "text": "The Germans trust it completely. Their high command talks through it.",
+      "pause": 0.07
+    },
+    {
+      "text": "A skeptic folds his arms. \"Everyone knows it's unbreakable. Go home.\"",
+      "pause": 0.07
+    },
+    {
+      "text": "Wait, how do you break a machine you've never seen?",
+      "pause": 0.07
+    },
+    {
+      "text": "He lays the two paper strips side by side. Letter by letter.",
+      "pause": 0.07
+    },
+    {
+      "text": "They match, then suddenly split, right where the operator got lazy.",
+      "pause": 0.07
+    },
+    {
+      "text": "He guesses a word. Then another. The pencil scratches faster.",
+      "pause": 0.07
+    },
+    {
+      "text": "Out comes the key. All four thousand characters of it.",
+      "pause": 0.07
+    },
+    {
+      "text": "And he still has never seen the machine.",
+      "pause": 0.07
+    },
+    {
+      "text": "You see, the machine adds a secret key to every letter.",
+      "pause": 0.07
+    },
+    {
+      "text": "Use the same key twice, and the two messages cancel it out.",
+      "pause": 0.07
+    },
+    {
+      "text": "What's left is two texts stacked like slides on a projector.",
+      "pause": 0.07
+    },
+    {
+      "text": "Guess words in one text, the other unravels, and that hands you the key.",
+      "pause": 0.07
+    },
+    {
+      "text": "It's like telling the same lie twice with different words. The seams show.",
+      "pause": 0.07
+    },
+    {
+      "text": "Later, others take that key and reconstruct the machine itself.",
+      "pause": 0.07
+    },
+    {
+      "text": "Two strips of paper slide into line, and his lazy retype lies bare.",
+      "pause": 0.07
+    }
+  ]
+}

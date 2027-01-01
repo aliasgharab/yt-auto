@@ -1,0 +1,197 @@
+{
+ "duration": 90.95,
+ "lines": [
+  {
+   "text": "Retype four thousand letters by hand, and you'd cut corners too. He did, and it cost Germany.",
+   "start": 0.0,
+   "end": 5.24,
+   "startFrame": 0,
+   "endFrame": 157,
+   "take": 2
+  },
+  {
+   "text": "August, nineteen forty-one. A German operator in Athens sends a huge message to Vienna.",
+   "start": 5.31,
+   "end": 10.42,
+   "startFrame": 159,
+   "endFrame": 313,
+   "take": 0
+  },
+  {
+   "text": "Four thousand characters. The other end garbles it.",
+   "start": 10.49,
+   "end": 13.45,
+   "startFrame": 315,
+   "endFrame": 404,
+   "take": 0
+  },
+  {
+   "text": "A bored colleague yawns. \"Just send it again. Nobody's checking.\"",
+   "start": 13.52,
+   "end": 17.34,
+   "startFrame": 406,
+   "endFrame": 520,
+   "take": 2
+  },
+  {
+   "text": "He groans. Same machine, same wheel settings. He types it all again.",
+   "start": 17.41,
+   "end": 21.83,
+   "startFrame": 522,
+   "endFrame": 655,
+   "take": 0
+  },
+  {
+   "text": "He's tired, so he shortens words. Drops a letter here. Swaps a phrase there.",
+   "start": 21.9,
+   "end": 26.15,
+   "startFrame": 657,
+   "endFrame": 785,
+   "take": 0
+  },
+  {
+   "text": "His shortcut saves him a few minutes. It costs his side a great many secrets.",
+   "start": 26.22,
+   "end": 30.32,
+   "startFrame": 787,
+   "endFrame": 910,
+   "take": 0
+  },
+  {
+   "text": "Two messages. One key. British listeners catch both.",
+   "start": 30.39,
+   "end": 34.27,
+   "startFrame": 912,
+   "endFrame": 1028,
+   "take": 0
+  },
+  {
+   "text": "In Britain, John Tiltman gets both. He has never seen the machine.",
+   "start": 34.34,
+   "end": 38.12,
+   "startFrame": 1030,
+   "endFrame": 1144,
+   "take": 0
+  },
+  {
+   "text": "The Germans trust it completely. Their high command talks through it.",
+   "start": 38.19,
+   "end": 41.56,
+   "startFrame": 1146,
+   "endFrame": 1247,
+   "take": 0
+  },
+  {
+   "text": "A skeptic folds his arms. \"Everyone knows it's unbreakable. Go home.\"",
+   "start": 41.63,
+   "end": 45.57,
+   "startFrame": 1249,
+   "endFrame": 1367,
+   "take": 0
+  },
+  {
+   "text": "Wait, how do you break a machine you've never seen?",
+   "start": 45.64,
+   "end": 47.86,
+   "startFrame": 1369,
+   "endFrame": 1436,
+   "take": 0
+  },
+  {
+   "text": "He lays the two paper strips side by side. Letter by letter.",
+   "start": 47.93,
+   "end": 51.64,
+   "startFrame": 1438,
+   "endFrame": 1549,
+   "take": 0
+  },
+  {
+   "text": "They match, then suddenly split, right where the operator got lazy.",
+   "start": 51.71,
+   "end": 55.47,
+   "startFrame": 1551,
+   "endFrame": 1664,
+   "take": 0
+  },
+  {
+   "text": "He guesses a word. Then another. The pencil scratches faster.",
+   "start": 55.54,
+   "end": 59.1,
+   "startFrame": 1666,
+   "endFrame": 1773,
+   "take": 0
+  },
+  {
+   "text": "Out comes the key. All four thousand characters of it.",
+   "start": 59.17,
+   "end": 62.14,
+   "startFrame": 1775,
+   "endFrame": 1864,
+   "take": 0
+  },
+  {
+   "text": "And he still has never seen the machine.",
+   "start": 62.21,
+   "end": 64.31,
+   "startFrame": 1866,
+   "endFrame": 1929,
+   "take": 0
+  },
+  {
+   "text": "You see, the machine adds a secret key to every letter.",
+   "start": 64.38,
+   "end": 67.63,
+   "startFrame": 1931,
+   "endFrame": 2029,
+   "take": 0
+  },
+  {
+   "text": "Use the same key twice, and the two messages cancel it out.",
+   "start": 67.7,
+   "end": 71.2,
+   "startFrame": 2031,
+   "endFrame": 2136,
+   "take": 0
+  },
+  {
+   "text": "What's left is two texts stacked like slides on a projector.",
+   "start": 71.27,
+   "end": 74.63,
+   "startFrame": 2138,
+   "endFrame": 2239,
+   "take": 0
+  },
+  {
+   "text": "Guess words in one text, the other unravels, and that hands you the key.",
+   "start": 74.7,
+   "end": 78.57,
+   "startFrame": 2241,
+   "endFrame": 2357,
+   "take": 0
+  },
+  {
+   "text": "It's like telling the same lie twice with different words. The seams show.",
+   "start": 78.64,
+   "end": 82.95,
+   "startFrame": 2359,
+   "endFrame": 2488,
+   "take": 0
+  },
+  {
+   "text": "Later, others take that key and reconstruct the machine itself.",
+   "start": 83.02,
+   "end": 86.73,
+   "startFrame": 2491,
+   "endFrame": 2602,
+   "take": 0
+  },
+  {
+   "text": "Two strips of paper slide into line, and his lazy retype lies bare.",
+   "start": 86.8,
+   "end": 90.88,
+   "startFrame": 2604,
+   "endFrame": 2726,
+   "take": 0
+  }
+ ]
+}
