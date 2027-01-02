@@ -1,0 +1,189 @@
+{
+ "duration": 90.75,
+ "lines": [
+  {
+   "text": "A forty-five-ton tank could beat anything on the battlefield, until one gear tooth snapped.",
+   "start": 0.0,
+   "end": 4.98,
+   "startFrame": 0,
+   "endFrame": 149,
+   "take": 0
+  },
+  {
+   "text": "Kursk, July nineteen forty-three. About two hundred Panthers roll in. Many are lost to mechanical trouble.",
+   "start": 5.05,
+   "end": 11.67,
+   "startFrame": 152,
+   "endFrame": 350,
+   "take": 0
+  },
+  {
+   "text": "Picture a tired mechanic crawling under a stalled Panther with a lantern.",
+   "start": 11.74,
+   "end": 15.43,
+   "startFrame": 352,
+   "endFrame": 463,
+   "take": 0
+  },
+  {
+   "text": "A driver laughs. \"Tank weighs forty-five tons, and you need a lantern?\"",
+   "start": 15.5,
+   "end": 19.37,
+   "startFrame": 465,
+   "endFrame": 581,
+   "take": 0
+  },
+  {
+   "text": "Another jeers, \"Maybe it just needs a nap!\"",
+   "start": 19.44,
+   "end": 22.28,
+   "startFrame": 583,
+   "endFrame": 668,
+   "take": 0
+  },
+  {
+   "text": "The mechanic says nothing. He unbolts the cover and reaches into the oil.",
+   "start": 22.35,
+   "end": 26.48,
+   "startFrame": 670,
+   "endFrame": 794,
+   "take": 0
+  },
+  {
+   "text": "Hours later, he pulls out a gear with one tooth sheared clean off.",
+   "start": 26.55,
+   "end": 29.98,
+   "startFrame": 796,
+   "endFrame": 899,
+   "take": 0
+  },
+  {
+   "text": "Then another tank limps in with the same broken gear. Then a third.",
+   "start": 30.05,
+   "end": 34.53,
+   "startFrame": 902,
+   "endFrame": 1036,
+   "take": 0
+  },
+  {
+   "text": "In his field, seven Panthers sit dead, each waiting for a new gear.",
+   "start": 34.6,
+   "end": 38.67,
+   "startFrame": 1038,
+   "endFrame": 1160,
+   "take": 0
+  },
+  {
+   "text": "Wait, how does a tooth stop forty-five tons?",
+   "start": 38.74,
+   "end": 41.58,
+   "startFrame": 1162,
+   "endFrame": 1247,
+   "take": 0
+  },
+  {
+   "text": "Back at the front, the driver who laughed spins his Panther on the spot.",
+   "start": 41.65,
+   "end": 45.82,
+   "startFrame": 1250,
+   "endFrame": 1375,
+   "take": 0
+  },
+  {
+   "text": "Crack. The tank freezes, and the mechanic walks over holding up the broken tooth.",
+   "start": 45.89,
+   "end": 50.3,
+   "startFrame": 1377,
+   "endFrame": 1509,
+   "take": 0
+  },
+  {
+   "text": "You see, the final drive is the last gear before the track. Every ton of tank pushes through those teeth.",
+   "start": 50.37,
+   "end": 55.75,
+   "startFrame": 1511,
+   "endFrame": 1672,
+   "take": 0
+  },
+  {
+   "text": "The design is overstressed, and the gear steel is poor.",
+   "start": 55.82,
+   "end": 59.2,
+   "startFrame": 1675,
+   "endFrame": 1776,
+   "take": 0
+  },
+  {
+   "text": "It's like hanging a backpack of bricks on a coat hook.",
+   "start": 59.27,
+   "end": 62.01,
+   "startFrame": 1778,
+   "endFrame": 1860,
+   "take": 0
+  },
+  {
+   "text": "Every spin turn makes it worse, twisting one track against the other.",
+   "start": 62.08,
+   "end": 65.82,
+   "startFrame": 1862,
+   "endFrame": 1975,
+   "take": 0
+  },
+  {
+   "text": "The mechanic shrugs. \"The tank is a giant. Its ankles are glass.\"",
+   "start": 65.89,
+   "end": 69.93,
+   "startFrame": 1977,
+   "endFrame": 2098,
+   "take": 0
+  },
+  {
+   "text": "New gears arrive by train, six days late.",
+   "start": 70.0,
+   "end": 72.61,
+   "startFrame": 2100,
+   "endFrame": 2178,
+   "take": 0
+  },
+  {
+   "text": "Meanwhile Soviet T-thirty-fours, simpler and cheaper, keep rolling.",
+   "start": 72.68,
+   "end": 76.93,
+   "startFrame": 2180,
+   "endFrame": 2308,
+   "take": 1
+  },
+  {
+   "text": "Now the drivers line up to borrow his lantern.",
+   "start": 77.0,
+   "end": 79.18,
+   "startFrame": 2310,
+   "endFrame": 2375,
+   "take": 0
+  },
+  {
+   "text": "They start turning wide and slow, like steering a loaded shopping cart.",
+   "start": 79.25,
+   "end": 83.39,
+   "startFrame": 2377,
+   "endFrame": 2502,
+   "take": 0
+  },
+  {
+   "text": "It helps. It doesn't fix the gear.",
+   "start": 83.46,
+   "end": 85.38,
+   "startFrame": 2504,
+   "endFrame": 2561,
+   "take": 0
+  },
+  {
+   "text": "In the next tank, under full load, one tooth shears. Forty-five tons stop dead.",
+   "start": 85.45,
+   "end": 90.68,
+   "startFrame": 2563,
+   "endFrame": 2720,
+   "take": 0
+  }
+ ]
+}

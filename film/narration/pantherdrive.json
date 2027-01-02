@@ -1,0 +1,111 @@
+{
+  "voice": {
+    "ref": "tools/voice/refs/storyteller.wav",
+    "exaggeration": 0.72,
+    "cfg_weight": 0.32
+  },
+  "captions": {
+    "merge": {
+      "forty-five-ton": "45-ton",
+      "nineteen forty-three": "1943",
+      "two hundred": "200",
+      "forty-five tons": "45 tons",
+      "seven": "7",
+      "six days": "6 days"
+    }
+  },
+  "lines": [
+    {
+      "text": "A forty-five-ton tank could beat anything on the battlefield, until one gear tooth snapped.",
+      "pause": 0.07
+    },
+    {
+      "text": "Kursk, July nineteen forty-three. About two hundred Panthers roll in. Many are lost to mechanical trouble.",
+      "pause": 0.07
+    },
+    {
+      "text": "Picture a tired mechanic crawling under a stalled Panther with a lantern.",
+      "pause": 0.07
+    },
+    {
+      "text": "A driver laughs. \"Tank weighs forty-five tons, and you need a lantern?\"",
+      "pause": 0.07
+    },
+    {
+      "text": "Another jeers, \"Maybe it just needs a nap!\"",
+      "pause": 0.07
+    },
+    {
+      "text": "The mechanic says nothing. He unbolts the cover and reaches into the oil.",
+      "pause": 0.07
+    },
+    {
+      "text": "Hours later, he pulls out a gear with one tooth sheared clean off.",
+      "pause": 0.07
+    },
+    {
+      "text": "Then another tank limps in with the same broken gear. Then a third.",
+      "pause": 0.07
+    },
+    {
+      "text": "In his field, seven Panthers sit dead, each waiting for a new gear.",
+      "pause": 0.07
+    },
+    {
+      "text": "Wait, how does a tooth stop forty-five tons?",
+      "pause": 0.07
+    },
+    {
+      "text": "Back at the front, the driver who laughed spins his Panther on the spot.",
+      "pause": 0.07
+    },
+    {
+      "text": "Crack. The tank freezes, and the mechanic walks over holding up the broken tooth.",
+      "pause": 0.07
+    },
+    {
+      "text": "You see, the final drive is the last gear before the track. Every ton of tank pushes through those teeth.",
+      "pause": 0.07
+    },
+    {
+      "text": "The design is overstressed, and the gear steel is poor.",
+      "pause": 0.07
+    },
+    {
+      "text": "It's like hanging a backpack of bricks on a coat hook.",
+      "pause": 0.07
+    },
+    {
+      "text": "Every spin turn makes it worse, twisting one track against the other.",
+      "pause": 0.07
+    },
+    {
+      "text": "The mechanic shrugs. \"The tank is a giant. Its ankles are glass.\"",
+      "pause": 0.07
+    },
+    {
+      "text": "New gears arrive by train, six days late.",
+      "pause": 0.07
+    },
+    {
+      "text": "Meanwhile Soviet T-thirty-fours, simpler and cheaper, keep rolling.",
+      "pause": 0.07
+    },
+    {
+      "text": "Now the drivers line up to borrow his lantern.",
+      "pause": 0.07
+    },
+    {
+      "text": "They start turning wide and slow, like steering a loaded shopping cart.",
+      "pause": 0.07
+    },
+    {
+      "text": "It helps. It doesn't fix the gear.",
+      "pause": 0.07
+    },
+    {
+      "text": "In the next tank, under full load, one tooth shears. Forty-five tons stop dead.",
+      "pause": 0.07
+    }
+  ]
+}
