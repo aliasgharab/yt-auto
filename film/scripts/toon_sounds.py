@@ -2986,6 +2986,120 @@ def stuxnet():
     return mix * 0.9
 
 
+def pantherdrive():
+    """Panther final drive: a new light ukulele-ish bed in F at 104 bpm (F Dm Am G), minor doubt at the spin, a curious turn for
+    the x-ray, a bright turn for the coat hook, and a tense cadence for the ending; foley cued from the word timings."""
+    cue, lines = cues('pantherdrive')
+    F = lambda fr: fr / FPS  # noqa: E731
+    LS = lambda i: lines[i]['startFrame']  # noqa: E731
+    end = lines[-1]['endFrame'] + 22
+    total = end / FPS + 0.3
+    music = bed(total, 104, ['F', 'Dm', 'Am', 'G'], quiet=[(F(cue(11, 'crack')), F(cue(11, 'crack') + 12))],
+                sections=[(F(LS(10)), ['Dm', 'Am', 'E7', 'Am']),            # the twist: the driver spins
+                          (F(LS(12) - 6), ['F', 'G', 'Em', 'Am']),          # "You see,": curious
+                          (F(LS(14)), ['C', 'G', 'Am', 'F']),               # the coat hook: bright and silly
+                          (F(LS(15)), ['F', 'G', 'Em', 'Am']),
+                          (F(LS(16)), ['F', 'Dm', 'Am', 'G']),              # back to the yard
+                          (F(LS(22)), ['Am', 'Dm', 'E7', 'Am'])])           # the ending: tense
+    fx = np.zeros_like(music)
+    hit_ = lambda fr, sig, v: add(fx, sig, F(fr), v)  # noqa: E731
+    wh = lambda fr, d=0.35, v=0.4, up=True: add(fx, whoosh(d, up), max(0, F(fr) - 0.1), v)  # noqa: E731
+    # L0: the gasp, the dive into the gear, the tooth snaps
+    hit_(2, hit(), 0.5)
+    wh(52, 0.4, 0.45)
+    wh(cue(0, 'until'), 0.5, 0.6, up=False)
+    for k in range(5):
+        hit_(cue(0, 'until') + 12 + k * 7, glock([523.25, 659.25, 783.99, 880.0, 987.8][k], 0.4), 0.1)
+    hit_(cue(0, 'snapped') - 1, click(), 0.9)
+    hit_(cue(0, 'snapped'), hit(), 0.6)
+    # L1: Panthers roll in
+    for fr in range(cue(1, 'panthers'), cue(1, 'trouble'), 9):
+        hit_(fr, thud(70), 0.18)
+    wh(cue(1, 'about') - 3, 0.5, 0.4)
+    hit_(cue(1, 'many'), pizz(196, 0.5), 0.5)
+    # L2: the mechanic walks in, the lantern clinks
+    for fr in range(cue(2, 'picture') + 6, cue(2, 'crawling') + 20, 8):
+        hit_(fr, step(), 0.3)
+    hit_(cue(2, 'lantern'), glock(1568, 0.6), 0.3)
+    # L3-L4: the driver laughs, the nap
+    hit_(cue(3, 'laughs'), boing(0.4, 260, 180), 0.3)
+    for fr in range(cue(3, 'tank'), cue(3, 'lantern'), 13):
+        hit_(fr, blip(900 + (fr % 5) * 60, 1300, 0.08), 0.2)
+    hit_(cue(4, 'another'), pizz(262, 0.4), 0.45)
+    hit_(cue(4, 'nap'), boing(0.6, 140, 90), 0.3)
+    # L5-L6: bolts, oil, the gear comes out
+    hit_(cue(5, 'unbolts'), whoosh(0.4), 0.3)
+    for k in range(4):
+        hit_(cue(5, 'unbolts') + 4 + k * 5, click(), 0.6)
+    hit_(cue(5, 'oil'), blip(400, 200, 0.2), 0.4)
+    hit_(cue(6, 'pulls'), boing(0.5, 200, 120), 0.35)
+    hit_(cue(6, 'gear'), glock(1046.5, 0.8), 0.3)
+    # L7-L8: tanks limp in, the tally marks
+    wh(cue(7, 'then') - 4, 0.4, 0.35)
+    for fr in range(cue(7, 'then'), cue(7, 'third') + 20, 11):
+        hit_(fr, thud(60), 0.2)
+    hit_(cue(7, 'then', 1), pizz(233, 0.4), 0.4)
+    for k in range(7):
+        hit_(cue(8, 'field') + k * 6, click(), 0.4)
+    hit_(cue(8, 'dead'), glock(2093, 0.6), 0.25)
+    # L9-L11: "Wait", the spin, Crack
+    hit_(cue(9, 'wait'), pizz(330, 0.4), 0.5)
+    hit_(cue(9, 'stop'), boing(0.4, 240, 140), 0.3)
+    wh(cue(10, 'back') - 2, 0.5, 0.45)
+    for fr in range(cue(10, 'spins') - 14, cue(11, 'crack'), 6):
+        hit_(fr, shaker(0.05), 0.5)
+    add(fx, whoosh(1.2), F(cue(10, 'spins') - 14), 0.4)
+    hit_(cue(11, 'crack'), hit(), 0.9)
+    hit_(cue(11, 'crack') - 1, click(), 1.0)
+    for fr in range(cue(11, 'walks'), cue(11, 'holding'), 9):
+        hit_(fr, step(), 0.3)
+    hit_(cue(11, 'holding'), glock(1318.5, 0.6), 0.3)
+    # L12-L13: the x-ray dive, the red ring, the tooth bends
+    add(fx, whoosh(0.7, up=False), F(LS(12)) - 0.2, 0.7)
+    hit_(cue(12, 'see'), chime(), 0.5)
+    for k in range(8):
+        hit_(cue(12, 'final') + k * 11, glock([523.25, 659.25, 783.99, 880.0][k % 4], 0.4), 0.1)
+    hit_(cue(12, 'every'), pizz(196, 0.4), 0.4)
+    hit_(cue(13, 'design'), boing(0.6, 150, 100), 0.35)
+    hit_(cue(13, 'steel'), click(), 0.5)
+    # L14: the coat hook
+    hit_(LS(14), pizz(523.25, 0.5), 0.45)
+    hit_(cue(14, 'bricks'), thud(110), 0.35)
+    hit_(cue(14, 'hook'), boing(0.7, 260, 120), 0.4)
+    # L15-L16: the tracks pull apart
+    add(fx, whoosh(0.5), F(LS(15)) - 0.1, 0.4)
+    for fr in range(cue(15, 'twisting'), LS(16) - 6, 9):
+        hit_(fr, ratchet(5, 0.04), 0.3)
+    hit_(cue(16, 'shrugs'), pizz(262, 0.4), 0.4)
+    hit_(cue(16, 'its'), glock(1568, 0.6), 0.3)
+    # L17-L19: the train, the T-34s, the queue
+    add(fx, whoosh(0.4), F(LS(17)) - 0.15, 0.6)
+    for k in range(3):
+        hit_(LS(17) + 6 + k * 16, thud(90), 0.35)
+    hit_(cue(17, 'late'), register(), 0.3)
+    for fr in range(LS(18) + 6, LS(19) - 8, 10):
+        hit_(fr, thud(75), 0.15)
+    add(fx, whoosh(0.5), F(LS(18)) - 0.1, 0.4)
+    hit_(LS(19), glock(1568, 0.7), 0.35)
+    for k in range(4):
+        hit_(LS(19) + 16 + k * 10, step(), 0.25)
+    # L20-L22: the wide turn, the helpless shrug, the shear, the stop
+    add(fx, whoosh(0.6), F(LS(20)) - 0.1, 0.45)
+    for fr in range(LS(20) + 4, cue(21, 'helps') - 4, 10):
+        hit_(fr, thud(65), 0.15)
+    hit_(cue(21, 'helps'), pizz(233, 0.4), 0.35)
+    add(fx, whoosh(0.7, up=False), F(LS(22)) - 0.2, 0.6)
+    hit_(cue(22, 'shears') - 1, click(), 1.0)
+    hit_(cue(22, 'shears'), hit(), 0.9)
+    hit_(cue(22, 'shears') + 2, siren(0.5), 0.12)
+    hit_(cue(22, 'stop'), hit(), 1.0)
+    hit_(cue(22, 'stop') + 3, boing(0.5, 130, 70), 0.4)
+    mix = music * 0.5 + fx
+    mix = mix[: int(total * SR)]
+    mix /= np.max(np.abs(mix)) + 1e-9
+    return mix * 0.9
+
+
 def json_words_last():
     import json
     return json.load(open(os.path.join(VOICE, 'lorenztwice.words.json')))[-1]['f']

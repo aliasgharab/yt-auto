@@ -2,6 +2,7 @@ import {Composition, Folder} from 'remotion';
 import {ToonPurifierfree, ToonPurifierfree_DURATION} from './toons/purifierfree/Short';
 import {ToonPhreak, PHREAK_DURATION} from './toons/phreak/Phreak';
 import {ToonStuxnet, ToonStuxnet_DURATION} from './toons/stuxnet/Short';
+import {ToonPantherdrive, ToonPantherdrive_DURATION} from './toons/pantherdrive/Short';
 import {ToonLorenztwice, ToonLorenztwice_DURATION} from './toons/lorenztwice/Short';
 import {ToonFakepage, ToonFakepage_DURATION} from './toons/fakepage/Short';
 import {ToonDebugdoor, ToonDebugdoor_DURATION} from './toons/debugdoor/Short';
@@ -98,6 +99,7 @@ export const RemotionRoot: React.FC = () => {
         <Composition id="ToonPassfolder" component={ToonPassfolder} defaultProps={{thumb: false}} durationInFrames={ToonPassfolder_DURATION} fps={30} width={1080} height={1920} />
         <Composition id="ToonLorenztwice" component={ToonLorenztwice} defaultProps={{thumb: false}} durationInFrames={ToonLorenztwice_DURATION} fps={30} width={1080} height={1920} />
         <Composition id="ToonStuxnet" component={ToonStuxnet} defaultProps={{thumb: false}} durationInFrames={ToonStuxnet_DURATION} fps={30} width={1080} height={1920} />
+        <Composition id="ToonPantherdrive" component={ToonPantherdrive} defaultProps={{thumb: false}} durationInFrames={ToonPantherdrive_DURATION} fps={30} width={1080} height={1920} />
         {/* TOONS (yt-auto's toon builder adds new <Composition> lines above this marker) */}
       </Folder>
       <Folder name="Style-tests">
