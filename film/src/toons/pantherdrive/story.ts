@@ -180,7 +180,7 @@ const setOf = (look: V3): SetId => CENTERS.reduce((best, c) => (Math.hypot(look[
 function mechAt(f: number): {set: SetId; p: V3} {
   if ((f >= UNDER1 && f < UNDER1_END) || (f >= UNDER2 && f < UNDER2_END)) return {set: 'under', p: MU};
   if (f >= B.crack + 10 && f < B.yousee - 1) return {set: 'front', p: lerp3(M_FRONT_A, M_FRONT_B, E.smooth(ramp(f, B.crack + 14, B.holding)))};
-  return {set: 'field', p: lerp3(MS, ME, E.smooth(ramp(f, LS(2) + 4, LS(2) + 88)))};
+  return {set: 'field', p: lerp3(MS, ME, E.smooth(ramp(f, LS(2) - 2, LS(2) + 46)))};
 }
 /** tooth on the gear: it rocks a little, freezes at the shear */
 const gearRot = (f: number) => 0.3 * Math.sin(Math.min(f, B.shears) * 0.045);
@@ -230,8 +230,9 @@ const SHOTS: Shot[] = [
   {f: B.about - 2, ...aim([-9, 1.4, -8], {Y: 860, R: 300, r: 6.5, fov: 42, az: 14, el: 5, roll: -1}), move: 12, drift: {pos: [2, 1, 6]}},
   {f: B.many - 3, ...fa(CB, 'crewB', {Y: 880, R: 180, fov: 38, az: -16, el: 2, roll: 1}), move: 12, drift: {pos: [0.15, 0, -0.2]}},
   // L2: the mechanic walks in (follow), then the low angle at the stalled Panther
-  {f: LS(2), ...fa([-2.4, 0, -0.1], 'mechanic', {Y: 900, R: 200, fov: 38, az: -20, el: 2, roll: -1}), move: 11, drift: {pos: [2.4, 0, 0], look: [2.4, 0, 0]}},
-  {f: B.stalled - 3, ...fa(ME, 'mechanic', {Y: 850, R: 175, fov: 40, az: 20, el: -6, roll: 1}), move: 12, drift: {pos: [-0.2, 0, -0.3]}},
+  {f: LS(2), ...fa([-1.4, 0, 0], 'mechanic', {Y: 900, R: 230, fov: 38, az: -20, el: 2, roll: -1}), move: 11, drift: {pos: [1.4, 0, -0.8], look: [1.4, 0, -0.8]}},
+  {f: B.stalled - 40, ...fa(ME, 'mechanic', {Y: 890, R: 230, fov: 38, az: -24, el: 2, roll: 0}), move: 14, drift: {pos: [0.05, 0, -0.1]}},
+  {f: B.stalled - 3, ...fa(ME, 'mechanic', {Y: 880, R: 230, fov: 38, az: -28, el: 2, roll: 1}), move: 12, drift: {pos: [-0.2, 0, -0.3]}},
   // L3
   {f: LS(3), ...fa(DRT, 'driver', {Y: 900, R: 215, fov: 36, az: -12, el: 0, roll: 1}), move: 12, drift: {pos: [0.1, 0, -0.2]}},
   {f: B.weighs + 6, ...fa(DRT, 'driver', {Y: 880, R: 265, fov: 34, az: 22, el: 1, roll: -1}), move: 12, drift: {pos: [-0.1, 0, -0.15]}},
@@ -242,8 +243,7 @@ const SHOTS: Shot[] = [
   {f: B.unbolts - 5, ...fa(MU, 'mechanic', {X: 470, Y: 820, R: 200, fov: 36, az: 6, el: 2, roll: -1}), move: 12, drift: {pos: [0.1, 0, -0.3]}},
   {f: B.reaches - 4, ...aim(UN(0.5, 1.15, -2.7), {Y: 860, R: 260, r: 0.55, fov: 34, az: 10, el: 2, roll: 1}), move: 12, drift: {pos: [-0.1, 0, -0.2]}},
   // L6
-  {f: LS(6), ...fa(MU, 'mechanic', {X: 500, Y: 840, R: 170, fov: 38, az: -12, el: 2, roll: 1}), move: 12, drift: {pos: [0.15, 0, -0.2]}},
-  {f: B.gear6 - 2, ...fa(DU, 'driver', {Y: 860, R: 210, fov: 36, az: -22, el: 1, roll: -1}), move: 12, drift: {pos: [0.1, 0, -0.2]}},
+  {f: LS(6), ...fa(MU, 'mechanic', {X: 600, Y: 800, R: 250, fov: 38, az: -12, el: 2, roll: 1}), move: 12, drift: {pos: [0.05, 0, -0.1]}},
   // L7: FIELD, tanks limp in
   {f: LS(7), ...aim(limpHead(950), {Y: 850, R: 230, r: 1.8, fov: 42, az: 20, el: 3, roll: -1}), move: 12, drift: {pos: [5, 0, 0], look: [5, 0, 0]}},
   {f: B.then7b - 6, ...aim(limpBHead(1040), {Y: 850, R: 240, r: 1.8, fov: 42, az: -16, el: 3, roll: 1}), move: 12, drift: {pos: [5, 0, 0], look: [5, 0, 0]}},
@@ -408,7 +408,7 @@ function updateWorld(f: number) {
   if (lant) {
     const up = MECH_ARM_UP(f), h = handOf(me.p, cam, up ? 0.26 : 0.17, up ? 1.18 : 0.62);
     w.held.position.set(h[0], h[1], h[2]); w.held.rotation.z = 0.08 * Math.sin(f * 0.11);
-    w.heldGlow.position.set(h[0], h[1] + 0.2, h[2] + 0.05); w.heldGlow.lookAt(camV); w.heldGlow.scale.setScalar(2.0 + 0.1 * Math.sin(f * 0.5) + (up ? 0.8 : 0));
+    { const dx = h[0] - camV.x, dz = h[2] - camV.z, dl = Math.hypot(dx, dz) || 1; w.heldGlow.position.set(h[0] + dx / dl * 0.9, h[1] + 0.2, h[2] + dz / dl * 0.9); } // behind the hand so the halo never veils the mechanic w.heldGlow.lookAt(camV); w.heldGlow.scale.setScalar(2.0 + 0.1 * Math.sin(f * 0.5) + (up ? 0.8 : 0));
   }
   // ---- under the hull ----
   const open = E.smooth(ramp(f, B.unbolts + 6, B.cover + 12));
@@ -513,7 +513,7 @@ function actors(f: number, st: SetId): Actor[] {
   if (st === 'field') {
     // the mechanic: walks in with the lantern, calm and tired, then waits by the stalled Panther
     if (f >= LS(2) - 2 && me.set === 'field' && !(f >= LS(8) - 8 && f < LS(10))) {
-      const w2 = walkIn(MS, ME, LS(2) + 4, LS(2) + 88, f);
+      const w2 = walkIn(MS, ME, LS(2) - 2, LS(2) + 46, f);
       const ex = at<Ex>([[0, 'deadpan'], [B.picture + 20, 'think'], [B.maybe, 'deadpan'], [B.shrugs, 'sly'], [B.its16, 'smile'], [LS(19), 'neutral']], f);
       out.push(actor('mechanic', w2.p, {expr: ex, armR: MECH_ARM_UP(f) ? 'up' : f >= B.shrugs && f < LS(17) ? 'shrug' : 'hold', armL: f >= B.shrugs && f < LS(17) ? 'shrug' : 'hang', walk: w2.w, look: 0.4, lean: 3}, f, 1));
     }

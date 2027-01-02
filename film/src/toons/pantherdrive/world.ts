@@ -272,7 +272,7 @@ export function buildWorld(e: ToonEngine): World {
   const drips: THREE.Mesh[] = []; for (let i = 0; i < 3; i++) drips.push(e.add(new THREE.SphereGeometry(0.06, 8, 6), T('#1d1a22'), 0, -50, 0, S, false));
   // the held lantern (mechanic's hand); story moves it
   const held = new THREE.Group(); S.add(held); const hl = lantern(held); hl.position.y = -0.2; hl.scale.setScalar(1.1);
-  const heldGlow = glowSprite(e, S, '255,214,130', 2.0, 0.75);
+  const heldGlow = glowSprite(e, S, '255,214,130', 2.0, 0.5);
 
   // =========================================================== FRONT: open grassland battle line
   const F = new THREE.Group(); F.position.set(...FRONT); S.add(F);
