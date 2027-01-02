@@ -62,7 +62,7 @@ def short_end_line(sc: dict, timings: dict) -> int:
     if want in fits:
         return want
     if not fits:
-        return 1
+        return 0   # not even the first line fits under the Shorts limit: no Short
     beats = [i for i in fits if sc["lines"][i - 1].get("pause", 0) >= 0.9]
     return (beats or fits)[-1]
 
@@ -70,7 +70,7 @@ def short_end_line(sc: dict, timings: dict) -> int:
 def make_short(cfg: dict, sc: dict, timings: dict, film_job: Path) -> Path:
     film_job = Path(film_job).resolve()
     job = film_job / "short"
-    if (job / "video.mp4").exists():
+    if (job / "video.mp4").exists() and (job / "metadata.json").exists():   # finished (metadata is written last)
         return job
     job.mkdir(exist_ok=True)
     if not (film_root(cfg) / "public/sfx/impact.wav").exists():
@@ -79,6 +79,8 @@ def make_short(cfg: dict, sc: dict, timings: dict, film_job: Path) -> Path:
         # film-cut heals died on "Failed to load .../sfx/impact.wav".
         stage_sounds(cfg)
     n = short_end_line(sc, timings)
+    if n < 1:
+        raise RuntimeError("no cold-open line ends within the Shorts limit; skipping the Short")
     pause = sc["lines"][n - 1].get("pause", 0.8)
     to = timings["lines"][n - 1]["endFrame"] + VOICE_AT + int(min(pause, 1.2) * FPS)
     lines = [{"text": ln["text"], "start": ln["startFrame"] + VOICE_AT, "end": ln["endFrame"] + VOICE_AT}
@@ -131,6 +133,9 @@ def persist_film(cfg: dict, job: Path, sc: dict) -> str | None:
     paths = [f"film/src/films/{slug}", "film/src/Root.tsx", "film/scripts/make_sounds.py",
              "film/src/components", "film/src/theme.ts", "film/src/looks.ts",
              f"film/narration/{slug}.json", f"film/public/voice/{slug}.json"]
+    tim = film_root(cfg) / "public/voice" / f"{slug}.json"   # line timings: captions for compilations
+    if tim.exists():
+        shutil.copy2(tim, job / "timings.json")
     return persist(cfg, job, paths, f"film: {sc['subject']} ({slug}) [skip ci]", f"film-{slug}", sc["subject"],
                    "Film render, script and thumbnail variants (yt-auto).")
 
@@ -161,7 +166,7 @@ def persist(cfg: dict, job: Path, paths: list[str], message: str, tag: str, titl
     # metadata.json (title/description/tags) rides along so an intact render that failed QA can still be
     # published from its release by ticking Approve on its Failed row (pipeline.publish, owner 2026-12-20)
     assets = [str(job / f) for f in ("video.mp4", "metadata.json", "qa.json", "script.json", "job.json", "voice.wav", "narration.json", "voice-timings.json",
-                                     "voice-words.json", "thumbnail.jpg", "thumbnail_b.jpg", "thumbnail_c.jpg")
+                                     "voice-words.json", "timings.json", "thumbnail.jpg", "thumbnail_b.jpg", "thumbnail_c.jpg")
               if f not in skip and (job / f).exists()]
     try:
         if subprocess.run(["gh", "release", "view", tag], cwd=root, capture_output=True).returncode != 0:
@@ -185,6 +190,8 @@ def fetch_film(cfg: dict, slug: str, dest: Path) -> Path:
     dest.mkdir(parents=True, exist_ok=True)
     _run(["gh", "release", "download", f"film-{slug}", "-p", "video.mp4", "-p", "script.json", "-D", str(dest),
           "--clobber"], cfg["_root"], timeout=1800, what=f"download film-{slug}")
+    subprocess.run(["gh", "release", "download", f"film-{slug}", "-p", "timings.json", "-D", str(dest), "--clobber"],
+                   cwd=cfg["_root"], capture_output=True)   # optional: older releases do not have it
     return dest
 
 
@@ -237,10 +244,15 @@ def build_compilation(cfg: dict, films: list[dict], job: Path | None = None) -> 
         # free helper model first; its plan is only used if it orders every film exactly once and the
         # labels line up, otherwise Claude plans it (quality never drops below Claude's)
         from . import helper
+        def ok(plan) -> bool:   # every film exactly once, one label each
+            return bool(plan) and sorted(plan.get("order", [])) == sorted(known) and len(plan.get("labels", [])) == len(known)
+
         sc = helper.call_json(prompt, COMP_SCHEMA, cfg, "compilation")
-        if not sc or sorted(sc.get("order", [])) != sorted(known) or len(sc.get("labels", [])) != len(known):
+        if not ok(sc):
             sc = _claude_json(prompt, cfg, COMP_SCHEMA)
-        sc["order"] = [s for s in sc["order"] if s in known] or [f["slug"] for f in films]
+        if not ok(sc):   # never drop a film: fall back to the given order and the films' own subjects
+            sc["order"] = [f["slug"] for f in films]
+            sc["labels"] = [f["subject"].replace("The ", "", 1)[:24] for f in films]
         sc["slug"] = f"comp{stamp}"
         sc["lines"] = sc["intro"]
         _done(t0)
@@ -258,7 +270,11 @@ def build_compilation(cfg: dict, films: list[dict], job: Path | None = None) -> 
                       "subject": fsc["subject"], "slug": slug})
         all_sources += fsc.get("sources", [])
         tim = film_root(cfg) / "public/voice" / f"{slug}.json"
+        if not tim.exists():
+            tim = fj / "timings.json"
         caps.append(json.loads(tim.read_text()) if tim.exists() else None)
+        if caps[-1] is None:
+            print(f"  warning: no line timings for {slug}; its part of the compilation has no captions", flush=True)
     timings = stage_voice(cfg, {"slug": sc["slug"], "lines": sc["intro"]})
     intro_frames = int(round(timings["duration"] * FPS)) + 2 * VOICE_AT + 30
     _done(t0)
