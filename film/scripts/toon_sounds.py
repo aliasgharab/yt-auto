@@ -3100,6 +3100,116 @@ def pantherdrive():
     return mix * 0.9
 
 
+def cuckooegg():
+    """Cliff Stoll and the 75-cent hacker: a light D-major bed at 104 bpm, curious on the switches, a minor turn at the twist."""
+    cue, lines = cues('cuckooegg')
+    F = lambda fr: fr / FPS  # noqa: E731
+    end = lines[-1]['endFrame'] + 26
+    total = end / FPS + 0.3
+    music = bed(total, 104, ['D', 'Bm', 'G', 'A'], quiet=[(F(cue(7, 'gone')), F(cue(8, 'wait')))],
+                bright_from=F(lines[14]['startFrame']),
+                sections=[(F(lines[4]['startFrame']), ['Bm', 'G', 'D', 'A']),                 # the FBI shrugs: a little low
+                          (F(lines[9]['startFrame']), ['G', 'A', 'F#m', 'Bm']),               # "You see,": curious
+                          (F(lines[11]['startFrame']), ['Bm', 'G', 'Em', 'A']),               # the twist: scheming
+                          (F(lines[14]['startFrame']), ['D', 'A', 'G', 'D'])])                # the letter: pleased
+    fx = np.zeros_like(music)
+    h = lambda fr, sig, v: add(fx, sig, F(fr), v)  # noqa: E731
+    # hook: the coin, the sleeping bag, the techs gasp
+    h(2, thud(120), 0.5)
+    h(cue(0, 'sleeps'), glock(1046.5, 0.6), 0.22)
+    add(fx, whoosh(0.35), F(cue(0, 'catch') - 12), 0.4)
+    h(cue(0, 'catch'), pizz(392, 0.4), 0.4)
+    h(cue(0, '$'), coin(2400), 0.35)
+    h(cue(0, '$') + 2, chime(), 0.3)
+    # the lab, the ledger
+    add(fx, whoosh(0.4), F(cue(1, 'cliff') - 4), 0.35)
+    for fr in range(cue(1, 'runs') + 12, cue(1, 'lab'), 8):
+        h(fr, step(), 0.25)
+    add(fx, whoosh(0.5, up=False), F(cue(1, 'lab') - 6), 0.6)                          # wipe to accounting
+    h(cue(1, 'bill'), click(), 0.5)
+    h(cue(1, 'off'), pizz(294, 0.5), 0.5)
+    h(cue(1, '$'), coin(2600), 0.4)
+    for k in range(5):
+        h(cue(1, 'bill') + 6 + k * 30, click(), 0.12)                                  # ticking clock
+    h(cue(2, 'shrugs'), boing(0.4, 300, 180), 0.3)
+    h(cue(2, '$'), blip(900, 600), 0.3)
+    add(fx, whoosh(0.3), F(cue(2, 'pay') - 3), 0.4)
+    h(cue(2, 'pay') + 16, coin(1900), 0.5)                                             # the coin lands
+    h(cue(2, 'go'), boing(0.5, 260, 400), 0.3)                                         # the techs laugh
+    h(cue(2, 'home'), boing(0.5, 300, 520), 0.25)
+    add(fx, whoosh(0.5, up=False), F(lines[3]['startFrame'] - 8), 0.6)
+    # the green screens, the FBI
+    for k in range(7):
+        h(cue(3, 'digs') + k * 6, click(), 0.22)
+    h(cue(3, 'sneaking'), pizz(185, 0.6), 0.6)                                         # the shadow on the monitor
+    h(cue(3, 'sneaking') + 3, glock(740, 0.7), 0.16)
+    h(cue(4, 'calls'), click(), 0.5)
+    h(cue(4, 'fbi'), hit(), 0.4)
+    h(cue(4, 'small'), boing(0.6, 400, 120), 0.35)                                     # deflates
+    add(fx, whoosh(0.5, up=False), F(lines[5]['startFrame'] - 8), 0.6)
+    # the printers
+    for k in range(4):
+        h(cue(5, 'wires') + k * 14, click(), 0.4)
+    for fr in range(cue(5, 'each'), cue(5, 'paper') + 20, 3):
+        h(fr, ratchet(2, 0.02), 0.18)
+    h(cue(5, 'paper'), chime(), 0.3)
+    # the night: the beeper, the tumble, the race
+    h(cue(6, 'beeper'), whistle(0.12, 2000), 0.2)
+    for k in range(5):
+        h(cue(6, 'beeper') + 2 + k * 8, whistle(0.1, 2400), 0.22)
+    h(cue(6, 'screams'), boing(0.5, 500, 120), 0.5)
+    add(fx, whoosh(0.35), F(cue(6, 'hacker') - 6), 0.5)
+    for fr in range(cue(6, 'hacker'), cue(7, 'races') - 4, 4):
+        h(fr, ratchet(2, 0.02), 0.2)
+    for fr in range(cue(7, 'races') + 4, cue(7, 'but'), 6):
+        h(fr, step(), 0.35)
+    h(cue(7, 'but'), hit(), 0.6)                                                       # he slams in
+    h(cue(7, 'gone'), pizz(147, 0.7), 0.5)
+    h(cue(8, 'wait'), blip(500, 800, 0.2), 0.3)
+    h(cue(8, 'trace'), boing(0.4, 330, 260), 0.25)
+    # You see, the dive
+    add(fx, whoosh(0.7, up=False), F(cue(9, 'you') - 8), 0.8)
+    h(cue(9, 'see') - 1, chime(), 0.45)                                                # the red ring
+    for k in range(10):
+        h(cue(9, 'hops') + k * 11, glock([587.3, 659.3, 740.0, 880.0][k % 4], 0.4), 0.14)
+    h(cue(9, 'each'), click(), 0.4)
+    h(cue(9, 'trace'), pizz(440, 0.5), 0.4)
+    for k in range(9):
+        h(cue(10, 'note') - 4 + k * 5, blip(700 + 40 * k, 900 + 40 * k, 0.08), 0.2)   # the note hops
+    h(cue(10, 'desks') + 2, boing(0.5, 500, 100), 0.35)
+    # the twist
+    add(fx, whoosh(0.5, up=False), F(lines[11]['startFrame'] - 8), 0.6)
+    h(cue(11, 'stay'), pizz(220, 0.5), 0.5)
+    for k in range(10):
+        h(cue(11, 'invents') + k * 7, thud(140 + 10 * k), 0.22)                        # the stack grows
+    h(cue(11, 'hundreds') + 6, hit(), 0.5)
+    add(fx, whoosh(0.5, up=False), F(lines[12]['startFrame'] - 8), 0.6)
+    for fr in range(cue(12, 'reads'), cue(12, 'hours') + 20, 5):
+        h(fr, click(), 0.14)
+    for k in range(9):
+        h(cue(12, 'crawls') - 40 + k * 7, blip(800 + 60 * k, 1000 + 60 * k, 0.1), 0.18)
+    h(cue(12, 'closer'), chime(), 0.3)
+    h(cue(13, 'germany'), hit(), 0.5)
+    h(cue(13, 'germany') + 2, glock(1318.5, 0.7), 0.3)
+    h(cue(13, 'secrets'), pizz(165, 0.7), 0.5)
+    h(cue(13, 'kgb'), hit(), 0.7)
+    h(cue(13, 'kgb') + 2, boing(0.6, 220, 90), 0.35)
+    add(fx, whoosh(0.5, up=False), F(lines[14]['startFrame'] - 8), 0.6)
+    h(cue(14, 'letter'), click(), 0.3)
+    h(cue(14, 'mail'), glock(1568, 0.5), 0.3)
+    h(cue(14, 'asking'), blip(600, 1200), 0.3)
+    h(cue(14, 'copies'), boing(0.5, 300, 520), 0.3)                                    # the techs laugh
+    add(fx, whoosh(0.5, up=False), F(lines[15]['startFrame'] - 8), 0.6)
+    h(cue(15, 'sits'), pizz(147, 0.8), 0.4)
+    for fr in range(cue(15, 'printer'), cue(15, 'keystroke') + 16, 3):
+        h(fr, ratchet(2, 0.02), 0.2)
+    h(cue(15, 'keystroke') + 8, chime(), 0.4)
+    mix = music * 0.5 + fx
+    mix = mix[: int(total * SR)]
+    mix /= np.max(np.abs(mix)) + 1e-9
+    return mix * 0.9
+
+
 def json_words_last():
     import json
     return json.load(open(os.path.join(VOICE, 'lorenztwice.words.json')))[-1]['f']

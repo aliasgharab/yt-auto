@@ -1,6 +1,7 @@
 import {Composition, Folder} from 'remotion';
 import {ToonPurifierfree, ToonPurifierfree_DURATION} from './toons/purifierfree/Short';
 import {ToonPhreak, PHREAK_DURATION} from './toons/phreak/Phreak';
+import {ToonCuckooegg, ToonCuckooegg_DURATION} from './toons/cuckooegg/Short';
 import {ToonStuxnet, ToonStuxnet_DURATION} from './toons/stuxnet/Short';
 import {ToonPantherdrive, ToonPantherdrive_DURATION} from './toons/pantherdrive/Short';
 import {ToonLorenztwice, ToonLorenztwice_DURATION} from './toons/lorenztwice/Short';
@@ -100,6 +101,7 @@ export const RemotionRoot: React.FC = () => {
         <Composition id="ToonLorenztwice" component={ToonLorenztwice} defaultProps={{thumb: false}} durationInFrames={ToonLorenztwice_DURATION} fps={30} width={1080} height={1920} />
         <Composition id="ToonStuxnet" component={ToonStuxnet} defaultProps={{thumb: false}} durationInFrames={ToonStuxnet_DURATION} fps={30} width={1080} height={1920} />
         <Composition id="ToonPantherdrive" component={ToonPantherdrive} defaultProps={{thumb: false}} durationInFrames={ToonPantherdrive_DURATION} fps={30} width={1080} height={1920} />
+        <Composition id="ToonCuckooegg" component={ToonCuckooegg} defaultProps={{thumb: false}} durationInFrames={ToonCuckooegg_DURATION} fps={30} width={1080} height={1920} />
         {/* TOONS (yt-auto's toon builder adds new <Composition> lines above this marker) */}
       </Folder>
       <Folder name="Style-tests">
