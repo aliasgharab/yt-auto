@@ -218,7 +218,7 @@ export function buildWorld(e: ToonEngine): World {
   e.wire([-4.5, 0.9, -1.0], [4.5, 0.85, -0.9], 0.5, 0.02, T('#3a3242'), nl);
   const tangle = new THREE.Group(); tangle.position.set(0, 0, 0); nl.add(tangle);
   const tr = P.rng(21);
-  for (let i = 0; i < 10; i++) { const a: V3 = [-1.2 + tr() * 2.4, 2.4 + tr() * 0.6, -0.5 + tr() * 0.6], b: V3 = [-1.2 + tr() * 2.4, 1.2 + tr() * 0.6, -0.4 + tr() * 0.8];
+  for (let i = 0; i < 10; i++) { const a: V3 = [-1.2 + tr() * 2.4, 3.0 + tr() * 0.4, -1.5 + tr() * 0.3], b: V3 = [-1.2 + tr() * 2.4, 2.4 + tr() * 0.4, -1.4 + tr() * 0.3];
     e.wire(a, b, 0.5 + tr() * 0.6, 0.02, T(['#2f5f8a', '#a8322a', '#2f7a5a', '#7a3f6a', '#c89a2a', '#3a3242'][i % 6]), tangle); }
   const lamp = new THREE.Group(); lamp.position.set(3.75, 0.835, -1.55); nl.add(lamp);
   e.add(new THREE.CylinderGeometry(0.16, 0.18, 0.04, 14), M.dark, 0, 0.02, 0, lamp);

@@ -209,7 +209,7 @@ const SHOTS: Shot[] = [
   {f: B.selling - 6, ...aim(KGB, {X: 400, Y: 850, R: 120, fov: 42, az: -12, el: 2, roll: -1}), move: 12, drift: {pos: [0.15, 0, -0.2], roll: 1}},
   {f: B.kgb - 6, ...aim(CLIFF_SW, {X: 540, Y: 850, R: 200, fov: 38, az: 10, el: 2, roll: 1}), move: 10, drift: {pos: [-0.05, 0, -0.2], roll: -1}},
   // L14 the letter
-  {f: LS(14) - 2, ...aim(CLIFF_L4, {X: 540, Y: 860, R: 150, fov: 40, az: 16, el: 3, roll: -1}), move: 14, drift: {pos: [0.1, 0, -0.3], roll: 1}},
+  {f: LS(14) - 12, ...aim(CLIFF_L4, {X: 540, Y: 860, R: 150, fov: 40, az: 16, el: 3, roll: -1}), move: 14, drift: {pos: [0.1, 0, -0.3], roll: 1}},
   {f: B.asking - 8, ...aim(CLIFF_L4, {X: 500, Y: 850, R: 225, fov: 36, az: -10, el: 2, roll: 1}), move: 12, drift: {pos: [0.05, 0, -0.15], roll: -1}},
   {f: B.copies - 4, ...aim(TECHS_L4, {X: 460, Y: 840, R: 130, fov: 40, az: 6, el: 2, roll: -1}), move: 12, drift: {pos: [0.1, 0, -0.3], roll: 1}},
   // L15 the dark, the printer
@@ -276,7 +276,10 @@ function cliffAt(f: number): CliffState {
   if (f < B.screams - 2) return {p: BAG_N, w: -1, sec: 'night'};
   if (f < B.races - 20) { const t = E.smooth(ramp(f, B.screams - 2, B.screams + 26)); return {p: N(-2.6 + 0.7 * t, -0.35 * (1 - t), 0.05 + 0.85 * t), w: -1, sec: 'night'}; }
   if (f < B.but7 + 4) { const w = walkIn(N(-1.9, 0, 0.9), N(1.1, 0, 0.3), B.races - 20, B.but7 + 2, f); return {p: w.p, w: w.w, sec: 'night'}; }
-  if (f < SW1) { const w = walkIn(N(1.1, 0, 0.3), N(0.6, 0, 0.3), B.wait - 2, B.wait + 16, f); return {p: w.p, w: w.w, sec: 'night'}; }
+  if (f < SW1) {
+    if (f >= B.trace8 - 26) { const w = walkIn(N(0.6, 0, 0.3), N(1.4, 0, -0.3), B.trace8 - 26, B.trace8 + 40, f); return {p: w.p, w: w.w, sec: 'night'}; }
+    const w = walkIn(N(1.1, 0, 0.3), N(0.6, 0, 0.3), B.wait - 2, B.wait + 16, f); return {p: w.p, w: w.w, sec: 'night'};
+  }
   if (f < LAB2) {
     if (f < B.like + 6) return {p: W(-4.3, 0, 0.2), w: -1, sec: 'sw'};
     const w = walkIn(W(-4.3, 0, 0.2), W(3.0, 0, 0.2), B.note - 2, B.desks + 14, f);
@@ -463,7 +466,7 @@ function actors(f: number, sec: Section): Actor[] {
       out.push(actor('cliff', cl.p, {expr: ex, walk: cl.w, armL: asleep ? 'hold' : scratch ? 'hang' : f < B.races ? 'up' : 'hold', armR: asleep ? 'hold' : f < B.races ? 'up' : 'hold', armR2: scratch ? 'up' : undefined, mixR: scratch ? E.smooth(ramp(f, B.wait - 2, B.wait + 12)) * (0.85 + 0.15 * sw(0.4)) : undefined,
         blink: asleep ? 1 : undefined, lean: up && f < B.races - 20 ? -8 * sw(0.2) : 0, look: f >= B.but7 ? 0.7 : 0.3}, f, 1));
       const sh = f >= B.wait + 10;
-      const ta = walkIn(N(4.2, 0, -0.9), N(1.3, 0, -0.9), B.gone, B.wait + 14, f), tb = walkIn(N(5.4, 0, -1.0), N(2.5, 0, -1.0), B.gone + 4, B.wait + 16, f);
+      const ta = walkIn(N(4.2, 0, -0.9), N(2.2, 0, -0.9), B.gone, B.wait + 14, f), tb = walkIn(N(5.4, 0, -1.0), N(3.3, 0, -1.0), B.gone + 4, B.wait + 16, f);
       out.push(actor('techA', ta.p, {walk: ta.w, expr: sh ? 'deadpan' : 'worried', armL: sh ? 'shrug' : 'hold', armR: sh ? 'shrug' : 'hold', look: -0.7}, f, 2));
       out.push(actor('techB', tb.p, {walk: tb.w, expr: sh ? 'bored' : 'worried', armL: sh ? 'shrug' : 'hold', armR: sh ? 'shrug' : 'hold', look: 0.6}, f, 3));
     } else {
