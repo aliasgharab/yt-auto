@@ -146,6 +146,8 @@ def test_short_end_line_prefers_writer_cliffhanger_within_limit():
     tim_long = {"lines": [{"startFrame": i * 200, "endFrame": i * 200 + 150} for i in range(14)]}
     n = cuts.short_end_line({"lines": lines, "short_end_line": 14}, tim_long)
     assert 1 <= n <= 8
+    tim_huge = {"lines": [{"startFrame": 0, "endFrame": 2000}] + [{"startFrame": 2000 + i, "endFrame": 2001 + i} for i in range(13)]}
+    assert cuts.short_end_line({"lines": lines, "short_end_line": 10}, tim_huge) == 0   # nothing fits: no Short
 
 
 def test_short_waits_for_and_follows_its_film():
