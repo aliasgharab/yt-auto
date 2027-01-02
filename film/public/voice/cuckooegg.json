@@ -1,0 +1,133 @@
+{
+ "duration": 63.44,
+ "lines": [
+  {
+   "text": "An astronomer sleeps under his desk to catch a spy, all over seventy-five cents.",
+   "start": 0.0,
+   "end": 4.69,
+   "startFrame": 0,
+   "endFrame": 141,
+   "take": 0
+  },
+  {
+   "text": "Cliff Stoll runs computers at a Berkeley lab. The bill is off by seventy-five cents.",
+   "start": 4.76,
+   "end": 9.38,
+   "startFrame": 143,
+   "endFrame": 281,
+   "take": 0
+  },
+  {
+   "text": "Everyone shrugs. \"Seventy-five cents? Pay it and go home.\"",
+   "start": 9.45,
+   "end": 13.14,
+   "startFrame": 284,
+   "endFrame": 394,
+   "take": 0
+  },
+  {
+   "text": "Cliff digs anyway. Someone is sneaking in at night under a fake account.",
+   "start": 13.21,
+   "end": 17.01,
+   "startFrame": 396,
+   "endFrame": 510,
+   "take": 0
+  },
+  {
+   "text": "He calls the FBI. They say the losses are too small to chase.",
+   "start": 17.08,
+   "end": 20.87,
+   "startFrame": 512,
+   "endFrame": 626,
+   "take": 0
+  },
+  {
+   "text": "So he wires printers to every phone line. Each keystroke prints on paper.",
+   "start": 20.94,
+   "end": 25.13,
+   "startFrame": 628,
+   "endFrame": 754,
+   "take": 1
+  },
+  {
+   "text": "Then one night, his beeper screams. The hacker is back.",
+   "start": 25.2,
+   "end": 28.79,
+   "startFrame": 756,
+   "endFrame": 864,
+   "take": 0
+  },
+  {
+   "text": "Cliff races in, but the hacker is gone.",
+   "start": 28.86,
+   "end": 31.07,
+   "startFrame": 866,
+   "endFrame": 932,
+   "take": 0
+  },
+  {
+   "text": "Wait, why can't he just trace the call?",
+   "start": 31.14,
+   "end": 33.1,
+   "startFrame": 934,
+   "endFrame": 993,
+   "take": 0
+  },
+  {
+   "text": "You see, the call hops through a chain of phone and network switches. Each hop needs its own trace.",
+   "start": 33.17,
+   "end": 38.57,
+   "startFrame": 995,
+   "endFrame": 1157,
+   "take": 0
+  },
+  {
+   "text": "It's like chasing a note passed through ten classroom desks.",
+   "start": 38.64,
+   "end": 41.75,
+   "startFrame": 1159,
+   "endFrame": 1252,
+   "take": 2
+  },
+  {
+   "text": "So Cliff needs him to stay. He invents a fake military project, with hundreds of files.",
+   "start": 41.82,
+   "end": 46.58,
+   "startFrame": 1255,
+   "endFrame": 1397,
+   "take": 0
+  },
+  {
+   "text": "The hacker reads for hours. Every minute, the trace crawls one hop closer.",
+   "start": 46.65,
+   "end": 50.61,
+   "startFrame": 1400,
+   "endFrame": 1518,
+   "take": 0
+  },
+  {
+   "text": "The trail ends in Germany. The hacker is selling secrets to the KGB.",
+   "start": 50.68,
+   "end": 54.6,
+   "startFrame": 1520,
+   "endFrame": 1638,
+   "take": 0
+  },
+  {
+   "text": "Then a letter arrives by mail, asking for more copies of the fake files.",
+   "start": 54.67,
+   "end": 58.93,
+   "startFrame": 1640,
+   "endFrame": 1768,
+   "take": 0
+  },
+  {
+   "text": "Cliff sits in the dark. The printer chatters out the spy's every keystroke.",
+   "start": 59.0,
+   "end": 63.37,
+   "startFrame": 1770,
+   "endFrame": 1901,
+   "take": 0
+  }
+ ]
+}

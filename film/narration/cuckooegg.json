@@ -1,0 +1,79 @@
+{
+  "voice": {
+    "ref": "tools/voice/refs/storyteller.wav",
+    "exaggeration": 0.72,
+    "cfg_weight": 0.32
+  },
+  "captions": {
+    "merge": {
+      "seventy-five cents": "$0.75",
+      "ten": "10"
+    }
+  },
+  "lines": [
+    {
+      "text": "An astronomer sleeps under his desk to catch a spy, all over seventy-five cents.",
+      "pause": 0.07
+    },
+    {
+      "text": "Cliff Stoll runs computers at a Berkeley lab. The bill is off by seventy-five cents.",
+      "pause": 0.07
+    },
+    {
+      "text": "Everyone shrugs. \"Seventy-five cents? Pay it and go home.\"",
+      "pause": 0.07
+    },
+    {
+      "text": "Cliff digs anyway. Someone is sneaking in at night under a fake account.",
+      "pause": 0.07
+    },
+    {
+      "text": "He calls the FBI. They say the losses are too small to chase.",
+      "pause": 0.07
+    },
+    {
+      "text": "So he wires printers to every phone line. Each keystroke prints on paper.",
+      "pause": 0.07
+    },
+    {
+      "text": "Then one night, his beeper screams. The hacker is back.",
+      "pause": 0.07
+    },
+    {
+      "text": "Cliff races in, but the hacker is gone.",
+      "pause": 0.07
+    },
+    {
+      "text": "Wait, why can't he just trace the call?",
+      "pause": 0.07
+    },
+    {
+      "text": "You see, the call hops through a chain of phone and network switches. Each hop needs its own trace.",
+      "pause": 0.07
+    },
+    {
+      "text": "It's like chasing a note passed through ten classroom desks.",
+      "pause": 0.07
+    },
+    {
+      "text": "So Cliff needs him to stay. He invents a fake military project, with hundreds of files.",
+      "pause": 0.07
+    },
+    {
+      "text": "The hacker reads for hours. Every minute, the trace crawls one hop closer.",
+      "pause": 0.07
+    },
+    {
+      "text": "The trail ends in Germany. The hacker is selling secrets to the KGB.",
+      "pause": 0.07
+    },
+    {
+      "text": "Then a letter arrives by mail, asking for more copies of the fake files.",
+      "pause": 0.07
+    },
+    {
+      "text": "Cliff sits in the dark. The printer chatters out the spy's every keystroke.",
+      "pause": 0.07
+    }
+  ]
+}
